@@ -40,7 +40,7 @@ select option{background:#000}
 .step input[type=number]{-moz-appearance:textfield}
 
 /* ---- de xuat ---- */
-.num{font-size:34px;font-weight:bold;color:var(--gbright);margin:4px 0 2px;text-shadow:0 0 8px rgba(77,255,122,.45);animation:blinkc .9s steps(1,end) infinite}
+.num{font-size:34px;font-weight:bold;color:var(--gbright);margin:4px 0 2px;text-shadow:0 0 8px rgba(77,255,122,.45);animation:rainbow .9s steps(1,end) infinite}
 .num.multi{font-size:24px}
 .sub{color:var(--fg)}
 .sub b{color:var(--amber)}
@@ -132,7 +132,7 @@ small{color:var(--dim)}
 .mg .hit{background:var(--green);color:#000;font-weight:bold}
 .pr2{padding:4px 0;border-bottom:1px solid var(--line)}
 .pr2 em{font-style:normal;color:var(--amber)}
-#dx{cursor:pointer}
+#dx{cursor:pointer;display:inline-block;border:2px solid #00ff41;padding:2px 14px;margin-top:6px}
 #resin{position:relative}
 .dayt{position:relative;margin-bottom:12px}
 .hl{display:inline-block;font-size:1.2em;font-weight:bold;line-height:1.2;padding:0 3px;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
@@ -232,7 +232,7 @@ RealData.trim().split('\n').forEach(l=>{
  const x=m[4].match(/\d+/g)||[];
  if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))DB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
 });
-const keys=Object.keys(DB).sort();
+const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 ngày gần nhất */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
 const fmt=iso=>iso.split('-').reverse().join('-');
 const rev=n=>(n%10)*10+Math.floor(n/10);
@@ -301,20 +301,25 @@ function renderStreak(k){
 function drawLink(box){
  if(!box)return;
  box.querySelectorAll('svg.lnk').forEach(e=>e.remove());
- const hs=box.querySelectorAll('.hl');
+ const hs=[...box.querySelectorAll('.hl')];
  if(hs.length<2)return;
- const bb=box.getBoundingClientRect();let a=hs[0].getBoundingClientRect(),c=hs[1].getBoundingClientRect();
- if(c.top<a.top){const t=a;a=c;c=t}
- const cy=r=>r.top+r.height/2-bb.top,cx=r=>r.left+r.width/2-bb.left;
- let x1,y1,x2,y2;
- if(c.top>=a.bottom-1){x1=cx(a);y1=a.bottom-bb.top;x2=cx(c);y2=c.top-bb.top}
- else{if(c.left<a.left){const t=a;a=c;c=t}x1=a.right-bb.left;y1=cy(a);x2=c.left-bb.left;y2=cy(c)}
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),ln=document.createElementNS(ns,'line');
+ const bb=box.getBoundingClientRect();
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('class','lnk');svg.setAttribute('width',bb.width);svg.setAttribute('height',bb.height);
- svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible';
- ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
- ln.setAttribute('stroke','#ffffff');ln.setAttribute('stroke-width','1.5');
- svg.appendChild(ln);box.appendChild(svg);
+ svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#00ff41;animation:rainbow .9s steps(1,end) infinite';
+ const cy=r=>r.top+r.height/2-bb.top,cx=r=>r.left+r.width/2-bb.left;
+ for(let q=0;q<hs.length-1;q++){
+  let a=hs[q].getBoundingClientRect(),c=hs[q+1].getBoundingClientRect();
+  if(c.top<a.top){const t=a;a=c;c=t}
+  let x1,y1,x2,y2;
+  if(c.top>=a.bottom-1){x1=cx(a);y1=a.bottom-bb.top;x2=cx(c);y2=c.top-bb.top}
+  else{if(c.left<a.left){const t=a;a=c;c=t}x1=a.right-bb.left;y1=cy(a);x2=c.left-bb.left;y2=cy(c)}
+  const ln=document.createElementNS(ns,'line');
+  ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
+  ln.setAttribute('stroke','currentColor');ln.setAttribute('stroke-width','1');
+  svg.appendChild(ln);
+ }
+ box.appendChild(svg);
 }
 function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
@@ -361,6 +366,8 @@ function run(){
   '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
   '<span class="chip">Tong <b>'+total+'</b> cau</span>';
  $('hero').style.display='block';
+ 
+ 
 
  let h='<div class="hd" style="background:none"></div>';
  for(let c=0;c<10;c++)h+='<div class="hd" style="background:none;color:#00ff41">'+c+'</div>';
@@ -405,11 +412,6 @@ function detail(n,td){
  $('det').style.display='block';
  let h='<div class="t">So <em>'+p2(n)+'</em> · '+p.length+' cau (chay tu '+k+' ngay tro len)</div>';
  /* lưới Đầu 0–9 / Đuôi 0–9, ô của số đang xem được tô sáng */
- h+='<div class="mg"><div class="lbl"></div>';
- for(let c=0;c<10;c++)h+='<div class="lbl">'+c+'</div>';
- for(let r=0;r<10;r++){h+='<div class="lbl">Dau '+r+'</div>';
-  for(let c=0;c<10;c++){const m=r*10+c;h+=m===n?'<div class="hit">'+p2(m)+'</div>':'<div>'+(m%10===0?p2(m):'')+'</div>'}}
- h+='</div>';
  if(!p.length){h+='<small>Khong co cau nao.</small>';}
  else{
   h+='<div class="t">Vi tri tao cau: <em>'+(p[0][0]+1)+'-'+(p[0][1]+1)+'</em> (cau dai nhat: '+p[0][2]+' ngay)</div>';
