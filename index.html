@@ -138,10 +138,16 @@ small{color:var(--dim)}
 .blk{color:var(--amber);font-weight:bold;animation:blinkd .8s steps(1,end) infinite}
 @keyframes blinkd{0%{color:#ffe600;text-shadow:0 0 8px #ffe600}50%{color:#4dff7a;text-shadow:none}100%{color:#ffe600;text-shadow:0 0 8px #ffe600}}
 .pr2:active{background:#001a00}
+#top-sug{position:sticky;top:0;z-index:20;background:#000;text-align:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+#top-sug .arw{font-weight:bold;font-size:20px;animation:rainbow 1.2s steps(1,end) infinite}
+#top-sug .sug{font-size:26px;font-weight:bold;letter-spacing:.04em;animation:rainbow .9s steps(1,end) infinite}
+#top-sug .sub2{display:block;font-size:11px;color:var(--dim)}
+@keyframes rainbow{0%{color:#ff3b3b}16%{color:#ffd600}33%{color:#39ff14}50%{color:#00e5ff}66%{color:#3d5afe}83%{color:#ff4df0}100%{color:#ff3b3b}}
 </style>
 </head>
 <body>
 <div class="app">
+ <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">KayTrans</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  <div class="line"><span class="prompt">~ $</span> <span class="cmd">thongke --xsmb</span></div>
  <div class="title">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
@@ -347,6 +353,7 @@ function run(){
  const dx=$('dx');
  dx.className='num'+(sug.length>1?' multi':'');
  dx.textContent=mx?sug.slice(0,3).join('   •   ')+(sug.length>3?'  …':''):'Chua co cau';
+ $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
  $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
  $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
   '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
@@ -431,6 +438,7 @@ $('k-left').onclick=()=>{if(SEL.selectedIndex<SEL.options.length-1){SEL.selected
 $('k-right').onclick=()=>{if(SEL.selectedIndex>0){SEL.selectedIndex--;run()}};
 $('k-home').onclick=()=>{SEL.selectedIndex=0;run()};
 {const b0=keys.length-1;$('k').value=analyze(b0,1).longest||1;run();}
+$('top-sug').onclick=()=>{if($('dx').onclick)$('dx').onclick()};
 $('dx').onclick();
 </script>
 </body>
