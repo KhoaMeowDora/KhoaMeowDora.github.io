@@ -64,8 +64,8 @@ select option{background:#000}
 #sk-prog{color:var(--gbright);margin-left:6px}
 .strip{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .strip span{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;color:#000}
-.strip span.hit{background:var(--green)}
-.strip span.miss{background:var(--red)}
+.strip span.hit{background:transparent;border:2px solid var(--green)}
+.strip span.miss{background:transparent;border:2px solid var(--red)}
 .sk-note{font-size:11px;color:var(--dim);margin-top:6px}
 
 /* ---- bang 00–99 ---- */
@@ -114,7 +114,8 @@ small{color:var(--dim)}
 .pr.db .pl{color:var(--red)}
 .lt{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .lt em{font-style:normal;color:var(--cyan);margin-right:4px}
-.lt span{padding:2px 5px;border:1px solid var(--green);color:var(--gbright)}
+.lt span{padding:2px 5px;border:1px solid transparent;color:var(--fg)}
+.lt span.lk{border-color:var(--green);color:var(--gbright)}
 
 .foot{color:var(--dim);font-size:11px;margin-top:14px}
 
@@ -291,7 +292,7 @@ function renderStreak(k){
  let msg='Ket qua '+fmt(last.d)+': '+(last.hit?'<b class="ok">DUNG</b>':'<b class="bad">THUA</b>');
  if(!last.hit){let br=0;for(let i=ev.length-2;i>=0&&ev[i].hit;i--)br++;if(br)msg+=' · chuoi vua gay: <b>'+br+' ngay</b>'}
  $('sk-msg').innerHTML=msg;
- $('sk-strip').innerHTML=ev.slice(-18).map(r=>'<span class="'+(r.hit?'hit':'miss')+'" title="'+fmt(r.d)+'">'+(r.hit?'✓':'✗')+'</span>').join('');
+ $('sk-strip').innerHTML=ev.slice(-18).map(r=>'<span class="'+(r.hit?'hit':'miss')+'" title="'+fmt(r.d)+'">'+''+'</span>').join('');
 }
 
 /* Vẽ đường nối 2 ô vị trí tạo cầu trong bảng kết quả */
@@ -386,8 +387,9 @@ function showChain(x,b,n,sc){
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> · '+x[2]+' ngay</div>';
  for(let d=b;d>=Math.max(0,b-x[2]);d--){
   const iso=keys[d],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
+  const S=new Set();if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);S.add(p2(pn));S.add(p2(rev(pn)))}
   h+='<div class="dayt"><div class="res-h"><b>'+wd+' '+fmt(iso)+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+'</b></div>'+resTable(iso,hl,null)+
-   '<div class="lt"><em>LOTO</em>'+nums.map(v=>'<span>'+v.slice(-2)+'</span>').join('')+'</div></div>';
+   '<div class="lt"><em>LOTO</em>'+nums.map(v=>{const t=v.slice(-2);return '<span'+(S.has(t)?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
  }
  $('hist').innerHTML=h;
  $('hist').style.display='block';
