@@ -76,16 +76,17 @@ select option{background:#000}
 .c b{display:block;font-size:13px;color:var(--fg);line-height:1.2}
 .c i{display:block;font-style:normal;font-size:10px;color:var(--dim)}
 .c.zero{opacity:.35}
-.c.top{background-image:none;border:1px solid #fff;box-shadow:0 0 10px rgba(0,255,65,.7);z-index:1;animation:cellblink .7s steps(1,end) infinite}
-.c.top b,.c.top i{color:inherit;font-weight:bold}
+.c.top{background-image:none;background-color:#000;border:1px solid currentColor;z-index:1;animation:rainbow .9s steps(1,end) infinite}
+.c.top b{color:inherit;font-weight:bold}
+.c.top i{color:var(--gbright);font-weight:bold}
 .c.top b{font-size:15px}
 .c.zero.top,.c.zero.pair{opacity:1}
 .c.mid{background-image:none;background-color:#06381a;border:1px solid #12813a}
 .c.mid b{color:#c8ffd6;font-weight:bold}
 .c.mid i{color:#7fe89a}
-.c.pair{background-image:none;border:1px solid var(--amber);animation:pairblink 1.2s steps(1,end) infinite}
-.c.pair b{color:var(--amber);font-weight:bold}
-.c.sel{outline:1px dashed var(--amber);outline-offset:-3px}
+.c.pair{background-image:none;background-color:#000;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
+.c.pair b{color:inherit;font-weight:bold}
+.c.sel{outline:none}
 @keyframes cellblink{0%{background-color:#00ff41;color:#000}50%{background-color:#e8ff3a;color:#000}100%{background-color:#00ff41;color:#000}}
 @keyframes pairblink{0%,100%{background-color:#1a1400;color:var(--amber)}50%{background-color:#3d2f00;color:#ffd866}}
 .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:11px;color:var(--dim)}
@@ -134,7 +135,7 @@ small{color:var(--dim)}
 #dx{cursor:pointer}
 #resin{position:relative}
 .dayt{position:relative;margin-bottom:12px}
-.hl{display:inline-block;font-size:1.2em;font-weight:bold;line-height:1.2;padding:0 3px;border:1px dashed var(--amber);animation:blinkd .8s steps(1,end) infinite}
+.hl{display:inline-block;font-size:1.2em;font-weight:bold;line-height:1.2;padding:0 3px;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
 .pr2{cursor:pointer}
 .blk{color:var(--amber);font-weight:bold;animation:blinkd .8s steps(1,end) infinite}
 @keyframes blinkd{0%{color:#ffe600;text-shadow:0 0 8px #ffe600}50%{color:#4dff7a;text-shadow:none}100%{color:#ffe600;text-shadow:0 0 8px #ffe600}}
@@ -312,7 +313,7 @@ function drawLink(box){
  svg.setAttribute('class','lnk');svg.setAttribute('width',bb.width);svg.setAttribute('height',bb.height);
  svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible';
  ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
- ln.setAttribute('stroke','#00ff41');ln.setAttribute('stroke-width','1.5');
+ ln.setAttribute('stroke','#ffffff');ln.setAttribute('stroke-width','1.5');
  svg.appendChild(ln);box.appendChild(svg);
 }
 function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
@@ -366,7 +367,7 @@ function run(){
  const pairSet=new Set();top.forEach(n=>pairSet.add(rev(n)));
  for(let r=0;r<10;r++){h+='<div class="hd">'+r+'</div>';
   for(let c=0;c<10;c++){const n=r*10+c,v=cnt[n],hh=v/cmax;
-   h+='<div class="c'+(top.includes(n)?' top':(pairSet.has(n)?' pair':(v?' mid':'')))+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
+   h+='<div class="c'+(top.includes(n)?' top':(pairSet.has(n)&&v?' pair':(v?' mid':'')))+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
  $('grid').innerHTML=h;
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
