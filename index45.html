@@ -378,7 +378,7 @@ function showChain(x,b,n,sc){
  $('hist').innerHTML=h;
  $('hist').style.display='block';
  requestAnimationFrame(drawLinks);
- if(sc!==false)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
+ if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function posInfo(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {name:PNAME[v],digit:p-OFF[v]+1}}
 function detail(n,td){
@@ -403,7 +403,7 @@ function detail(n,td){
  $('hist').style.display='none';
  document.querySelectorAll('#detbody .pr2').forEach((el,ix)=>el.onclick=()=>showChain(p[ix],b,n));
  if(p.length)showChain(p[0],b,n,false);
- $('det').scrollIntoView({behavior:'smooth',block:'nearest'});
+ if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
 $('bien').innerHTML=keys.slice().reverse().map(k=>'<option value="'+k+'">'+fmt(k)+'</option>').join('');
@@ -443,8 +443,17 @@ async function loadLive(){
   return {DB:DBx,status:'Khong lay duoc API ('+e.message+')'};
  }
 }
-let PREV_LATEST=null;
+let PREV_LATEST=null,PREV_SIG=null;
 function applyLive(res){
+ const ks0=Object.keys(res.DB).sort().slice(-50);
+ const sig=ks0.map(k=>k+':'+res.DB[k].join('')).join('|');
+ if(sig===PREV_SIG)return;                 /* không có kỳ mới thì không dựng lại, không động vào giao diện */
+ PREV_SIG=sig;
+ const sy=window.scrollY,sx=window.scrollX;
+ window.NOSCROLL=true;                     /* tắt tự cuộn khi làm mới tự động */
+ try{ applyLive2(res); }finally{ window.NOSCROLL=false; window.scrollTo(sx,sy); requestAnimationFrame(()=>window.scrollTo(sx,sy)); }
+}
+function applyLive2(res){
  const bienEl=document.getElementById('bien'),kEl=document.getElementById('k');
  const savedBien=bienEl?bienEl.value:'',savedK=kEl?kEl.value:'';
  const wasDefault=!bienEl||!savedBien||savedBien===PREV_LATEST;
