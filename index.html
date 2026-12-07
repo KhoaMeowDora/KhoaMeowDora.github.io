@@ -187,8 +187,10 @@ small{color:var(--dim)}
 
 <details id="live-box">
   <summary class="sec" style="cursor:pointer">XSMB TRUC TIEP <span class="dim">(bam de mo)</span></summary>
-  <iframe id="live-frame" title="Kết quả XSMB trực tiếp" style="width:100%;height:560px;border:0;background:#fff" scrolling="yes" loading="lazy"></iframe>
-  <div class="dim" style="text-align:center;font-size:12px;margin:4px 0">Nguồn: <a href="https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html" target="_blank" rel="noopener">az24.vn</a></div>
+  <div style="height:440px;overflow:hidden;background:#fff;position:relative">
+   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:100%;height:100%;border:0;background:#fff;display:block" scrolling="no" loading="lazy"></iframe>
+   <div id="live-shield" onclick="event.preventDefault();event.stopPropagation();return false" onauxclick="return false" oncontextmenu="return false" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:transparent;cursor:default"></div>
+  </div>
  </details>
 
 <div class="ad" style="margin:12px 0;text-align:center;min-height:50px;overflow:hidden">
@@ -552,7 +554,7 @@ function pull(){
 }
 pull();
 /* Giờ quay XSMB (18:10-18:40 giờ VN): cập nhật mỗi 5 giây; ngoài giờ: mỗi 10 phút */
-function inDrawWindow(){try{var p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));var m=p.getHours()*60+p.getMinutes();return m>=1090&&m<=1120;}catch(e){return false}}
+function inDrawWindow(){try{var p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));var m=p.getHours()*60+p.getMinutes();return m>=1090&&m<1120;}catch(e){return false}}
 var LASTPULL=Date.now();
 setInterval(function(){var gap=(inDrawWindow()&&!todayDone())?5000:10*60*1000;if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
 </script>
@@ -569,11 +571,20 @@ function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textCo
 t();L();setInterval(function(){t();L();},1000);})();
 </script>
 <script>
-(function(){var d=document.getElementById('live-box'),fr=document.getElementById('live-frame');if(!d||!fr)return;
-function load(){if(!fr.getAttribute('src'))fr.setAttribute('src','https://az24.vn/embedded/kq-mienbac');}
-d.addEventListener('toggle',function(){if(d.open)load();});
-try{if(typeof inDrawWindow==='function'&&inDrawWindow())d.open=true;}catch(e){}
-if(d.open)load();})();
+(function(){
+ var d=document.getElementById('live-box'),fr=document.getElementById('live-frame');if(!d||!fr)return;
+ function load(){if(!fr.getAttribute('src'))fr.setAttribute('src','https://az24.vn/embedded/kq-mienbac');}
+ function unload(){if(fr.getAttribute('src'))fr.removeAttribute('src');}
+ var lastWin=null;
+ function tick(){
+  var on=inDrawWindow();
+  if(on!==lastWin){lastWin=on;d.open=on;}   /* vào 18:10 thì mở, tới 18:40 thì đóng */
+  if(d.open)load();else unload();
+ }
+ d.addEventListener('toggle',function(){if(d.open)load();else unload();});
+ tick();
+ setInterval(tick,30000);
+})();
 </script>
 </body>
 </html>
