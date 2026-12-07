@@ -150,6 +150,14 @@ small{color:var(--dim)}
 #top-sug .sug{font-size:26px;font-weight:bold;letter-spacing:.04em;animation:rainbow .9s steps(1,end) infinite}
 #top-sug .sub2{display:block;font-size:11px;color:var(--dim)}
 @keyframes rainbow{0%{color:#ff3b3b}16%{color:#ffd600}33%{color:#39ff14}50%{color:#00e5ff}66%{color:#3d5afe}83%{color:#ff4df0}100%{color:#ff3b3b}}
+
+/* Đề xuất: cỡ chữ và ô như bảng cầu, màu cố định (không nhấp nháy) */
+#dx,#dx.multi{font-size:14px !important;font-weight:bold;animation:none !important;color:#4fe3ff !important;text-shadow:none !important;border:1px solid #4fe3ff !important;padding:3px 8px !important;display:inline-block;margin-top:6px}
+#top-sug .arw,#top-sug .sug{animation:none !important;color:#4fe3ff !important;text-shadow:none}
+
+/* Bảng cầu: số đề xuất cùng màu tiêu đề, đứng yên */
+.c.top,.c.pair{animation:none !important;background-color:#000 !important;background-image:none !important;color:#4fe3ff !important;border:1px solid #4fe3ff !important;text-shadow:none !important}
+.c.top b,.c.pair b,.c.top i,.c.pair i{color:#4fe3ff !important;animation:none !important}
 </style>
 </head>
 <body>
@@ -161,7 +169,6 @@ small{color:var(--dim)}
 #boot .bar{color:#4dff7a;white-space:pre}
 </style>
 <div id="boot">
- <div><span style="color:#00d24a;font-weight:bold">~ $</span> thongke --xsmb</div>
  <div class="log" id="boot-log"></div>
  <div style="margin-top:8px">Loading <span class="bar" id="boot-bar">[                    ]</span> <span id="boot-pct">0%</span></div>
  <div>Dang doc du lieu<span class="cur">_</span></div>
@@ -186,7 +193,7 @@ small{color:var(--dim)}
 </script>
 <div class="app">
  <div id="top-sug"><div class="sub2">XSMB REAL DATA · <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
- <div class="line"><span class="prompt">~ $</span> <span class="cmd">thongke --xsmb</span></div>
+ 
  <div class="title">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
 
@@ -216,7 +223,6 @@ small{color:var(--dim)}
  <div id="board" style="display:none">
   <div class="sec">BANG CAU 00–99 <span id="from"></span></div>
   <div class="grid" id="grid"></div>
-  <div class="legend">it<s></s>nhieu</div>
  </div>
 
  <div id="det" style="display:none">
@@ -277,7 +283,8 @@ const RealData = `
 /* ===== HET DU LIEU ===== */
 
 const LENS=[...Array(10).fill(5),...Array(10).fill(4),...Array(3).fill(3),...Array(4).fill(2)];
-const NP=107,$=id=>document.getElementById(id),p2=n=>String(n).padStart(2,'0');
+function DUMMY(){return {style:{},textContent:'',innerHTML:'',value:'',options:[],classList:{add(){},remove(){}},querySelectorAll(){return []},addEventListener(){},scrollIntoView(){}}}
+const NP=107,$=id=>document.getElementById(id)||DUMMY(),p2=n=>String(n).padStart(2,'0');
 const EMB={};
 RealData.trim().split('\n').forEach(l=>{
  const m=l.match(/(\d{1,2})-(\d{1,2})-(\d{4})\s+(.*)/);if(!m)return;
@@ -353,7 +360,7 @@ function renderStreak(k){
 /* Vẽ đường nối 2 ô vị trí tạo cầu trong bảng kết quả */
 /* Vẽ đường nối 2 ô vị trí tạo cầu trong một bảng ngày của lịch sử */
 function drawLink(box){
- if(!box)return;
+ if(!box||typeof box.querySelectorAll!=='function')return;
  box.querySelectorAll('svg.lnk').forEach(e=>e.remove());
  const hs=[...box.querySelectorAll('.hl')];
  if(hs.length<2)return;
