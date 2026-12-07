@@ -155,7 +155,13 @@ small{color:var(--dim)}
 #dx,#dx.multi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;border:0 !important;padding:0 !important;animation:none !important;text-shadow:none !important;font-size:14px !important;font-weight:bold}
 #dx .nb{display:inline-block;min-width:44px;text-align:center;padding:5px 10px;font-size:18px;font-weight:bold;color:#e5c07b;border:1px solid #e5c07b;background:#000;animation:nbblink 1s steps(1,end) infinite}
 @keyframes nbblink{0%,100%{opacity:1}50%{opacity:.2}}
-#dx .gap{display:inline-block;width:8px}
+#dx .gap,#dx2 .gap{display:inline-block;width:8px}
+#oth{cursor:pointer;margin-top:4px}
+#hero.n2 #dx .nb{color:#4fe3ff;border-color:#4fe3ff}
+#hero.n2 #dx2 .nb{color:#e5c07b;border-color:#e5c07b}
+#dx2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-weight:bold}
+#dx2 .nb{display:inline-block;min-width:44px;text-align:center;padding:5px 10px;font-size:18px;font-weight:bold;color:#4fe3ff;border:1px solid #4fe3ff;background:#000;animation:nbblink 1s steps(1,end) infinite}
+#dx2 .more{color:var(--dim);padding:0 4px}
 #dx .more{color:var(--dim);padding:0 4px}
 #top-sug .arw,#top-sug .sug{animation:none !important;color:#4fe3ff !important;text-shadow:none}
 
@@ -195,9 +201,9 @@ small{color:var(--dim)}
 })();
 </script>
 <div class="app">
- <div id="top-sug"><div class="sub2">XSMB REAL DATA · <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
+ <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  
- <div class="title">Cau Loto Truyen Thong</div>
+ <div class="title" id="ttl">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
 
  <div class="sec">TIM CAU</div>
@@ -207,16 +213,19 @@ small{color:var(--dim)}
  </div>
 
  <div id="hero" style="display:none">
-  <div class="sec">DE XUAT LOTO</div>
+  <div class="sec" id="h-main">DE XUAT LOTO</div>
   <div class="num" id="dx"></div>
   <div class="sub" id="dxs"></div>
   <div class="chips" id="chips"></div>
+  <div id="oth"><div class="sec" id="h-oth">DE XUAT 2 NHAY <span class="dim">›</span></div>
+   <div id="dx2"></div>
+   <div class="sub" id="dx2s"></div></div>
  </div>
 
  <details id="live-box">
-  <summary class="sec" style="cursor:pointer">XSMB TRUC TIEP <span class="dim">(bam de mo)</span></summary>
-  <div style="height:291px;overflow:hidden;background:#000;position:relative">
-   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-72px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
+  <summary class="sec" style="cursor:pointer">XSMB <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></summary>
+  <div style="height:288px;overflow:hidden;background:#000;position:relative">
+   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-75px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
    <div id="live-shield" onclick="event.preventDefault();event.stopPropagation();return false" onauxclick="return false" oncontextmenu="return false" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:transparent;cursor:default"></div>
   </div>
  </details>
@@ -276,9 +285,12 @@ RealData.trim().split('\n').forEach(l=>{
  const x=m[4].match(/\d+/g)||[];
  if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))EMB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
 });
+var MODE=(location.hash==='#2nhay')?'n2':'loto',KS={loto:null,n2:null};   /* trang hien tai va gia tri k rieng cua tung trang */
+window.addEventListener('hashchange',function(){if(window.__setMode)window.__setMode(location.hash==='#2nhay'?'n2':'loto')});
 function init(DB){
 const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 ngày gần nhất */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
+const L2=keys.map(x=>{const m={};DB[x].forEach(v=>{const t=v.slice(-2);m[t]=(m[t]||0)+1});return new Set(Object.keys(m).filter(t=>m[t]>=2))}); /* số về >=2 lần trong ngày */
 const fmt=iso=>iso.split('-').reverse().join('-');
 const rev=n=>(n%10)*10+Math.floor(n/10);
 let LAST=null;
@@ -288,11 +300,11 @@ const PRIZES=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba
 const WD=['Chu Nhat','Thu Hai','Thu Ba','Thu Tu','Thu Nam','Thu Sau','Thu Bay'];
 
 /* Phan tich cau tai ngay b: dem so duoc tao tu cap so chay du k ngay lien tiep */
-function analyze(b,k){
+function analyze(b,k,S){S=S||L;
  const cnt=Array(100).fill(0),pairs=Array.from({length:100},()=>[]);let longest=0;
  for(let i=0;i<NP;i++)for(let j=i+1;j<NP;j++){
   let r=0;
-  for(let d=b-1;d>=0;d--){if(L[d+1].has(D[d][i]+D[d][j])||L[d+1].has(D[d][j]+D[d][i]))r++;else break}
+  for(let d=b-1;d>=0;d--){if(S[d+1].has(D[d][i]+D[d][j])||S[d+1].has(D[d][j]+D[d][i]))r++;else break}
   if(r>longest)longest=r;
   if(r>=k){const n=+(D[b][i]+D[b][j]);cnt[n]++;pairs[n].push([i,j,r])}
  }
@@ -401,7 +413,7 @@ function run(){
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
 
- const a=analyze(b,k),{cnt,total,longest}=a;
+ const N2=MODE==='n2',a=analyze(b,k,N2?L2:L),{cnt,total,longest}=a;
  const {top,mx,chain}=pick(a),cmax=Math.max(...cnt)||1;
  LAST={pairs:a.pairs,k,b};
  const sug=suggestList(top);
@@ -414,6 +426,14 @@ function run(){
   '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
   '<span class="chip">Tong <b>'+total+'</b> cau</span>';
  $('hero').style.display='block';
+ /* Trang chinh = de xuat cua trang dang xem; khoi nho ben duoi = de xuat cua trang con lai (bam de chuyen) */
+ {const ao=N2?analyze(b,1,L):analyze(b,2,L2),o=pick(ao),sg=suggestList(o.top);
+  $('h-main').textContent=N2?'DE XUAT 2 NHAY':'DE XUAT LOTO';
+  $('h-oth').innerHTML=(N2?'DE XUAT LOTO':'DE XUAT 2 NHAY')+' <span class="dim">›</span>';
+  $('hero').className=N2?'n2':'';$('ttl').textContent=N2?'Cau 2 Nhay':'Cau Loto Truyen Thong';
+  $('dx2').innerHTML=o.mx?sg.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sg.length>3?'<span class="more">…</span>':''):'<span class="dim">Chua co cau</span>';
+  let ps='';if(o.mx){const pp=ao.pairs[o.top[0]].find(x=>x[2]===o.chain);if(pp)ps=' · vi tri '+(pp[0]+1)+'-'+(pp[1]+1)}
+  $('dx2s').innerHTML=o.mx?'co <b>'+o.mx+'</b> cau cung chay'+(sg.length>1?' (bang nhau)':'')+' · chuoi <b>'+o.chain+' ngay</b>'+ps:'';}
  
  
 
@@ -484,8 +504,13 @@ $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
 run();
 
+const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(analyze(keys.length-1,1,L).longest||1);
+window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
+ $('hist').style.display='none';run();window.scrollTo(0,0);
+ window.NOSCROLL=true;try{if($('dx').onclick)$('dx').onclick()}finally{window.NOSCROLL=false}};
+$('oth').onclick=()=>{location.hash=(MODE==='n2')?'loto':'2nhay'};
 const SEL=$('bien');
-{const b0=keys.length-1;$('k').value=analyze(b0,1).longest||1;run();}
+{const b0=keys.length-1;$('k').value=defK(MODE);run();}
 $('top-sug').onclick=()=>{if($('dx').onclick)$('dx').onclick()};
 if($('dx').onclick)$('dx').onclick();
 }
@@ -571,7 +596,7 @@ console.warn("Mã nguồn này thuộc quyền sở hữu của khoameowdora. Kh
 function t(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});}
 catch(e){var d=new Date(),p=function(n){return(n<10?'0':'')+n};el.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}}
 var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';el.parentNode.appendChild(lv);
-function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● TRỰC TIẾP':'';}
+function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● ĐANG TRỰC TIẾP':'';}
 t();L();setInterval(function(){t();L();},1000);})();
 </script>
 <script>
