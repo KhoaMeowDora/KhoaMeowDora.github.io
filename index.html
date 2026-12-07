@@ -153,7 +153,7 @@ small{color:var(--dim)}
 
 /* Đề xuất: cỡ chữ và ô như bảng cầu, màu cố định (không nhấp nháy) */
 #dx,#dx.multi{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;border:0 !important;padding:0 !important;animation:none !important;text-shadow:none !important;font-size:14px !important;font-weight:bold}
-#dx .nb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;font-size:9px;line-height:1;font-weight:bold;color:#000;border:0;background:#e5c07b;animation:none}
+#dx .nb{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;font-size:15px;line-height:1;font-weight:bold;color:#000;border:0;background:#e5c07b;animation:none}
 #dx .gap{display:inline-block;width:6px}
 .dxb{cursor:pointer}
 .flash{animation:ttlblink .5s steps(1,end) 4}
@@ -387,7 +387,8 @@ function drawLink(box){
  }
  box.appendChild(svg);
  /* đồng bộ pha đổi màu của đường nối với ô vuông */
- try{const a=hs[0].getAnimations()[0],b=svg.getAnimations()[0];if(a&&b)b.startTime=a.startTime}catch(e){}
+ {const ph='-'+(((document.timeline&&document.timeline.currentTime!=null?document.timeline.currentTime:performance.now())%900)/1000).toFixed(3)+'s';
+  hs.forEach(h=>h.style.animationDelay=ph);svg.style.animationDelay=ph}   /* cung 1 pha: o vuong va net noi doi mau cung luc */
 }
 function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
