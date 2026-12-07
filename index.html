@@ -156,9 +156,9 @@ small{color:var(--dim)}
 #dx .nb{display:inline-block;min-width:44px;text-align:center;padding:5px 10px;font-size:18px;font-weight:bold;color:#e5c07b;border:1px solid #e5c07b;background:#000;animation:nbblink 1s steps(1,end) infinite}
 @keyframes nbblink{0%,100%{opacity:1}50%{opacity:.2}}
 #dx .gap,#dx2 .gap{display:inline-block;width:8px}
-#oth{cursor:pointer;margin-top:4px}
-#hero.n2 #dx .nb{color:#4fe3ff;border-color:#4fe3ff}
-#hero.n2 #dx2 .nb{color:#e5c07b;border-color:#e5c07b}
+.dxb{cursor:pointer}
+.flash{animation:ttlblink .5s steps(1,end) 4}
+@keyframes ttlblink{0%,100%{opacity:1}50%{opacity:.1}}
 #dx2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-weight:bold}
 #dx2 .nb{display:inline-block;min-width:44px;text-align:center;padding:5px 10px;font-size:18px;font-weight:bold;color:#4fe3ff;border:1px solid #4fe3ff;background:#000;animation:nbblink 1s steps(1,end) infinite}
 #dx2 .more{color:var(--dim);padding:0 4px}
@@ -213,19 +213,19 @@ small{color:var(--dim)}
  </div>
 
  <div id="hero" style="display:none">
-  <div class="sec" id="h-main">DE XUAT LOTO</div>
-  <div class="num" id="dx"></div>
-  <div class="sub" id="dxs"></div>
-  <div class="chips" id="chips"></div>
-  <div id="oth"><div class="sec" id="h-oth">DE XUAT 2 NHAY <span class="dim">›</span></div>
+  <div id="blk-l" class="dxb"><div class="sec" id="h-l">DE XUAT LOTO</div>
+   <div class="num" id="dx"></div>
+   <div class="sub" id="dxs"></div></div>
+  <div id="blk-n" class="dxb"><div class="sec" id="h-n">DE XUAT 2 NHAY</div>
    <div id="dx2"></div>
    <div class="sub" id="dx2s"></div></div>
+  <div class="chips" id="chips"></div>
  </div>
 
  <details id="live-box">
   <summary class="sec" style="cursor:pointer">XSMB <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></summary>
-  <div style="height:288px;overflow:hidden;background:#000;position:relative">
-   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-75px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
+  <div style="height:285px;overflow:hidden;background:#000;position:relative">
+   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-78px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
    <div id="live-shield" onclick="event.preventDefault();event.stopPropagation();return false" onauxclick="return false" oncontextmenu="return false" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:transparent;cursor:default"></div>
   </div>
  </details>
@@ -293,7 +293,7 @@ const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-
 const L2=keys.map(x=>{const m={};DB[x].forEach(v=>{const t=v.slice(-2);m[t]=(m[t]||0)+1});return new Set(Object.keys(m).filter(t=>m[t]>=2))}); /* số về >=2 lần trong ngày */
 const fmt=iso=>iso.split('-').reverse().join('-');
 const rev=n=>(n%10)*10+Math.floor(n/10);
-let LAST=null;
+let LAST=null,OPEN=null;
 let HLPOS=null;
 
 const PRIZES=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba',[3,3]],['Giai tu',[4]],['Giai nam',[3,3]],['Giai sau',[3]],['Giai bay',[4]]];
@@ -317,6 +317,22 @@ function suggestList(top){
  const seen=new Set(),out=[];
  top.forEach(n=>{const key=Math.min(n,rev(n));if(seen.has(key))return;seen.add(key);out.push(n===rev(n)?p2(n):p2(n)+' / '+p2(rev(n)))});
  return out;
+}
+/* DE XUAT 2 NHAY: chi 1 cap so (vd 26/62) + 1 so kep (00,11..99) neu so kep do co trong cau */
+function sel2(an){
+ const M={};let bd=null;
+ for(let n=0;n<100;n++){
+  const ps=an.pairs[n];if(!ps.length)continue;
+  let run=0,c=0,pos=null;ps.forEach(x=>{if(x[2]>run){run=x[2];c=1;pos=x}else if(x[2]===run)c++});
+  if(n%11===0){if(!bd||run>bd.run||(run===bd.run&&c>bd.c))bd={n,run,c};continue}
+  const key=Math.min(n,rev(n));let e=M[key];
+  if(!e)e=M[key]={key,run:0,c:0,ns:[],pos:null};
+  if(run>e.run){e.run=run;e.c=c;e.ns=[n];e.pos=pos}
+  else if(run===e.run){e.c+=c;e.ns.push(n)}
+ }
+ let bp=null;Object.values(M).forEach(e=>{if(!bp||e.run>bp.run||(e.run===bp.run&&e.c>bp.c))bp=e});
+ return {pair:bp?[bp.key,rev(bp.key)]:null,run:bp?bp.run:0,c:bp?bp.c:0,pos:bp?bp.pos:null,dbl:bd?bd.n:null,dRun:bd?bd.run:0,
+  top:(bp?bp.ns:[]).concat(bd?[bd.n]:[])};
 }
 /* Tap so duoc tinh la "dung" (ke ca so lon) */
 function hitSet(top){const s=new Set();top.forEach(n=>{s.add(p2(n));s.add(p2(rev(n)))});return s}
@@ -413,27 +429,31 @@ function run(){
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
 
- const N2=MODE==='n2',a=analyze(b,k,N2?L2:L),{cnt,total,longest}=a;
- const {top,mx,chain}=pick(a),cmax=Math.max(...cnt)||1;
- LAST={pairs:a.pairs,k,b};
- const sug=suggestList(top);
- const dx=$('dx');
- dx.className='num'+(sug.length>1?' multi':'');
- dx.innerHTML=mx?sug.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sug.length>3?'<span class="more">…</span>':''):'Chua co cau';
- $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
- $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
- $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
-  '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
-  '<span class="chip">Tong <b>'+total+'</b> cau</span>';
- $('hero').style.display='block';
- /* Trang chinh = de xuat cua trang dang xem; khoi nho ben duoi = de xuat cua trang con lai (bam de chuyen) */
- {const ao=N2?analyze(b,1,L):analyze(b,2,L2),o=pick(ao),sg=suggestList(o.top);
-  $('h-main').textContent=N2?'DE XUAT 2 NHAY':'DE XUAT LOTO';
-  $('h-oth').innerHTML=(N2?'DE XUAT LOTO':'DE XUAT 2 NHAY')+' <span class="dim">›</span>';
-  $('hero').className=N2?'n2':'';$('ttl').textContent=N2?'Cau 2 Nhay':'Cau Loto Truyen Thong';
-  $('dx2').innerHTML=o.mx?sg.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sg.length>3?'<span class="more">…</span>':''):'<span class="dim">Chua co cau</span>';
-  let ps='';if(o.mx){const pp=ao.pairs[o.top[0]].find(x=>x[2]===o.chain);if(pp)ps=' · vi tri '+(pp[0]+1)+'-'+(pp[1]+1)}
-  $('dx2s').innerHTML=o.mx?'co <b>'+o.mx+'</b> cau cung chay'+(sg.length>1?' (bang nhau)':'')+' · chuoi <b>'+o.chain+' ngay</b>'+ps:'';}
+  const N2=MODE==='n2',a=analyze(b,k,N2?L2:L),{cnt,total,longest}=a;
+  const PL=N2?pick(analyze(b,1,L)):pick(a);            /* khoi LOTO */
+  const S2=sel2(N2?a:analyze(b,2,L2));                 /* khoi 2 NHAY: 1 cap + 1 kep */
+  const top=N2?S2.top:PL.top,cmax=Math.max(...cnt)||1;
+  LAST={pairs:a.pairs,k,b};
+  const sug=suggestList(PL.top),mx=PL.mx,chain=PL.chain;
+  const dx=$('dx');
+  dx.className='num'+(sug.length>1?' multi':'');
+  dx.innerHTML=mx?sug.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sug.length>3?'<span class="more">…</span>':''):'Chua co cau';
+  $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
+  {const bx=n=>'<span class="nb">'+p2(n)+'</span>';
+   $('dx2').innerHTML=S2.pair?S2.pair.map(bx).join('')+(S2.dbl!=null?'<span class="gap"></span>'+bx(S2.dbl):''):(S2.dbl!=null?bx(S2.dbl):'Chua co cau');
+   let t2='';
+   if(S2.pair)t2='co <b>'+S2.c+'</b> cau cung chay · chuoi <b>'+S2.run+' ngay</b> · vi tri '+(S2.pos[0]+1)+'-'+(S2.pos[1]+1);
+   if(S2.dbl!=null)t2+=(t2?' · ':'')+'kep '+p2(S2.dbl)+' chuoi <b>'+S2.dRun+' ngay</b>';
+   $('dx2s').innerHTML=t2||'Thu giam so ngay cau chay';}
+  /* vi tri 2 khoi co dinh; chi danh dau trang dang xem */
+  $('h-l').innerHTML='DE XUAT LOTO '+(N2?'<span class="dim">›</span>':'<span class="dim">· dang xem</span>');
+  $('h-n').innerHTML='DE XUAT 2 NHAY '+(N2?'<span class="dim">· dang xem</span>':'<span class="dim">›</span>');
+  $('ttl').textContent=N2?'Cau 2 Nhay':'Cau Loto Truyen Thong';
+  $('ts-sub').textContent=(N2?$('dx2s'):$('dxs')).textContent.replace(/\s+/g,' ');
+  $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
+   '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
+   '<span class="chip">Tong <b>'+total+'</b> cau</span>';
+  $('hero').style.display='block';
  
  
 
@@ -447,7 +467,7 @@ function run(){
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
  $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
- $('dx').onclick=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
+ OPEN=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
 }
 
 /* Vị trí chữ số trong kết quả (107 chữ số): giải nào, chữ số thứ mấy */
@@ -507,12 +527,14 @@ run();
 const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(analyze(keys.length-1,1,L).longest||1);
 window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
  $('hist').style.display='none';run();window.scrollTo(0,0);
- window.NOSCROLL=true;try{if($('dx').onclick)$('dx').onclick()}finally{window.NOSCROLL=false}};
-$('oth').onclick=()=>{location.hash=(MODE==='n2')?'loto':'2nhay'};
+ window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}
+ const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
+$('blk-l').onclick=()=>{if(MODE==='loto'){if(OPEN)OPEN()}else location.hash='loto'};
+$('blk-n').onclick=()=>{if(MODE==='n2'){if(OPEN)OPEN()}else location.hash='2nhay'};
 const SEL=$('bien');
 {const b0=keys.length-1;$('k').value=defK(MODE);run();}
-$('top-sug').onclick=()=>{if($('dx').onclick)$('dx').onclick()};
-if($('dx').onclick)$('dx').onclick();
+$('top-sug').onclick=()=>{if(OPEN)OPEN()};
+if(OPEN)OPEN();
 }
 
 const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba';
