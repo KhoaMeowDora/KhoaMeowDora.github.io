@@ -152,7 +152,10 @@ small{color:var(--dim)}
 @keyframes rainbow{0%{color:#ff3b3b}16%{color:#ffd600}33%{color:#39ff14}50%{color:#00e5ff}66%{color:#3d5afe}83%{color:#ff4df0}100%{color:#ff3b3b}}
 
 /* Đề xuất: cỡ chữ và ô như bảng cầu, màu cố định (không nhấp nháy) */
-#dx,#dx.multi{font-size:14px !important;font-weight:bold;animation:none !important;color:#4fe3ff !important;text-shadow:none !important;border:1px solid #4fe3ff !important;padding:3px 8px !important;display:inline-block;margin-top:6px}
+#dx,#dx.multi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;border:0 !important;padding:0 !important;animation:none !important;text-shadow:none !important;font-size:14px !important;font-weight:bold}
+#dx .nb{display:inline-block;min-width:44px;text-align:center;padding:5px 10px;font-size:18px;font-weight:bold;color:#4fe3ff;border:1px solid #4fe3ff;background:#000}
+#dx .gap{display:inline-block;width:8px}
+#dx .more{color:var(--dim);padding:0 4px}
 #top-sug .arw,#top-sug .sug{animation:none !important;color:#4fe3ff !important;text-shadow:none}
 
 /* Bảng cầu: số đề xuất cùng màu tiêu đề, đứng yên */
@@ -203,7 +206,7 @@ small{color:var(--dim)}
  </div>
 
  <div id="hero" style="display:none">
-  <div class="sec">DE XUAT</div>
+  <div class="sec">DE XUAT LOTO</div>
   <div class="num" id="dx"></div>
   <div class="sub" id="dxs"></div>
   <div class="chips" id="chips"></div>
@@ -211,8 +214,8 @@ small{color:var(--dim)}
 
  <details id="live-box">
   <summary class="sec" style="cursor:pointer">XSMB TRUC TIEP <span class="dim">(bam de mo)</span></summary>
-  <div style="height:339px;overflow:hidden;background:#000;position:relative">
-   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-24px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
+  <div style="height:305px;overflow:hidden;background:#000;position:relative">
+   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-58px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
    <div id="live-shield" onclick="event.preventDefault();event.stopPropagation();return false" onauxclick="return false" oncontextmenu="return false" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:transparent;cursor:default"></div>
   </div>
  </details>
@@ -403,7 +406,7 @@ function run(){
  const sug=suggestList(top);
  const dx=$('dx');
  dx.className='num'+(sug.length>1?' multi':'');
- dx.textContent=mx?sug.slice(0,3).join('   •   ')+(sug.length>3?'  …':''):'Chua co cau';
+ dx.innerHTML=mx?sug.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sug.length>3?'<span class="more">…</span>':''):'Chua co cau';
  $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
  $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
  $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
