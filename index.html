@@ -1,4 +1,14 @@
 <!DOCTYPE html>
+<!--
+  ============================================================
+  © 2026 khoameowdora - Bảo lưu mọi quyền.
+  Mã nguồn và nội dung trang này là tài sản của chủ trang.
+  KHÔNG được sao chép, chỉnh sửa, đăng lại hoặc sử dụng lại
+  (kể cả cho mục đích cá nhân hay thương mại) khi chưa được
+  chủ trang cho phép bằng văn bản.
+  Liên hệ xin phép: https://github.com/khoameowdora
+  ============================================================
+-->
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -10,7 +20,7 @@
  box-sizing:border-box}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{background:#000}
-body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px 230px;
+body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px));
  font:14px/1.45 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace}
 .app{max-width:760px;margin:0 auto}
 
@@ -121,11 +131,6 @@ small{color:var(--dim)}
 .foot{color:var(--dim);font-size:11px;margin-top:14px}
 
 /* ---- thanh phim phu kieu Termux ---- */
-.keys{position:fixed;left:0;right:0;bottom:0;background:#101010;border-top:1px solid #1f1f1f;padding:6px 6px calc(10px + env(safe-area-inset-bottom,0px));z-index:10}
-.krow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px}
-.krow button{font-weight:bold;font-size:13px;font-family:inherit;color:#e8e8e8;background:var(--key);border:0;border-radius:6px;padding:9px 0;cursor:pointer;box-shadow:0 1px 0 #000}
-.krow button:active{background:#444}
-.krow button:disabled{opacity:.6}
 .mg{display:grid;grid-template-columns:44px repeat(10,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:8px 0}
 .mg div{background:#000;text-align:center;font-size:11px;padding:4px 0;color:#444}
 .mg .lbl{color:var(--cyan);background:#050505}
@@ -149,7 +154,7 @@ small{color:var(--dim)}
 </head>
 <body>
 <div class="app">
- <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">KayTrans</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
+ <div id="top-sug"><div class="sub2">XSMB REAL DATA · <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  <div id="src" class="dim" style="text-align:center;margin:4px 0"></div>
  <div class="line"><span class="prompt">~ $</span> <span class="cmd">thongke --xsmb</span></div>
  <div class="title">Cau Loto Truyen Thong</div>
@@ -219,13 +224,19 @@ small{color:var(--dim)}
 <script data-cfasync="false" src="https://bauval.org/22/4d435299790562c9d87625ecebc84971"></script>
 </div>
 
+<details class="dim" style="margin:10px 0;text-align:center;font-size:12px">
+  <summary style="cursor:pointer">Điều khoản sử dụng</summary>
+  <div style="margin-top:6px;text-align:left">
+   © 2026 khoameowdora. Mọi quyền được bảo lưu.<br>
+   Không được sao chép, chỉnh sửa, đăng lại hoặc sử dụng mã nguồn và nội dung của trang này (kể cả cho mục đích cá nhân hay thương mại) nếu chưa được chủ trang cho phép.<br>
+   Số liệu chỉ mang tính thống kê quá khứ, không đảm bảo kết quả kỳ sau. Người dùng tự chịu trách nhiệm khi sử dụng thông tin.<br>
+   Xin phép sử dụng: liên hệ chủ trang qua github.com/khoameowdora
+  </div>
+ </details>
+
 <div class="foot">$ exit 0</div>
 </div>
 
-<div class="keys" aria-label="Phim phu">
- <div class="krow"><button>ESC</button><button>/</button><button>—</button><button id="k-home">HOME</button><button id="k-up">↑</button><button>END</button><button>PGUP</button></div>
- <div class="krow"><button>TAB</button><button>CTRL</button><button>ALT</button><button id="k-left">←</button><button id="k-down">↓</button><button id="k-right">→</button><button>PGDN</button></div>
-</div>
 
 <script>
 /* ===== DU LIEU: moi dong = ngay + 27 so (DB, G1, G2 x2, G3 x6, G4 x4, G5 x6, G6 x3, G7 x4) ===== */
@@ -348,6 +359,8 @@ function drawLink(box){
   svg.appendChild(ln);
  }
  box.appendChild(svg);
+ /* đồng bộ pha đổi màu của đường nối với ô vuông */
+ try{const a=hs[0].getAnimations()[0],b=svg.getAnimations()[0];if(a&&b)b.startTime=a.startTime}catch(e){}
 }
 function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
@@ -465,11 +478,6 @@ $('bien').onchange=run;$('k').onchange=run;
 run();
 
 const SEL=$('bien');
-$('k-up').onclick=()=>{$('k').value=+$('k').value+1;run()};
-$('k-down').onclick=()=>{$('k').value=Math.max(1,+$('k').value-1);run()};
-$('k-left').onclick=()=>{if(SEL.selectedIndex<SEL.options.length-1){SEL.selectedIndex++;run()}};
-$('k-right').onclick=()=>{if(SEL.selectedIndex>0){SEL.selectedIndex--;run()}};
-$('k-home').onclick=()=>{SEL.selectedIndex=0;run()};
 {const b0=keys.length-1;$('k').value=analyze(b0,1).longest||1;run();}
 $('top-sug').onclick=()=>{if($('dx').onclick)$('dx').onclick()};
 if($('dx').onclick)$('dx').onclick();
@@ -526,6 +534,16 @@ function pull(){
 }
 pull();
 setInterval(pull,10*60*1000);
+</script>
+<script>
+try{console.warn("%cDỪNG LẠI!","color:red;font-size:28px;font-weight:bold");
+console.warn("Mã nguồn này thuộc quyền sở hữu của khoameowdora. Không được sao chép hoặc sử dụng lại khi chưa được phép.");}catch(e){}
+</script>
+<script>
+(function(){var el=document.getElementById('clk');if(!el)return;
+function t(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});}
+catch(e){var d=new Date(),p=function(n){return(n<10?'0':'')+n};el.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}}
+t();setInterval(t,1000);})();
 </script>
 </body>
 </html>
