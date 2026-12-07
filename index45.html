@@ -62,10 +62,10 @@ select option{background:#000}
 .prog{margin:4px 0}
 .plabel{background:var(--green);color:#000;padding:0 4px;font-weight:bold}
 #sk-prog{color:var(--gbright);margin-left:6px}
-.strip{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
-.strip span{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;color:#000}
-.strip span.hit{background:transparent;border:2px solid var(--green)}
-.strip span.miss{background:transparent;border:2px solid var(--red)}
+.strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.strip span{width:14px;height:14px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;line-height:1}
+.strip span.hit{color:var(--green)}
+.strip span.miss{color:var(--red)}
 .sk-note{font-size:11px;color:var(--dim);margin-top:6px}
 
 /* ---- bang 00–99 ---- */
@@ -269,7 +269,7 @@ function renderStreak(k){
  let msg='Ket qua '+fmt(last.d)+': '+(last.hit?'<b class="ok">DUNG</b>':'<b class="bad">THUA</b>');
  if(!last.hit){let br=0;for(let i=ev.length-2;i>=0&&ev[i].hit;i--)br++;if(br)msg+=' · chuoi vua gay: <b>'+br+' ky</b>'}
  $('sk-msg').innerHTML=msg;
- $('sk-strip').innerHTML=ev.slice(-18).map(r=>'<span class="'+(r.hit?'hit':'miss')+'" title="'+fmt(r.d)+'">'+''+'</span>').join('');
+ $('sk-strip').innerHTML=ev.slice(-18).map(r=>'<span class="'+(r.hit?'hit':'miss')+'" title="'+fmt(r.d)+'">'+(r.hit?'✓':'✕')+'</span>').join('');
 }
 
 /* Vẽ đường nối 2 ô vị trí tạo cầu trong bảng kết quả */
