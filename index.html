@@ -152,16 +152,12 @@ small{color:var(--dim)}
 @keyframes rainbow{0%{color:#ff3b3b}16%{color:#ffd600}33%{color:#39ff14}50%{color:#00e5ff}66%{color:#3d5afe}83%{color:#ff4df0}100%{color:#ff3b3b}}
 
 /* Đề xuất: cỡ chữ và ô như bảng cầu, màu cố định (không nhấp nháy) */
-#dx,#dx.multi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;border:0 !important;padding:0 !important;animation:none !important;text-shadow:none !important;font-size:14px !important;font-weight:bold}
-#dx .nb{display:inline-block;min-width:44px;text-align:center;padding:5px 10px;font-size:18px;font-weight:bold;color:#e5c07b;border:1px solid #e5c07b;background:#000;animation:nbblink 1s steps(1,end) infinite}
-@keyframes nbblink{0%,100%{opacity:1}50%{opacity:.2}}
-#dx .gap,#dx2 .gap{display:inline-block;width:8px}
+#dx,#dx.multi{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;border:0 !important;padding:0 !important;animation:none !important;text-shadow:none !important;font-size:14px !important;font-weight:bold}
+#dx .nb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;font-size:9px;line-height:1;font-weight:bold;color:#000;border:0;background:#e5c07b;animation:none}
+#dx .gap{display:inline-block;width:6px}
 .dxb{cursor:pointer}
 .flash{animation:ttlblink .5s steps(1,end) 4}
 @keyframes ttlblink{0%,100%{opacity:1}50%{opacity:.1}}
-#dx2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-weight:bold}
-#dx2 .nb{display:inline-block;min-width:44px;text-align:center;padding:5px 10px;font-size:18px;font-weight:bold;color:#4fe3ff;border:1px solid #4fe3ff;background:#000;animation:nbblink 1s steps(1,end) infinite}
-#dx2 .more{color:var(--dim);padding:0 4px}
 #dx .more{color:var(--dim);padding:0 4px}
 #top-sug .arw,#top-sug .sug{animation:none !important;color:#4fe3ff !important;text-shadow:none}
 
@@ -216,9 +212,6 @@ small{color:var(--dim)}
   <div id="blk-l" class="dxb"><div class="sec" id="h-l">DE XUAT LOTO</div>
    <div class="num" id="dx"></div>
    <div class="sub" id="dxs"></div></div>
-  <div id="blk-n" class="dxb"><div class="sec" id="h-n">DE XUAT 2 NHAY</div>
-   <div id="dx2"></div>
-   <div class="sub" id="dx2s"></div></div>
   <div class="chips" id="chips"></div>
  </div>
 
@@ -285,8 +278,7 @@ RealData.trim().split('\n').forEach(l=>{
  const x=m[4].match(/\d+/g)||[];
  if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))EMB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
 });
-var MODE=(location.hash==='#2nhay')?'n2':'loto',KS={loto:null,n2:null};   /* trang hien tai va gia tri k rieng cua tung trang */
-window.addEventListener('hashchange',function(){if(window.__setMode)window.__setMode(location.hash==='#2nhay'?'n2':'loto')});
+var MODE='loto',KS={loto:null,n2:null};   /* chi con trang LOTO */   /* trang hien tai va gia tri k rieng cua tung trang */
 function init(DB){
 const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 ngày gần nhất */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
@@ -429,27 +421,19 @@ function run(){
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
 
-  const N2=MODE==='n2',a=analyze(b,k,N2?L2:L),{cnt,total,longest}=a;
+  const N2=false,a=analyze(b,k,N2?L2:L),{cnt,total,longest}=a;
   const PL=N2?pick(analyze(b,1,L)):pick(a);            /* khoi LOTO */
-  const S2=sel2(N2?a:analyze(b,2,L2));                 /* khoi 2 NHAY: 1 cap + 1 kep */
-  const top=N2?S2.top:PL.top,cmax=Math.max(...cnt)||1;
+  const top=PL.top,cmax=Math.max(...cnt)||1;
   LAST={pairs:a.pairs,k,b};
   const sug=suggestList(PL.top),mx=PL.mx,chain=PL.chain;
   const dx=$('dx');
   dx.className='num'+(sug.length>1?' multi':'');
   dx.innerHTML=mx?sug.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sug.length>3?'<span class="more">…</span>':''):'Chua co cau';
   $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
-  {const bx=n=>'<span class="nb">'+p2(n)+'</span>';
-   $('dx2').innerHTML=S2.pair?S2.pair.map(bx).join('')+(S2.dbl!=null?'<span class="gap"></span>'+bx(S2.dbl):''):(S2.dbl!=null?bx(S2.dbl):'Chua co cau');
-   let t2='';
-   if(S2.pair)t2='co <b>'+S2.c+'</b> cau cung chay · chuoi <b>'+S2.run+' ngay</b> · vi tri '+(S2.pos[0]+1)+'-'+(S2.pos[1]+1);
-   if(S2.dbl!=null)t2+=(t2?' · ':'')+'kep '+p2(S2.dbl)+' chuoi <b>'+S2.dRun+' ngay</b>';
-   $('dx2s').innerHTML=t2||'Thu giam so ngay cau chay';}
   /* vi tri 2 khoi co dinh; chi danh dau trang dang xem */
   $('h-l').innerHTML='DE XUAT LOTO '+(N2?'<span class="dim">›</span>':'<span class="dim">· dang xem</span>');
-  $('h-n').innerHTML='DE XUAT 2 NHAY '+(N2?'<span class="dim">· dang xem</span>':'<span class="dim">›</span>');
   $('ttl').textContent=N2?'Cau 2 Nhay':'Cau Loto Truyen Thong';
-  $('ts-sub').textContent=(N2?$('dx2s'):$('dxs')).textContent.replace(/\s+/g,' ');
+  $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
   $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
    '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
    '<span class="chip">Tong <b>'+total+'</b> cau</span>';
@@ -529,11 +513,11 @@ window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').valu
  $('hist').style.display='none';run();window.scrollTo(0,0);
  window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
-$('blk-l').onclick=()=>{if(MODE==='loto'){if(OPEN)OPEN()}else location.hash='loto'};
-$('blk-n').onclick=()=>{if(MODE==='n2'){if(OPEN)OPEN()}else location.hash='2nhay'};
 const SEL=$('bien');
 {const b0=keys.length-1;$('k').value=defK(MODE);run();}
-$('top-sug').onclick=()=>{if(OPEN)OPEN()};
+const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
+$('blk-l').onclick=openNoScroll;
+$('top-sug').onclick=openNoScroll;
 if(OPEN)OPEN();
 }
 
