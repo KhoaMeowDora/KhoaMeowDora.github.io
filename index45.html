@@ -427,7 +427,7 @@ const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=50&gameCode=mib
 async function loadLive(){
  const DBx={};
  try{
-  const r=await Promise.race([fetch(API,{cache:'no-store'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('het thoi gian')),8000))]);
+  const r=await Promise.race([fetch(API,{cache:'no-store'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('het thoi gian')),4500))]);
   if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();
   const list=(j.t&&j.t.issueList)||[];
@@ -438,7 +438,7 @@ async function loadLive(){
    if(vals.length===27&&vals.every((x,k)=>x.length===LENS[k]))DBx[key]=vals;
   });
   const n=Math.min(Object.keys(DBx).length,50);
-  return {DB:DBx,status:n?'Du lieu: '+n+' luot quay gan nhat (45 giay/luot), tu dong cap nhat moi 20 giay':'API chua tra ve luot quay nao'};
+  return {DB:DBx,status:n?'Du lieu: '+n+' luot quay gan nhat (45 giay/luot), tu dong cap nhat moi 5 giay':'API chua tra ve luot quay nao'};
  }catch(e){
   return {DB:DBx,status:'Khong lay duoc API ('+e.message+')'};
  }
@@ -455,14 +455,17 @@ function applyLive(res){
  }
  const ks=Object.keys(res.DB).sort().slice(-50);PREV_LATEST=ks[ks.length-1]||null;
 }
+let PULLING=false;
 function pull(){
+ if(PULLING)return Promise.resolve();
+ PULLING=true;
  return loadLive().then(res=>{
   const el=document.getElementById('src');if(el)el.textContent=res.status;
   if(Object.keys(res.DB).length)applyLive(res);
- });
+ }).finally(()=>{PULLING=false});
 }
 pull();
-setInterval(pull,20*1000);
+setInterval(pull,5*1000);
 </script>
 </body>
 </html>
