@@ -208,7 +208,7 @@ const LENS=[...Array(10).fill(5),...Array(10).fill(4),...Array(3).fill(3),...Arr
 const NP=107,$=id=>document.getElementById(id),p2=n=>String(n).padStart(2,'0');
 const EMB={};
 function init(DB){
-const keys=Object.keys(DB).sort().slice(-200);   /* chỉ giữ 30 ngày gần nhất */
+const keys=Object.keys(DB).sort().slice(-50);   /* chỉ giữ 30 ngày gần nhất */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
 const fmt=iso=>{const p=iso.split('-');return p.length>3?p[2]+'-'+p[1]+' #'+p[3]:p.reverse().join('-')};
 const rev=n=>(n%10)*10+Math.floor(n/10);
@@ -298,7 +298,7 @@ function drawLink(box){
  box.appendChild(svg);
 }
 function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
-window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
+if(!window.__rsz){window.__rsz=1;window.addEventListener('resize',()=>requestAnimationFrame(()=>document.querySelectorAll('#hist .dayt').forEach(drawLink)));}
 function resTable(iso,hl,dg){
  const nums=DB[iso];let idx=0,h='';
  PRIZES.forEach(([name,rows,cls])=>{
@@ -423,7 +423,7 @@ $('top-sug').onclick=()=>{if($('dx').onclick)$('dx').onclick()};
 if($('dx').onclick)$('dx').onclick();
 }
 
-const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=200&gameCode=miba45';
+const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=50&gameCode=miba45';
 async function loadLive(){
  const DBx={};
  try{
@@ -437,17 +437,32 @@ async function loadLive(){
    const vals=[];JSON.parse(it.detail).forEach(g=>String(g).split(',').forEach(x=>vals.push(x.trim())));
    if(vals.length===27&&vals.every((x,k)=>x.length===LENS[k]))DBx[key]=vals;
   });
-  const n=Object.keys(DBx).length;
-  return {DB:DBx,status:n?'Du lieu: '+n+' luot quay gan nhat (45 giay/luot), tu dong tai lai sau 60 giay':'API chua tra ve luot quay nao'};
+  const n=Math.min(Object.keys(DBx).length,50);
+  return {DB:DBx,status:n?'Du lieu: '+n+' luot quay gan nhat (45 giay/luot), tu dong cap nhat moi 20 giay':'API chua tra ve luot quay nao'};
  }catch(e){
   return {DB:DBx,status:'Khong lay duoc API ('+e.message+')'};
  }
 }
-loadLive().then(res=>{
- const el=document.getElementById('src');if(el)el.textContent=res.status;
- if(Object.keys(res.DB).length)init(res.DB);
- setTimeout(()=>location.reload(),60*1000);
-});
+let PREV_LATEST=null;
+function applyLive(res){
+ const bienEl=document.getElementById('bien'),kEl=document.getElementById('k');
+ const savedBien=bienEl?bienEl.value:'',savedK=kEl?kEl.value:'';
+ const wasDefault=!bienEl||!savedBien||savedBien===PREV_LATEST;
+ init(res.DB);                       /* dựng lại: biên mới nhất, k theo chuỗi dài nhất */
+ const b=document.getElementById('bien'),k=document.getElementById('k');
+ if(!wasDefault&&b&&[...b.options].some(o=>o.value===savedBien)){
+  b.value=savedBien;k.value=savedK;b.dispatchEvent(new Event('change'));   /* giữ lựa chọn của bạn */
+ }
+ const ks=Object.keys(res.DB).sort().slice(-50);PREV_LATEST=ks[ks.length-1]||null;
+}
+function pull(){
+ return loadLive().then(res=>{
+  const el=document.getElementById('src');if(el)el.textContent=res.status;
+  if(Object.keys(res.DB).length)applyLive(res);
+ });
+}
+pull();
+setInterval(pull,20*1000);
 </script>
 </body>
 </html>
