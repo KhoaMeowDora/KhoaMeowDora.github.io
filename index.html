@@ -185,6 +185,12 @@ small{color:var(--dim)}
   <div class="sk-note">Dung = ket qua ngay sau co it nhat 1 so de xuat (ke ca so lon). O ben duoi la 18 ngay gan nhat.</div>
  </div>
 
+<details id="live-box">
+  <summary class="sec" style="cursor:pointer">XSMB TRUC TIEP <span class="dim">(bam de mo)</span></summary>
+  <iframe id="live-frame" title="Kết quả XSMB trực tiếp" style="width:100%;height:560px;border:0;background:#fff" scrolling="yes" loading="lazy"></iframe>
+  <div class="dim" style="text-align:center;font-size:12px;margin:4px 0">Nguồn: <a href="https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html" target="_blank" rel="noopener">az24.vn</a></div>
+ </details>
+
 <div class="ad" style="margin:12px 0;text-align:center;min-height:50px;overflow:hidden">
 <script>
   atOptions = {
@@ -483,6 +489,10 @@ if($('dx').onclick)$('dx').onclick();
 }
 
 const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=5&gameCode=miba';
+const API_AZ24='https://xsmb-proxy.khoameowdora.workers.dev/?source=az24';
+var DONE_DATE='';
+function todayDone(){return DONE_DATE===vnToday()}
+function vnToday(){try{return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})}catch(e){return ''}}
 async function loadLive(){
  const DBx=Object.assign({},EMB);
  try{
@@ -491,12 +501,21 @@ async function loadLive(){
   const j=await r.json();
   const list=(j.t&&j.t.issueList)||[];
   let added=0;
-  list.forEach(it=>{
+  const take=lst=>lst.forEach(it=>{
    const m=String(it.turnNum).match(/(\d{2})\/(\d{2})\/(\d{4})/);if(!m)return;
    const iso=m[3]+'-'+m[2]+'-'+m[1];
    const vals=[];JSON.parse(it.detail).forEach(g=>String(g).split(',').forEach(x=>vals.push(x.trim())));
    if(vals.length===27&&vals.every((x,k)=>x.length===LENS[k])){DBx[iso]=vals;added++}
   });
+  take(list);
+  /* Trong giờ quay: lấy thêm kết quả từ az24 (thường về sớm hơn) */
+  if(typeof inDrawWindow==='function'&&inDrawWindow()&&!todayDone()){
+   try{
+    const r2=await Promise.race([fetch(API_AZ24,{cache:'no-store'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('het thoi gian')),8000))]);
+    if(r2.ok){const j2=await r2.json();take((j2.t&&j2.t.issueList)||[]);}
+   }catch(e){}
+  }
+  if(DBx[vnToday()])DONE_DATE=vnToday();   /* đã có đủ kết quả hôm nay thì ngừng cập nhật nhanh */
   return {DB:DBx,status:'Du lieu: cap nhat tu API ('+added+' ngay), tu dong cap nhat moi 10 phut'};
  }catch(e){
   return {DB:DBx,status:'Khong lay duoc API ('+e.message+'), dang dung du lieu nhung san'};
@@ -532,7 +551,10 @@ function pull(){
  }).finally(()=>{PULLING=false});
 }
 pull();
-setInterval(pull,10*60*1000);
+/* Giờ quay XSMB (18:10-18:40 giờ VN): cập nhật mỗi 5 giây; ngoài giờ: mỗi 10 phút */
+function inDrawWindow(){try{var p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));var m=p.getHours()*60+p.getMinutes();return m>=1090&&m<=1120;}catch(e){return false}}
+var LASTPULL=Date.now();
+setInterval(function(){var gap=(inDrawWindow()&&!todayDone())?5000:10*60*1000;if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
 </script>
 <script>
 try{console.warn("%cDỪNG LẠI!","color:red;font-size:28px;font-weight:bold");
@@ -542,7 +564,16 @@ console.warn("Mã nguồn này thuộc quyền sở hữu của khoameowdora. Kh
 (function(){var el=document.getElementById('clk');if(!el)return;
 function t(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});}
 catch(e){var d=new Date(),p=function(n){return(n<10?'0':'')+n};el.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}}
-t();setInterval(t,1000);})();
+var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';el.parentNode.appendChild(lv);
+function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● TRỰC TIẾP':'';}
+t();L();setInterval(function(){t();L();},1000);})();
+</script>
+<script>
+(function(){var d=document.getElementById('live-box'),fr=document.getElementById('live-frame');if(!d||!fr)return;
+function load(){if(!fr.getAttribute('src'))fr.setAttribute('src','https://az24.vn/embedded/kq-mienbac');}
+d.addEventListener('toggle',function(){if(d.open)load();});
+try{if(typeof inDrawWindow==='function'&&inDrawWindow())d.open=true;}catch(e){}
+if(d.open)load();})();
 </script>
 </body>
 </html>
