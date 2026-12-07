@@ -162,14 +162,14 @@ small{color:var(--dim)}
 </head>
 <body>
 <style>
-#boot{position:fixed;inset:0;background:#000;color:#4dff7a;font:14px/1.6 "Courier New",ui-monospace,monospace;padding:18px;z-index:99;transition:opacity .3s}
+#boot{position:fixed;inset:0;background:#000;color:#4dff7a;font:14px/1.6 "Courier New",ui-monospace,monospace;padding:18px;z-index:99;transition:opacity .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:rainbow .9s steps(1,end) infinite}
 #boot .cur{animation:bootcur 1s steps(1,end) infinite}
 @keyframes bootcur{50%{opacity:0}}
-#boot .log{color:#8a9;min-height:24px}
-#boot .bar{color:#4dff7a;white-space:pre}
+#boot .log{color:inherit;min-height:24px}
+#boot .bar{color:inherit;white-space:pre}
 </style>
 <div id="boot">
- <div class="log" id="boot-log">Đang lấy dữ liệu từ Sever<span class="cur">_</span></div>
+ <div class="log" id="boot-log">Dang tai du lieu tu sever<span class="cur">_</span></div>
  <div style="margin-top:8px">Progress... <span class="bar" id="boot-bar">[                    ]</span> <span id="boot-pct">0%</span></div>
 </div>
 <script>
@@ -211,8 +211,8 @@ small{color:var(--dim)}
 
  <details id="live-box">
   <summary class="sec" style="cursor:pointer">XSMB TRUC TIEP <span class="dim">(bam de mo)</span></summary>
-  <div style="height:363px;overflow:hidden;background:#000;position:relative">
-   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
+  <div style="height:339px;overflow:hidden;background:#000;position:relative">
+   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-24px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left" scrolling="no" loading="lazy"></iframe>
    <div id="live-shield" onclick="event.preventDefault();event.stopPropagation();return false" onauxclick="return false" oncontextmenu="return false" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:transparent;cursor:default"></div>
   </div>
  </details>
