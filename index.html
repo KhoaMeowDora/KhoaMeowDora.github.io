@@ -62,10 +62,10 @@ select option{background:#000}
 .prog{margin:4px 0}
 .plabel{background:var(--green);color:#000;padding:0 4px;font-weight:bold}
 #sk-prog{color:var(--gbright);margin-left:6px}
-.strip{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
-.strip span{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;color:#000}
-.strip span.hit{background:transparent;border:2px solid var(--green)}
-.strip span.miss{background:transparent;border:2px solid var(--red)}
+.strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.strip span{width:14px;height:14px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;line-height:1}
+.strip span.hit{color:var(--green)}
+.strip span.miss{color:var(--red)}
 .sk-note{font-size:11px;color:var(--dim);margin-top:6px}
 
 /* ---- bang 00–99 ---- */
@@ -150,6 +150,7 @@ small{color:var(--dim)}
 <body>
 <div class="app">
  <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">KayTrans</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
+ <div id="src" class="dim" style="text-align:center;margin:4px 0"></div>
  <div class="line"><span class="prompt">~ $</span> <span class="cmd">thongke --xsmb</span></div>
  <div class="title">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
@@ -226,12 +227,13 @@ const RealData = `
 
 const LENS=[...Array(10).fill(5),...Array(10).fill(4),...Array(3).fill(3),...Array(4).fill(2)];
 const NP=107,$=id=>document.getElementById(id),p2=n=>String(n).padStart(2,'0');
-const DB={};
+const EMB={};
 RealData.trim().split('\n').forEach(l=>{
  const m=l.match(/(\d{1,2})-(\d{1,2})-(\d{4})\s+(.*)/);if(!m)return;
  const x=m[4].match(/\d+/g)||[];
- if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))DB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
+ if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))EMB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
 });
+function init(DB){
 const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 ngày gần nhất */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
 const fmt=iso=>iso.split('-').reverse().join('-');
@@ -293,7 +295,7 @@ function renderStreak(k){
  let msg='Ket qua '+fmt(last.d)+': '+(last.hit?'<b class="ok">DUNG</b>':'<b class="bad">THUA</b>');
  if(!last.hit){let br=0;for(let i=ev.length-2;i>=0&&ev[i].hit;i--)br++;if(br)msg+=' · chuoi vua gay: <b>'+br+' ngay</b>'}
  $('sk-msg').innerHTML=msg;
- $('sk-strip').innerHTML=ev.slice(-18).map(r=>'<span class="'+(r.hit?'hit':'miss')+'" title="'+fmt(r.d)+'">'+''+'</span>').join('');
+ $('sk-strip').innerHTML=ev.slice(-18).map(r=>'<span class="'+(r.hit?'hit':'miss')+'" title="'+fmt(r.d)+'">'+(r.hit?'✓':'✕')+'</span>').join('');
 }
 
 /* Vẽ đường nối 2 ô vị trí tạo cầu trong bảng kết quả */
@@ -402,7 +404,7 @@ function showChain(x,b,n,sc){
  $('hist').innerHTML=h;
  $('hist').style.display='block';
  requestAnimationFrame(drawLinks);
- if(sc!==false)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
+ if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function posInfo(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {name:PNAME[v],digit:p-OFF[v]+1}}
 function detail(n,td){
@@ -427,7 +429,7 @@ function detail(n,td){
  $('hist').style.display='none';
  document.querySelectorAll('#detbody .pr2').forEach((el,ix)=>el.onclick=()=>showChain(p[ix],b,n));
  if(p.length)showChain(p[0],b,n,false);
- $('det').scrollIntoView({behavior:'smooth',block:'nearest'});
+ if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
 $('bien').innerHTML=keys.slice().reverse().map(k=>'<option value="'+k+'">'+fmt(k)+'</option>').join('');
@@ -444,7 +446,60 @@ $('k-right').onclick=()=>{if(SEL.selectedIndex>0){SEL.selectedIndex--;run()}};
 $('k-home').onclick=()=>{SEL.selectedIndex=0;run()};
 {const b0=keys.length-1;$('k').value=analyze(b0,1).longest||1;run();}
 $('top-sug').onclick=()=>{if($('dx').onclick)$('dx').onclick()};
-$('dx').onclick();
+if($('dx').onclick)$('dx').onclick();
+}
+
+const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=5&gameCode=miba';
+async function loadLive(){
+ const DBx=Object.assign({},EMB);
+ try{
+  const r=await Promise.race([fetch(API,{cache:'no-store'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('het thoi gian')),8000))]);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  const list=(j.t&&j.t.issueList)||[];
+  let added=0;
+  list.forEach(it=>{
+   const m=String(it.turnNum).match(/(\d{2})\/(\d{2})\/(\d{4})/);if(!m)return;
+   const iso=m[3]+'-'+m[2]+'-'+m[1];
+   const vals=[];JSON.parse(it.detail).forEach(g=>String(g).split(',').forEach(x=>vals.push(x.trim())));
+   if(vals.length===27&&vals.every((x,k)=>x.length===LENS[k])){DBx[iso]=vals;added++}
+  });
+  return {DB:DBx,status:'Du lieu: cap nhat tu API ('+added+' ngay), tu dong cap nhat moi 10 phut'};
+ }catch(e){
+  return {DB:DBx,status:'Khong lay duoc API ('+e.message+'), dang dung du lieu nhung san'};
+ }
+}
+let PREV_LATEST=null,PREV_SIG=null,PULLING=false;
+function applyLive(res){
+ const ks=Object.keys(res.DB).sort().slice(-30);
+ const sig=ks.map(k=>k+':'+res.DB[k].join('')).join('|');
+ if(sig===PREV_SIG)return;                 /* không có gì mới thì không dựng lại */
+ PREV_SIG=sig;
+ const sy=window.scrollY,sx=window.scrollX;
+ window.NOSCROLL=true;                     /* tắt tự cuộn khi làm mới tự động */
+ try{ applyLive2(res,ks); }finally{ window.NOSCROLL=false; window.scrollTo(sx,sy); requestAnimationFrame(()=>window.scrollTo(sx,sy)); }
+}
+function applyLive2(res,ks){
+ const bienEl=document.getElementById('bien'),kEl=document.getElementById('k');
+ const savedBien=bienEl?bienEl.value:'',savedK=kEl?kEl.value:'';
+ const wasDefault=!bienEl||!savedBien||savedBien===PREV_LATEST;
+ init(res.DB);
+ const b=document.getElementById('bien'),k=document.getElementById('k');
+ if(!wasDefault&&b&&[...b.options].some(o=>o.value===savedBien)){
+  b.value=savedBien;k.value=savedK;b.dispatchEvent(new Event('change'));   /* giữ lựa chọn của bạn */
+ }
+ PREV_LATEST=ks[ks.length-1]||null;
+}
+function pull(){
+ if(PULLING)return Promise.resolve();
+ PULLING=true;
+ return loadLive().then(res=>{
+  const el=document.getElementById('src');if(el)el.textContent=res.status;
+  applyLive(res);
+ }).finally(()=>{PULLING=false});
+}
+pull();
+setInterval(pull,10*60*1000);
 </script>
 </body>
 </html>
