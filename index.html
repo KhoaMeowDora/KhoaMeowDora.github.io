@@ -153,6 +153,37 @@ small{color:var(--dim)}
 </style>
 </head>
 <body>
+<style>
+#boot{position:fixed;inset:0;background:#000;color:#4dff7a;font:14px/1.6 "Courier New",ui-monospace,monospace;padding:18px;z-index:99;transition:opacity .3s}
+#boot .cur{animation:bootcur 1s steps(1,end) infinite}
+@keyframes bootcur{50%{opacity:0}}
+#boot .log{color:#8a9;min-height:90px}
+#boot .bar{color:#4dff7a;white-space:pre}
+</style>
+<div id="boot">
+ <div><span style="color:#00d24a;font-weight:bold">~ $</span> thongke --xsmb</div>
+ <div class="log" id="boot-log"></div>
+ <div style="margin-top:8px">Loading <span class="bar" id="boot-bar">[                    ]</span> <span id="boot-pct">0%</span></div>
+ <div>Dang doc du lieu<span class="cur">_</span></div>
+</div>
+<script>
+(function(){
+ var pct=0,log=document.getElementById('boot-log'),bar=document.getElementById('boot-bar'),pc=document.getElementById('boot-pct'),box=document.getElementById('boot');
+ var lines=['ket noi may chu du lieu...','tai 50 ky gan nhat...','tach 27 so moi ky...','tinh chuoi doan dung...','dung ban do cau 00-99...'];
+ var n=0;
+ var t=setInterval(function(){
+  if(pct<90){pct+=Math.ceil(Math.random()*6);if(pct>90)pct=90;}
+  if(n<lines.length){log.textContent+=(log.textContent?'\n':'')+'[ok] '+lines[n];n++;}
+  var f=Math.round(pct/5);bar.textContent='['+'#'.repeat(f)+' '.repeat(20-f)+']';pc.textContent=pct+'%';
+ },300);
+ window.hideBoot=function(){
+  clearInterval(t);pct=100;bar.textContent='['+'#'.repeat(20)+']';pc.textContent='100%';
+  log.textContent+='\n[ok] xong';
+  setTimeout(function(){box.style.opacity='0';setTimeout(function(){box.style.display='none'},320)},250);
+ };
+ setTimeout(function(){if(box.style.display!=='none')window.hideBoot();},15000);
+})();
+</script>
 <div class="app">
  <div id="top-sug"><div class="sub2">XSMB REAL DATA · <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  <div class="line"><span class="prompt">~ $</span> <span class="cmd">thongke --xsmb</span></div>
@@ -193,18 +224,7 @@ small{color:var(--dim)}
   </div>
  </details>
 
-<div class="ad" style="margin:12px 0;text-align:center;min-height:50px;overflow:hidden">
-<script>
-  atOptions = {
-    'key' : 'd4e77bbedcb94ddd7c1528ebedeea753',
-    'format' : 'iframe',
-    'height' : 50,
-    'width' : 320,
-    'params' : {}
-  };
-</script>
-<script data-cfasync="false" src="https://bauval.org/22/d4e77bbedcb94ddd7c1528ebedeea753"></script>
-</div>
+<div class="ad" data-ad="d4e77bbedcb94ddd7c1528ebedeea753" style="margin:12px 0;text-align:center;min-height:50px;overflow:hidden"></div>
 
  <div id="board" style="display:none">
   <div class="sec">BANG CAU 00–99 <span id="from"></span></div>
@@ -218,18 +238,7 @@ small{color:var(--dim)}
   <div id="hist" style="display:none"></div>
  </div>
 
- <div class="ad" style="margin:14px 0;text-align:center;min-height:250px;overflow:hidden">
-<script>
-  atOptions = {
-    'key' : '4d435299790562c9d87625ecebc84971',
-    'format' : 'iframe',
-    'height' : 250,
-    'width' : 300,
-    'params' : {}
-  };
-</script>
-<script data-cfasync="false" src="https://bauval.org/22/4d435299790562c9d87625ecebc84971"></script>
-</div>
+ <div class="ad" data-ad="4d435299790562c9d87625ecebc84971" style="margin:14px 0;text-align:center;min-height:250px;overflow:hidden"></div>
 
 <details class="dim" style="margin:10px 0;text-align:center;font-size:12px">
   <summary style="cursor:pointer">Điều khoản sử dụng</summary>
@@ -245,6 +254,17 @@ small{color:var(--dim)}
 </div>
 
 
+<script>
+/* Quảng cáo: tải sau khi trang đã hiện xong, lần lượt, để không làm chậm việc mở trang */
+window.addEventListener('load',function(){setTimeout(function(){
+ var cfg=[['d4e77bbedcb94ddd7c1528ebedeea753',50,320],['4d435299790562c9d87625ecebc84971',250,300]];
+ cfg.forEach(function(a,i){setTimeout(function(){
+  var box=document.querySelector('.ad[data-ad="'+a[0]+'"]');if(!box)return;
+  window.atOptions={key:a[0],format:'iframe',height:a[1],width:a[2],params:{}};
+  var s=document.createElement('script');s.setAttribute('data-cfasync','false');s.src='https://bauval.org/22/'+a[0];box.appendChild(s);
+ },i*1500);});
+},2500);});
+</script>
 <script>
 /* ===== DU LIEU: moi dong = ngay + 27 so (DB, G1, G2 x2, G3 x6, G4 x4, G5 x6, G6 x3, G7 x4) ===== */
 const RealData = `
@@ -550,13 +570,14 @@ function pull(){
  return loadLive().then(res=>{
   const el=document.getElementById('src');if(el)el.textContent=res.status;
   applyLive(res);
+  if(window.hideBoot)window.hideBoot();
  }).finally(()=>{PULLING=false});
 }
 pull();
-/* Giờ quay XSMB (18:10-18:40 giờ VN): cập nhật mỗi 5 giây; ngoài giờ: mỗi 10 phút */
+/* Giờ quay XSMB (18:10-18:40 giờ VN): cập nhật mỗi 60 giây; ngoài giờ: mỗi 10 phút */
 function inDrawWindow(){try{var p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));var m=p.getHours()*60+p.getMinutes();return m>=1090&&m<1120;}catch(e){return false}}
 var LASTPULL=Date.now();
-setInterval(function(){var gap=(inDrawWindow()&&!todayDone())?5000:10*60*1000;if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
+setInterval(function(){var gap=(inDrawWindow()&&!todayDone())?60000:10*60*1000;if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
 </script>
 <script>
 try{console.warn("%cDỪNG LẠI!","color:red;font-size:28px;font-weight:bold");
