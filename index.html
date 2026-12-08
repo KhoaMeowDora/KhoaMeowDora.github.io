@@ -179,6 +179,10 @@ small{color:var(--dim)}
 .sc-g button:active{background:var(--green);color:#000}
 .sc-g button.on{color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)}
 #pane-soon{display:none;margin:12px 0;color:#8a9}
+.dbx{background:#000;color:var(--gbright);border:1px solid var(--green);border-radius:12px;padding:2px 14px;margin-left:8px;font:inherit;cursor:pointer}
+.dbx.off{color:var(--fg);border-color:var(--line)}
+.lt span.lg{border-color:var(--amber);color:var(--amber);position:relative}
+.lt span.lg::after{content:"gần";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--amber)}
 </style>
 </head>
 <body>
@@ -230,6 +234,8 @@ small{color:var(--dim)}
 </div>
 <div id="pane-soon"></div>
 <div id="pane-loto">
+ <div id="dbx-row" style="display:none;margin:8px 0"><span style="color:var(--cyan)">Gần giải đặc biệt hơn</span><button type="button" id="dbx-btn" class="dbx">On</button>
+  <div class="dim" id="dbx-note" style="margin-top:4px">On: khớp đủ 2 số cuối giải đặc biệt (kể cả số lộn). Off: chỉ cần đúng 1 chữ số.</div></div>
  <div class="sec">TIM CAU</div>
  <div class="ctl"><label for="bien">bien</label><select id="bien"></select></div>
  <div class="ctl"><label for="k">k</label>
@@ -285,12 +291,17 @@ small{color:var(--dim)}
  var btns=document.querySelectorAll('#soicau .sc-g button'),loto=document.getElementById('pane-loto'),soon=document.getElementById('pane-soon');
  btns.forEach(function(b,i){b.addEventListener('click',function(){
   btns.forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-  var MD={0:'loto',2:'bt',5:'n2'};
+  var MD={0:'loto',2:'bt',4:'db',5:'n2'};
   if(MD[i]){                                          /* Cau loto / bach thu / an hai nhay: cung 1 giao dien, khac cach tinh */
    loto.style.display='';soon.style.display='none';
    if(window.__setMode)window.__setMode(MD[i]);
   }else{loto.style.display='none';soon.style.display='block';soon.textContent=b.textContent+': dang cap nhat'}
  })});
+})();
+(function(){var bt=document.getElementById('dbx-btn');if(!bt)return;
+ bt.addEventListener('click',function(){var on=bt.classList.contains('off');   /* dang Off thi bam -> On */
+  bt.classList.toggle('off',!on);bt.textContent=on?'On':'Off';
+  if(window.__setDbx)window.__setDbx(on);});
 })();
 </script>
 
@@ -524,9 +535,9 @@ function showChain(x,b,n,sc){
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> · '+x[2]+' ngay</div>';
  for(let d=b;d>=Math.max(0,b-x[2]);d--){
   const iso=keys[d],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
-  const S=new Set();let dbHit=false;if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);if(MODE==='db'){const T=DBSET()[d];dbHit=T.has(p2(pn))||T.has(p2(rev(pn)))}else{S.add(p2(pn));if(MODE!=='bt')S.add(p2(rev(pn)))}}
+  const S=new Set();let dbHit=0;if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);if(MODE==='db'){const T=DBSET()[d],t0=nums[0].slice(-2),ex=(p2(pn)===t0||p2(rev(pn))===t0);dbHit=ex?2:((T.has(p2(pn))||T.has(p2(rev(pn))))?1:0)}else{S.add(p2(pn));if(MODE!=='bt')S.add(p2(rev(pn)))}}
   h+='<div class="dayt"><div class="res-h"><b>'+wd+' '+fmt(iso)+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+'</b></div>'+resTable(iso,hl,null)+
-   '<div class="lt"><em>LOTO</em>'+nums.map((v,ix)=>{const t=v.slice(-2),on=MODE==='db'?(ix===0&&dbHit):S.has(t);return '<span'+(on?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
+   '<div class="lt"><em>LOTO</em>'+nums.map((v,ix)=>{const t=v.slice(-2),cl=MODE==='db'?((ix===0&&dbHit)?(dbHit===2?' class="lk"':' class="lg"'):''):(S.has(t)?' class="lk"':'');return '<span'+cl+'>'+t+'</span>'}).join('')+'</div></div>';
  }
  $('hist').innerHTML=h;
  $('hist').style.display='block';
@@ -569,6 +580,7 @@ const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'
 window.__setDbx=v=>{DBX=v;if(MODE!=='db')return;$('k').value=defK('db');$('hist').style.display='none';run()};
 window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
  $('hist').style.display='none';run();
+ {const r=document.getElementById('dbx-row');if(r)r.style.display=(m==='db')?'':'none'}
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
 const SEL=$('bien');
 {const b0=keys.length-1;$('k').value=defK(MODE);run();}
