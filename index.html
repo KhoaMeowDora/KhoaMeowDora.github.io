@@ -123,10 +123,11 @@ small{color:var(--dim)}
 .pr.db .vr span{font-size:22px;padding:6px 2px;color:var(--red)}
 .pr.db .vr span u{color:var(--red)}
 .pr.db .pl{color:var(--red)}
-.lt{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.lt{margin-top:16px;display:flex;flex-wrap:wrap;gap:15px 4px;align-items:center}
 .lt em{font-style:normal;color:var(--cyan);margin-right:4px}
 .lt span{padding:2px 5px;border:1px solid transparent;color:var(--fg)}
-.lt span.lk{border-color:var(--green);color:var(--gbright)}
+.lt span.lk{border-color:var(--green);color:var(--gbright);position:relative}
+.lt span.lk::after{content:"trúng";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--green)}   /* so da doan trung */
 
 .foot{color:var(--dim);font-size:11px;margin-top:14px}
 
