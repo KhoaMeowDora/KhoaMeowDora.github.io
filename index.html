@@ -123,11 +123,10 @@ small{color:var(--dim)}
 .pr.db .vr span{font-size:22px;padding:6px 2px;color:var(--red)}
 .pr.db .vr span u{color:var(--red)}
 .pr.db .pl{color:var(--red)}
-.lt{margin-top:16px;display:flex;flex-wrap:wrap;gap:15px 4px;align-items:center}
+.lt{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .lt em{font-style:normal;color:var(--cyan);margin-right:4px}
 .lt span{padding:2px 5px;border:1px solid transparent;color:var(--fg)}
-.lt span.lk{border-color:var(--green);color:var(--gbright);position:relative}
-.lt span.lk::after{content:"trúng";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--green)}   /* so da doan trung */
+.lt span.lk{border-color:var(--green);color:var(--gbright)}
 
 .foot{color:var(--dim);font-size:11px;margin-top:14px}
 
@@ -153,83 +152,51 @@ small{color:var(--dim)}
 @keyframes rainbow{0%{color:#ff3b3b}16%{color:#ffd600}33%{color:#39ff14}50%{color:#00e5ff}66%{color:#3d5afe}83%{color:#ff4df0}100%{color:#ff3b3b}}
 
 /* Đề xuất: cỡ chữ và ô như bảng cầu, màu cố định (không nhấp nháy) */
-#dx,#dx.multi{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;border:0 !important;padding:0 !important;animation:none !important;text-shadow:none !important;font-size:14px !important;font-weight:bold}
-#dx .nb{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;font-size:15px;line-height:1;font-weight:bold;color:#000;border:0;background:#e5c07b;animation:none}
-#dx .gap{display:inline-block;width:6px}
-.dxb{cursor:pointer}
-.flash{animation:ttlblink .5s steps(1,end) 4}
-@keyframes ttlblink{0%,100%{opacity:1}50%{opacity:.1}}
-#dx .more{color:var(--dim);padding:0 4px}
+#dx,#dx.multi{font-size:14px !important;font-weight:bold;animation:none !important;color:#4fe3ff !important;text-shadow:none !important;border:1px solid #4fe3ff !important;padding:3px 8px !important;display:inline-block;margin-top:6px}
 #top-sug .arw,#top-sug .sug{animation:none !important;color:#4fe3ff !important;text-shadow:none}
 
 /* Bảng cầu: số đề xuất cùng màu tiêu đề, đứng yên */
 .c.top,.c.pair{animation:none !important;background-color:#000 !important;background-image:none !important;color:#4fe3ff !important;border:1px solid #4fe3ff !important;text-shadow:none !important}
 .c.top b,.c.pair b,.c.top i,.c.pair i{color:#4fe3ff !important;animation:none !important}
-/* o dang xem chi tiet nhap nhay cung nhip voi cac o/net noi trong CHI TIET SO, giu nguyen mau */
-@keyframes selblink{0%,100%{opacity:1}50%{opacity:.2}}
-.c.sel{background-color:#000 !important;background-image:none !important;color:#4fe3ff !important;border:1px solid #4fe3ff !important;z-index:1;animation:selblink .9s steps(1,end) infinite !important}
-.c.sel b,.c.sel i{color:#4fe3ff !important;font-weight:bold}
-#blk-l{display:none}   /* da bo khoi DE XUAT: khach tu chon so */
-.sc{margin:10px 0 14px}
-.sc-h{display:flex;align-items:center;gap:8px;color:var(--cyan);font-weight:bold;letter-spacing:.02em;margin:0 0 6px}
-.sc-h::before{content:"▍";color:var(--green);margin-right:-2px}
-.sc-h svg{width:18px;height:18px;flex:none}
-.sc-g{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--line);border-top:1px solid var(--line)}
-.sc-g button{background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}
-.sc-g button:active{background:var(--green);color:#000}
-.sc-g button.on{color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)}
-#pane-soon{display:none;margin:12px 0;color:#8a9}
 </style>
 </head>
 <body>
 <style>
-#boot{position:fixed;inset:0;background:#000;color:#4dff7a;font:14px/1.6 "Courier New",ui-monospace,monospace;padding:18px;z-index:99;transition:opacity .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:rainbow .9s steps(1,end) infinite}
+#boot{position:fixed;inset:0;background:#000;color:#4dff7a;font:14px/1.6 "Courier New",ui-monospace,monospace;padding:18px;z-index:99;transition:opacity .3s}
 #boot .cur{animation:bootcur 1s steps(1,end) infinite}
 @keyframes bootcur{50%{opacity:0}}
-#boot .log{color:inherit;min-height:24px}
-#boot .bar{color:inherit;white-space:pre}
+#boot .log{color:#8a9;min-height:90px}
+#boot .bar{color:#4dff7a;white-space:pre}
 </style>
 <div id="boot">
- <div class="log" id="boot-log">Dang tai du lieu tu sever<span class="cur">_</span></div>
- <div style="margin-top:8px">Progress... <span class="bar" id="boot-bar">[                    ]</span> <span id="boot-pct">0%</span></div>
+ <div class="log" id="boot-log"></div>
+ <div style="margin-top:8px">Loading <span class="bar" id="boot-bar">[                    ]</span> <span id="boot-pct">0%</span></div>
+ <div>Dang doc du lieu<span class="cur">_</span></div>
 </div>
 <script>
 (function(){
  var pct=0,log=document.getElementById('boot-log'),bar=document.getElementById('boot-bar'),pc=document.getElementById('boot-pct'),box=document.getElementById('boot');
- var lines=[];
+ var lines=['ket noi may chu du lieu...','tai 50 ky gan nhat...','tach 27 so moi ky...','tinh chuoi doan dung...','dung ban do cau 00-99...'];
  var n=0;
  var t=setInterval(function(){
   if(pct<90){pct+=Math.ceil(Math.random()*6);if(pct>90)pct=90;}
   if(n<lines.length){log.textContent+=(log.textContent?'\n':'')+'[ok] '+lines[n];n++;}
   var f=Math.round(pct/5);bar.textContent='['+'#'.repeat(f)+' '.repeat(20-f)+']';pc.textContent=pct+'%';
  },300);
- window.hideBoot=function(ok){
+ window.hideBoot=function(){
   clearInterval(t);pct=100;bar.textContent='['+'#'.repeat(20)+']';pc.textContent='100%';
-  log.innerHTML=ok?'Đã lấy xong dữ liệu':'Không lấy được dữ liệu (kiểm tra mạng)';
+  log.textContent+='\n[ok] xong';
   setTimeout(function(){box.style.opacity='0';setTimeout(function(){box.style.display='none'},320)},250);
  };
- setTimeout(function(){if(box.style.display!=='none')window.hideBoot(false);},15000);
+ setTimeout(function(){if(box.style.display!=='none')window.hideBoot();},15000);
 })();
 </script>
 <div class="app">
- <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
+ <div id="top-sug"><div class="sub2">XSMB REAL DATA · <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  
- <div class="title" id="ttl">Cau Loto Truyen Thong</div>
+ <div class="title">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
 
-<div class="sc" id="soicau">
- <div class="sc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/><path d="M10 7v6M7 10h6"/></svg>Soi cầu</div>
- <div class="sc-g">
-  <button type="button" class="on">Cầu loto</button>
-  <button type="button">Cầu loại loto</button>
-  <button type="button">Cầu loto bạch thủ</button>
-  <button type="button">Cầu loại bạch thủ</button>
-  <button type="button">Cầu giải đặc biệt</button>
-  <button type="button">Cầu ăn hai nháy</button>
- </div>
-</div>
-<div id="pane-soon"></div>
-<div id="pane-loto">
  <div class="sec">TIM CAU</div>
  <div class="ctl"><label for="bien">bien</label><select id="bien"></select></div>
  <div class="ctl"><label for="k">k</label>
@@ -237,21 +204,30 @@ small{color:var(--dim)}
  </div>
 
  <div id="hero" style="display:none">
-  <div id="blk-l" class="dxb"><div class="sec" id="h-l">DE XUAT LOTO</div>
-   <div class="num" id="dx"></div>
-   <div class="sub" id="dxs"></div></div>
+  <div class="sec">DE XUAT</div>
+  <div class="num" id="dx"></div>
+  <div class="sub" id="dxs"></div>
   <div class="chips" id="chips"></div>
  </div>
 
  <details id="live-box">
-  <summary class="sec" style="cursor:pointer">XSMB <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></summary>
-  <div style="height:285px;overflow:hidden;background:#000;position:relative">
-   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-78px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left;filter:invert(.9) hue-rotate(180deg)" scrolling="no" loading="lazy"></iframe>
+  <summary class="sec" style="cursor:pointer">XSMB TRUC TIEP <span class="dim">(bam de mo)</span></summary>
+  <div style="height:620px;overflow:hidden;background:#fff;position:relative">
+   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:100%;height:100%;border:0;background:#fff;display:block" scrolling="no" loading="lazy"></iframe>
    <div id="live-shield" onclick="event.preventDefault();event.stopPropagation();return false" onauxclick="return false" oncontextmenu="return false" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:transparent;cursor:default"></div>
   </div>
  </details>
 
 <div class="ad" data-ad="d4e77bbedcb94ddd7c1528ebedeea753" style="margin:12px 0;text-align:center;min-height:50px;overflow:hidden"></div>
+
+ <div id="dbpanel">
+  <div class="sec">CAU GIAI DAC BIET</div>
+  <div class="ctl"><label>che do</label><button id="db-mode" class="tbtn">[ On ]</button></div>
+  <div class="ctl"><label>bien</label><input id="db-bien" type="number" min="1" value="2" inputmode="numeric" style="width:90px"></div>
+  <div class="sub" id="db-info"></div>
+  <div class="grid" id="db-grid" style="grid-template-columns:repeat(10,1fr)"></div>
+  <div id="db-hist"></div>
+ </div>
 
  <div id="board" style="display:none">
   <div class="sec">BANG CAU 00–99 <span id="from"></span></div>
@@ -263,7 +239,6 @@ small{color:var(--dim)}
   <div id="detbody"></div>
   <div id="hist" style="display:none"></div>
  </div>
-</div>
 
  <div class="ad" data-ad="4d435299790562c9d87625ecebc84971" style="margin:14px 0;text-align:center;min-height:250px;overflow:hidden"></div>
 
@@ -279,20 +254,6 @@ small{color:var(--dim)}
 
 <div class="foot">$ exit 0</div>
 </div>
-<script>
-/* Bang Soi cau: chi chon muc; Cau loto dung phan co san, cac muc con lai dang cap nhat */
-(function(){
- var btns=document.querySelectorAll('#soicau .sc-g button'),loto=document.getElementById('pane-loto'),soon=document.getElementById('pane-soon');
- btns.forEach(function(b,i){b.addEventListener('click',function(){
-  btns.forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-  var MD={0:'loto',2:'bt',5:'n2'};
-  if(MD[i]){                                          /* Cau loto / bach thu / an hai nhay: cung 1 giao dien, khac cach tinh */
-   loto.style.display='';soon.style.display='none';
-   if(window.__setMode)window.__setMode(MD[i]);
-  }else{loto.style.display='none';soon.style.display='block';soon.textContent=b.textContent+': dang cap nhat'}
- })});
-})();
-</script>
 
 
 <script>
@@ -309,6 +270,24 @@ window.addEventListener('load',function(){setTimeout(function(){
 <script>
 /* ===== DU LIEU: moi dong = ngay + 27 so (DB, G1, G2 x2, G3 x6, G4 x4, G5 x6, G6 x3, G7 x4) ===== */
 const RealData = `
+19-11-2026 15178 12262 84025 76943 59684 10776 74697 05357 54340 74336 7658 7133 0752 8252 1563 6217 1529 2196 4329 0932 668 992 163 65 34 73 14
+20-11-2026 10760 34387 67478 00992 34928 60126 97960 87419 03287 77944 9217 8620 7409 3792 2096 5984 5194 5489 8051 7092 849 284 702 68 95 46 19
+21-11-2026 06804 37886 61428 71733 82367 68608 30591 70845 95108 15907 3283 1831 2092 9445 5706 0463 0475 6422 9906 2262 325 945 801 56 04 57 11
+22-11-2026 92286 08621 43982 75449 16104 02961 18492 68700 72696 02991 0808 0474 3948 1469 6332 0708 1749 2273 5217 7843 359 308 096 14 99 64 13
+23-11-2026 94495 61045 37123 28361 65151 37136 02163 34224 96461 90071 6889 2594 2250 0000 6926 4809 5179 1028 9121 4735 512 375 889 50 51 52 57
+24-11-2026 17489 26330 72715 16485 70775 30384 34195 58278 08799 20923 1388 9253 6683 5500 3411 4879 7065 7649 0267 0653 749 219 324 98 27 40 63
+25-11-2026 05302 31891 75550 67935 72461 51379 10925 63939 57542 87514 3224 6654 0455 6752 0202 7035 2099 4167 2946 7692 811 887 983 89 24 30 20
+26-11-2026 09621 94511 45861 12148 71783 78735 51470 65528 40137 81658 4313 7769 7940 7024 2664 3366 7276 1676 5651 4129 150 831 685 82 54 95 34
+27-11-2026 75334 98392 77142 47771 03636 97037 06339 72795 36741 83567 6801 1221 7343 4164 3918 4305 0947 8993 3899 1553 416 815 602 01 50 83 56
+28-11-2026 24191 47633 98830 60692 50892 83460 26169 68470 28963 03517 4059 2399 2874 7530 1417 7832 0162 7413 5285 7480 081 077 582 23 15 51 65
+29-11-2026 62612 63249 50377 71604 29229 59414 69490 32418 83455 75684 2141 5231 2094 0717 7040 9452 6386 5643 5593 6191 862 116 141 10 26 85 61
+30-11-2026 41369 26501 81393 97867 38883 79240 33378 95247 53784 27260 8768 2865 2497 0804 6200 8934 6862 5696 2720 8332 246 847 014 94 07 70 73
+01-12-2026 35839 23761 50776 88791 30240 82665 14782 80144 45572 81738 0239 7870 8489 6660 1549 1537 5059 4237 9620 4952 412 804 085 95 46 59 71
+02-12-2026 87304 24329 64570 43007 44068 82657 31355 98301 03759 42514 6806 5261 1541 7240 5642 6763 2332 2358 1160 4930 374 019 388 93 77 38 57
+03-12-2026 10768 61807 21019 71117 97904 31363 52744 41439 94330 67474 3150 1933 0453 8106 7054 0364 5371 1712 9633 4783 848 703 719 44 00 75 15
+04-12-2026 33320 94988 97835 72119 83355 65387 92087 61142 77129 92597 7643 1119 2586 7653 7954 4164 9409 0453 9468 9197 181 943 061 08 34 92 16
+05-12-2026 90016 77598 94557 51094 25054 20412 85989 67758 09456 30112 1470 8516 4765 6066 5719 2475 0873 6488 7062 9136 303 630 854 99 79 92 62
+06-12-2026 28649 58553 46940 46843 23643 85597 55704 06459 27849 49071 2739 2275 3327 9156 6642 4782 6631 2648 1201 0222 238 419 097 81 04 97 05
 `;
 /* ===== HET DU LIEU ===== */
 
@@ -321,29 +300,23 @@ RealData.trim().split('\n').forEach(l=>{
  const x=m[4].match(/\d+/g)||[];
  if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))EMB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
 });
-var DBX=true;   /* Gan giai dac biet hon: true=On (khop 2 so cuoi DB, tinh ca so lon), false=Off (chi can dung 1 chu so) */
-var MODE='loto',KS={loto:null,n2:null,bt:null,db:null};   /* chi con trang LOTO */   /* trang hien tai va gia tri k rieng cua tung trang */
 function init(DB){
 const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 ngày gần nhất */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
-const L2=keys.map(x=>{const m={};DB[x].forEach(v=>{const t=v.slice(-2);m[t]=(m[t]||0)+1});return new Set(Object.keys(m).filter(t=>m[t]>=2))}); /* số về >=2 lần trong ngày */
-const LDB=keys.map(x=>new Set([DB[x][0].slice(-2)]));   /* Cau giai dac biet: dung 2 so cuoi DB */
-const LDBoff=keys.map(x=>{const t=DB[x][0].slice(-2),m=new Set();for(let c=0;c<10;c++){m.add(t[0]+c);m.add(c+t[1])}return m});   /* Off: dung 1 chu so (dau hoac duoi) */
-const DBSET=()=>DBX?LDB:LDBoff;
 const fmt=iso=>iso.split('-').reverse().join('-');
 const rev=n=>(n%10)*10+Math.floor(n/10);
-let LAST=null,OPEN=null;
+let LAST=null;
 let HLPOS=null;
 
 const PRIZES=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba',[3,3]],['Giai tu',[4]],['Giai nam',[3,3]],['Giai sau',[3]],['Giai bay',[4]]];
 const WD=['Chu Nhat','Thu Hai','Thu Ba','Thu Tu','Thu Nam','Thu Sau','Thu Bay'];
 
 /* Phan tich cau tai ngay b: dem so duoc tao tu cap so chay du k ngay lien tiep */
-function analyze(b,k,S,strict){S=S||L;   /* strict = bach thu: chi tinh dung thu tu (vi tri 1 roi vi tri 2), khong tinh so lon */
+function analyze(b,k){
  const cnt=Array(100).fill(0),pairs=Array.from({length:100},()=>[]);let longest=0;
  for(let i=0;i<NP;i++)for(let j=i+1;j<NP;j++){
   let r=0;
-  for(let d=b-1;d>=0;d--){if(S[d+1].has(D[d][i]+D[d][j])||(!strict&&S[d+1].has(D[d][j]+D[d][i])))r++;else break}
+  for(let d=b-1;d>=0;d--){if(L[d+1].has(D[d][i]+D[d][j])||L[d+1].has(D[d][j]+D[d][i]))r++;else break}
   if(r>longest)longest=r;
   if(r>=k){const n=+(D[b][i]+D[b][j]);cnt[n]++;pairs[n].push([i,j,r])}
  }
@@ -356,22 +329,6 @@ function suggestList(top){
  const seen=new Set(),out=[];
  top.forEach(n=>{const key=Math.min(n,rev(n));if(seen.has(key))return;seen.add(key);out.push(n===rev(n)?p2(n):p2(n)+' / '+p2(rev(n)))});
  return out;
-}
-/* DE XUAT 2 NHAY: chi 1 cap so (vd 26/62) + 1 so kep (00,11..99) neu so kep do co trong cau */
-function sel2(an){
- const M={};let bd=null;
- for(let n=0;n<100;n++){
-  const ps=an.pairs[n];if(!ps.length)continue;
-  let run=0,c=0,pos=null;ps.forEach(x=>{if(x[2]>run){run=x[2];c=1;pos=x}else if(x[2]===run)c++});
-  if(n%11===0){if(!bd||run>bd.run||(run===bd.run&&c>bd.c))bd={n,run,c};continue}
-  const key=Math.min(n,rev(n));let e=M[key];
-  if(!e)e=M[key]={key,run:0,c:0,ns:[],pos:null};
-  if(run>e.run){e.run=run;e.c=c;e.ns=[n];e.pos=pos}
-  else if(run===e.run){e.c+=c;e.ns.push(n)}
- }
- let bp=null;Object.values(M).forEach(e=>{if(!bp||e.run>bp.run||(e.run===bp.run&&e.c>bp.c))bp=e});
- return {pair:bp?[bp.key,rev(bp.key)]:null,run:bp?bp.run:0,c:bp?bp.c:0,pos:bp?bp.pos:null,dbl:bd?bd.n:null,dRun:bd?bd.run:0,
-  top:(bp?bp.ns:[]).concat(bd?[bd.n]:[])};
 }
 /* Tap so duoc tinh la "dung" (ke ca so lon) */
 function hitSet(top){const s=new Set();top.forEach(n=>{s.add(p2(n));s.add(p2(rev(n)))});return s}
@@ -434,8 +391,7 @@ function drawLink(box){
  }
  box.appendChild(svg);
  /* đồng bộ pha đổi màu của đường nối với ô vuông */
- box.offsetHeight;   /* ep trinh duyet tinh style de animation ton tai */
- try{[...hs,svg].forEach(e=>e.getAnimations().forEach(a=>{a.startTime=0}))}catch(e){}   /* tat ca cung moc 0: o vuong va net noi doi mau cung luc */
+ try{const a=hs[0].getAnimations()[0],b=svg.getAnimations()[0];if(a&&b)b.startTime=a.startTime}catch(e){}
 }
 function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
@@ -469,32 +425,19 @@ function run(){
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
 
-  const N2=(MODE==='n2'),BT=(MODE==='bt'),DBM=(MODE==='db'),a=analyze(b,k,N2?L2:(DBM?DBSET():L),BT),{cnt,total,longest}=a;
-  const PL=N2?null:pick(a),S2=N2?sel2(a):null;          /* LOTO: so co cau chay dai nhat; 2 NHAY: 1 cap + 1 kep */
-  const top=N2?S2.top:PL.top,cmax=Math.max(...cnt)||1;
-  LAST={pairs:a.pairs,k,b};
-  const dx=$('dx');
-  if(!N2){
-   const sug=suggestList(PL.top),mx=PL.mx,chain=PL.chain;
-   dx.className='num'+(sug.length>1?' multi':'');
-   dx.innerHTML=mx?sug.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sug.length>3?'<span class="more">…</span>':''):'Chua co cau';
-   $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
-  }else{
-   const bx=n=>'<span class="nb">'+p2(n)+'</span>';
-   dx.className='num';
-   dx.innerHTML=S2.pair?S2.pair.map(bx).join('')+(S2.dbl!=null?'<span class="gap"></span>'+bx(S2.dbl):''):(S2.dbl!=null?bx(S2.dbl):'Chua co cau');
-   let t2='';
-   if(S2.pair)t2='co <b>'+S2.c+'</b> cau cung chay · chuoi <b>'+S2.run+' ngay</b> · vi tri '+(S2.pos[0]+1)+'-'+(S2.pos[1]+1);
-   if(S2.dbl!=null)t2+=(t2?' · ':'')+'kep '+p2(S2.dbl)+' chuoi <b>'+S2.dRun+' ngay</b>';
-   $('dxs').innerHTML=t2||'Thu giam so ngay cau chay';
-  }
-  $('h-l').textContent=N2?'DE XUAT 2 NHAY':'DE XUAT LOTO';
-  $('ttl').textContent=N2?'Cau 2 Nhay':(BT?'Cau Loto Bach Thu':(DBM?'Cau Giai Dac Biet':'Cau Loto Truyen Thong'));
-  $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
-  $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
-   '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
-   '<span class="chip">Tong <b>'+total+'</b> cau</span>';
-  $('hero').style.display='block';
+ const a=analyze(b,k),{cnt,total,longest}=a;
+ const {top,mx,chain}=pick(a),cmax=Math.max(...cnt)||1;
+ LAST={pairs:a.pairs,k,b};
+ const sug=suggestList(top);
+ const dx=$('dx');
+ dx.className='num'+(sug.length>1?' multi':'');
+ dx.textContent=mx?sug.slice(0,3).join('   •   ')+(sug.length>3?'  …':''):'Chua co cau';
+ $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
+ $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
+ $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
+  '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
+  '<span class="chip">Tong <b>'+total+'</b> cau</span>';
+ $('hero').style.display='block';
  
  
 
@@ -503,12 +446,12 @@ function run(){
  const pairSet=new Set();top.forEach(n=>pairSet.add(rev(n)));
  for(let r=0;r<10;r++){h+='<div class="hd">'+r+'</div>';
   for(let c=0;c<10;c++){const n=r*10+c,v=cnt[n],hh=v/cmax;
-   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
+   h+='<div class="c'+(top.includes(n)?' top':(pairSet.has(n)&&v?' pair':(v?' mid':'')))+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
  $('grid').innerHTML=h;
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
  $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
- OPEN=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
+ $('dx').onclick=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
 }
 
 /* Vị trí chữ số trong kết quả (107 chữ số): giải nào, chữ số thứ mấy */
@@ -524,9 +467,9 @@ function showChain(x,b,n,sc){
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> · '+x[2]+' ngay</div>';
  for(let d=b;d>=Math.max(0,b-x[2]);d--){
   const iso=keys[d],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
-  const S=new Set();let dbHit=false;if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);if(MODE==='db'){const T=DBSET()[d];dbHit=T.has(p2(pn))||T.has(p2(rev(pn)))}else{S.add(p2(pn));if(MODE!=='bt')S.add(p2(rev(pn)))}}
+  const S=new Set();if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);S.add(p2(pn));S.add(p2(rev(pn)))}
   h+='<div class="dayt"><div class="res-h"><b>'+wd+' '+fmt(iso)+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+'</b></div>'+resTable(iso,hl,null)+
-   '<div class="lt"><em>LOTO</em>'+nums.map((v,ix)=>{const t=v.slice(-2),on=MODE==='db'?(ix===0&&dbHit):S.has(t);return '<span'+(on?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
+   '<div class="lt"><em>LOTO</em>'+nums.map(v=>{const t=v.slice(-2);return '<span'+(S.has(t)?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
  }
  $('hist').innerHTML=h;
  $('hist').style.display='block';
@@ -535,7 +478,7 @@ function showChain(x,b,n,sc){
 }
 function posInfo(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {name:PNAME[v],digit:p-OFF[v]+1}}
 function detail(n,td){
- document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
+ document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td)td.classList.add('sel');
  const p=LAST.pairs[n].slice().sort((a,b)=>b[2]-a[2]),b=LAST.b,k=LAST.k;
  HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
  $('det').style.display='block';
@@ -565,25 +508,60 @@ $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
 run();
 
-const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
-window.__setDbx=v=>{DBX=v;if(MODE!=='db')return;$('k').value=defK('db');$('hist').style.display='none';run()};
-window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
- $('hist').style.display='none';run();
- const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
 const SEL=$('bien');
-{const b0=keys.length-1;$('k').value=defK(MODE);run();}
-const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
-$('blk-l').onclick=openNoScroll;
-$('top-sug').onclick=openNoScroll;
+/* ===== CAU GIAI DAC BIET: đoán 2 số cuối ĐB của ngày kế tiếp từ cặp vị trí của ngày trước ===== */
+let DBMODE='on';
+function dbHit(p,t){return DBMODE==='on'?p===t:((p[0]===t[0])+(p[1]===t[1])===1)}
+function dbBest(b,biên){
+ const lo=Math.max(1,b-biên+1);let best={c:-1,i:0,j:1};
+ for(let i=0;i<NP;i++)for(let j=i+1;j<NP;j++){
+  let c=0;
+  for(let t=lo;t<=b;t++){ if(dbHit(D[t-1][i]+D[t-1][j],DB[keys[t]][0].slice(-2)))c++ }
+  if(c>best.c)best={c,i,j};
+ }
+ return {...best,num:D[b][best.i]+D[b][best.j]};
+}
+function dbHistHTML(b,biên,i,j){
+ const hl=new Set([posVQ(i),posVQ(j)].map(q=>q.v+':'+q.q));
+ const lo=Math.max(0,b-biên+1);let h='';
+ for(let t=b;t>=lo;t--){
+  const iso=keys[t],nums=DB[iso],wd=WD[new Date(iso.slice(0,10)+'T00:00:00').getDay()];
+  h+='<div class="dayt"><div class="res-h"><b>'+wd+' '+fmt(iso)+'</b> · so ghep <b>'+D[t][i]+D[t][j]+'</b></div>'+resTable(iso,hl,null)+
+   '<div class="lt"><em>LOTO</em> <em>Dac biet -</em> <span class="pink">'+DB[iso][0].slice(-2)+'</span></div></div>';
+ }
+ return h;
+}
+function dbRender(){
+ if(!$('db-grid')||keys.length<2)return;
+ const b=keys.length-1;
+ let biên=Math.min(Math.max(1,+$('db-bien').value||1),b);
+ const r=dbBest(b,biên);
+ $('db-mode').textContent='[ '+(DBMODE==='on'?'On':'Off')+' ]';
+ let g='';
+ for(let n=0;n<100;n++){
+  const on=n===+r.num;
+  g+='<div class="c'+(on?' top':'')+'" style="cursor:default"><b>'+p2(n)+'</b><i>'+(on?r.c:'')+'</i></div>';
+ }
+ $('db-grid').innerHTML=g;
+ $('db-info').innerHTML='Cau giai dac biet TRUYEN THONG bien: <b>'+biên+'</b> ngay · Cap so: <b>'+r.num+'</b> · xuat hien: <b>'+r.c+'</b> lan · Vi tri: <b>'+r.i+'</b> - <b>'+r.j+'</b>';
+ $('db-hist').innerHTML=dbHistHTML(b,biên,r.i,r.j);
+}
+$('db-mode').onclick=()=>{DBMODE=DBMODE==='on'?'off':'on';dbRender()};
+$('db-bien').onchange=dbRender;
+
+{const b0=keys.length-1;$('k').value=analyze(b0,1).longest||1;run();}
+$('top-sug').onclick=()=>{if($('dx').onclick)$('dx').onclick()};
+if($('dx').onclick)$('dx').onclick();
+dbRender();
 }
 
-const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba';
+const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=5&gameCode=miba';
 const API_AZ24='https://xsmb-proxy.khoameowdora.workers.dev/?source=az24';
 var DONE_DATE='';
 function todayDone(){return DONE_DATE===vnToday()}
 function vnToday(){try{return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})}catch(e){return ''}}
 async function loadLive(){
- const DBx={};                              /* không dùng dữ liệu nhúng sẵn: chỉ lấy từ API */
+ const DBx=Object.assign({},EMB);
  try{
   const r=await Promise.race([fetch(API,{cache:'no-store'}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('het thoi gian')),8000))]);
   if(!r.ok)throw new Error('HTTP '+r.status);
@@ -607,13 +585,11 @@ async function loadLive(){
   if(DBx[vnToday()])DONE_DATE=vnToday();   /* đã có đủ kết quả hôm nay thì ngừng cập nhật nhanh */
   return {DB:DBx,status:'Du lieu: cap nhat tu API ('+added+' ngay), tu dong cap nhat moi 10 phut'};
  }catch(e){
-  return {DB:null,status:'Khong co mang / khong lay duoc API ('+e.message+'). Se tu thu lai khi co mang'};
+  return {DB:DBx,status:'Khong lay duoc API ('+e.message+'), dang dung du lieu nhung san'};
  }
 }
-let PREV_LATEST=null,PREV_SIG=null,PULLING=false,HAVE_DATA=false;
+let PREV_LATEST=null,PREV_SIG=null,PULLING=false;
 function applyLive(res){
- if(!res||!res.DB||!Object.keys(res.DB).length)return;   /* chưa có dữ liệu thì giữ nguyên */
- HAVE_DATA=true;
  const ks=Object.keys(res.DB).sort().slice(-30);
  const sig=ks.map(k=>k+':'+res.DB[k].join('')).join('|');
  if(sig===PREV_SIG)return;                 /* không có gì mới thì không dựng lại */
@@ -639,15 +615,14 @@ function pull(){
  return loadLive().then(res=>{
   const el=document.getElementById('src');if(el)el.textContent=res.status;
   applyLive(res);
-  if(window.hideBoot)window.hideBoot(!!(res&&res.DB));
+  if(window.hideBoot)window.hideBoot();
  }).finally(()=>{PULLING=false});
 }
 pull();
 /* Giờ quay XSMB (18:10-18:40 giờ VN): cập nhật mỗi 60 giây; ngoài giờ: mỗi 10 phút */
 function inDrawWindow(){try{var p=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));var m=p.getHours()*60+p.getMinutes();return m>=1090&&m<1120;}catch(e){return false}}
 var LASTPULL=Date.now();
-window.addEventListener('online',function(){LASTPULL=Date.now();pull();});   /* có mạng trở lại thì lấy dữ liệu ngay */
-setInterval(function(){var gap=!HAVE_DATA?5000:((inDrawWindow()&&!todayDone())?60000:10*60*1000);if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
+setInterval(function(){var gap=(inDrawWindow()&&!todayDone())?60000:10*60*1000;if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
 </script>
 <script>
 try{console.warn("%cDỪNG LẠI!","color:red;font-size:28px;font-weight:bold");
@@ -658,7 +633,7 @@ console.warn("Mã nguồn này thuộc quyền sở hữu của khoameowdora. Kh
 function t(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});}
 catch(e){var d=new Date(),p=function(n){return(n<10?'0':'')+n};el.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}}
 var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';el.parentNode.appendChild(lv);
-function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● ĐANG TRỰC TIẾP':'';}
+function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● TRỰC TIẾP':'';}
 t();L();setInterval(function(){t();L();},1000);})();
 </script>
 <script>
