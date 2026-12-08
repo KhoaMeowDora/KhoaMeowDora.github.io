@@ -285,9 +285,10 @@ small{color:var(--dim)}
  var btns=document.querySelectorAll('#soicau .sc-g button'),loto=document.getElementById('pane-loto'),soon=document.getElementById('pane-soon');
  btns.forEach(function(b,i){b.addEventListener('click',function(){
   btns.forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-  if(i===0||i===5){                                   /* Cau loto / Cau an hai nhay: cung 1 giao dien, khac cach tinh */
+  var MD={0:'loto',2:'bt',5:'n2'};
+  if(MD[i]){                                          /* Cau loto / bach thu / an hai nhay: cung 1 giao dien, khac cach tinh */
    loto.style.display='';soon.style.display='none';
-   if(window.__setMode)window.__setMode(i===5?'n2':'loto');
+   if(window.__setMode)window.__setMode(MD[i]);
   }else{loto.style.display='none';soon.style.display='block';soon.textContent=b.textContent+': dang cap nhat'}
  })});
 })();
@@ -320,11 +321,15 @@ RealData.trim().split('\n').forEach(l=>{
  const x=m[4].match(/\d+/g)||[];
  if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))EMB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
 });
-var MODE='loto',KS={loto:null,n2:null};   /* chi con trang LOTO */   /* trang hien tai va gia tri k rieng cua tung trang */
+var DBX=true;   /* Gan giai dac biet hon: true=On (khop 2 so cuoi DB, tinh ca so lon), false=Off (chi can dung 1 chu so) */
+var MODE='loto',KS={loto:null,n2:null,bt:null,db:null};   /* chi con trang LOTO */   /* trang hien tai va gia tri k rieng cua tung trang */
 function init(DB){
 const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 ngày gần nhất */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
 const L2=keys.map(x=>{const m={};DB[x].forEach(v=>{const t=v.slice(-2);m[t]=(m[t]||0)+1});return new Set(Object.keys(m).filter(t=>m[t]>=2))}); /* số về >=2 lần trong ngày */
+const LDB=keys.map(x=>new Set([DB[x][0].slice(-2)]));   /* Cau giai dac biet: dung 2 so cuoi DB */
+const LDBoff=keys.map(x=>{const t=DB[x][0].slice(-2),m=new Set();for(let c=0;c<10;c++){m.add(t[0]+c);m.add(c+t[1])}return m});   /* Off: dung 1 chu so (dau hoac duoi) */
+const DBSET=()=>DBX?LDB:LDBoff;
 const fmt=iso=>iso.split('-').reverse().join('-');
 const rev=n=>(n%10)*10+Math.floor(n/10);
 let LAST=null,OPEN=null;
@@ -334,11 +339,11 @@ const PRIZES=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba
 const WD=['Chu Nhat','Thu Hai','Thu Ba','Thu Tu','Thu Nam','Thu Sau','Thu Bay'];
 
 /* Phan tich cau tai ngay b: dem so duoc tao tu cap so chay du k ngay lien tiep */
-function analyze(b,k,S){S=S||L;
+function analyze(b,k,S,strict){S=S||L;   /* strict = bach thu: chi tinh dung thu tu (vi tri 1 roi vi tri 2), khong tinh so lon */
  const cnt=Array(100).fill(0),pairs=Array.from({length:100},()=>[]);let longest=0;
  for(let i=0;i<NP;i++)for(let j=i+1;j<NP;j++){
   let r=0;
-  for(let d=b-1;d>=0;d--){if(S[d+1].has(D[d][i]+D[d][j])||S[d+1].has(D[d][j]+D[d][i]))r++;else break}
+  for(let d=b-1;d>=0;d--){if(S[d+1].has(D[d][i]+D[d][j])||(!strict&&S[d+1].has(D[d][j]+D[d][i])))r++;else break}
   if(r>longest)longest=r;
   if(r>=k){const n=+(D[b][i]+D[b][j]);cnt[n]++;pairs[n].push([i,j,r])}
  }
@@ -464,7 +469,7 @@ function run(){
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
 
-  const N2=(MODE==='n2'),a=analyze(b,k,N2?L2:L),{cnt,total,longest}=a;
+  const N2=(MODE==='n2'),BT=(MODE==='bt'),DBM=(MODE==='db'),a=analyze(b,k,N2?L2:(DBM?DBSET():L),BT),{cnt,total,longest}=a;
   const PL=N2?null:pick(a),S2=N2?sel2(a):null;          /* LOTO: so co cau chay dai nhat; 2 NHAY: 1 cap + 1 kep */
   const top=N2?S2.top:PL.top,cmax=Math.max(...cnt)||1;
   LAST={pairs:a.pairs,k,b};
@@ -484,7 +489,7 @@ function run(){
    $('dxs').innerHTML=t2||'Thu giam so ngay cau chay';
   }
   $('h-l').textContent=N2?'DE XUAT 2 NHAY':'DE XUAT LOTO';
-  $('ttl').textContent=N2?'Cau 2 Nhay':'Cau Loto Truyen Thong';
+  $('ttl').textContent=N2?'Cau 2 Nhay':(BT?'Cau Loto Bach Thu':(DBM?'Cau Giai Dac Biet':'Cau Loto Truyen Thong'));
   $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
   $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
    '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
@@ -519,9 +524,9 @@ function showChain(x,b,n,sc){
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> · '+x[2]+' ngay</div>';
  for(let d=b;d>=Math.max(0,b-x[2]);d--){
   const iso=keys[d],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
-  const S=new Set();if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);S.add(p2(pn));S.add(p2(rev(pn)))}
+  const S=new Set();let dbHit=false;if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);if(MODE==='db'){const T=DBSET()[d];dbHit=T.has(p2(pn))||T.has(p2(rev(pn)))}else{S.add(p2(pn));if(MODE!=='bt')S.add(p2(rev(pn)))}}
   h+='<div class="dayt"><div class="res-h"><b>'+wd+' '+fmt(iso)+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+'</b></div>'+resTable(iso,hl,null)+
-   '<div class="lt"><em>LOTO</em>'+nums.map(v=>{const t=v.slice(-2);return '<span'+(S.has(t)?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
+   '<div class="lt"><em>LOTO</em>'+nums.map((v,ix)=>{const t=v.slice(-2),on=MODE==='db'?(ix===0&&dbHit):S.has(t);return '<span'+(on?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
  }
  $('hist').innerHTML=h;
  $('hist').style.display='block';
@@ -560,7 +565,8 @@ $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
 run();
 
-const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(analyze(keys.length-1,1,L).longest||1);
+const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
+window.__setDbx=v=>{DBX=v;if(MODE!=='db')return;$('k').value=defK('db');$('hist').style.display='none';run()};
 window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
  $('hist').style.display='none';run();
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
