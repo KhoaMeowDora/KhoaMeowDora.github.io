@@ -164,6 +164,9 @@ small{color:var(--dim)}
 /* Bảng cầu: số đề xuất cùng màu tiêu đề, đứng yên */
 .c.top,.c.pair{animation:none !important;background-color:#000 !important;background-image:none !important;color:#4fe3ff !important;border:1px solid #4fe3ff !important;text-shadow:none !important}
 .c.top b,.c.pair b,.c.top i,.c.pair i{color:#4fe3ff !important;animation:none !important}
+/* o dang xem chi tiet nhap nhay cung nhip voi cac o/net noi trong CHI TIET SO, giu nguyen mau */
+@keyframes selblink{0%,100%{opacity:1}50%{opacity:.2}}
+.c.sel{animation:selblink .9s steps(1,end) infinite !important}
 .sc{margin:10px 0 14px}
 .sc-h{display:flex;align-items:center;gap:8px;color:var(--cyan);font-weight:bold;letter-spacing:.02em;margin:0 0 6px}
 .sc-h::before{content:"▍";color:var(--green);margin-right:-2px}
@@ -524,7 +527,7 @@ function showChain(x,b,n,sc){
 }
 function posInfo(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {name:PNAME[v],digit:p-OFF[v]+1}}
 function detail(n,td){
- document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td)td.classList.add('sel');
+ document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
  const p=LAST.pairs[n].slice().sort((a,b)=>b[2]-a[2]),b=LAST.b,k=LAST.k;
  HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
  $('det').style.display='block';
