@@ -186,6 +186,9 @@ small{color:var(--dim)}
 
 /* Ô được chọn trong chuỗi vẫn nhấp nháy như các ô chọn khác */
 .c.sel,.c.mid.sel,.c.top.sel,.c.pair.sel{animation:selblink .9s steps(1,end) infinite !important}
+
+/* Số trúng trong LOTO: đậm hơn */
+.lt span.lk{font-weight:900;color:#ffffff !important;border-width:2px}
 </style>
 </head>
 <body>
@@ -341,6 +344,7 @@ const fmt=iso=>iso.split('-').reverse().join('-');
 const rev=n=>(n%10)*10+Math.floor(n/10);
 let LAST=null,OPEN=null;
 let HLPOS=null;
+let LINKS_ON=false;
 
 const PRIZES=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba',[3,3]],['Giai tu',[4]],['Giai nam',[3,3]],['Giai sau',[3]],['Giai bay',[4]]];
 const WD=['Chu Nhat','Thu Hai','Thu Ba','Thu Tu','Thu Nam','Thu Sau','Thu Bay'];
@@ -444,7 +448,7 @@ function drawLink(box){
  box.offsetHeight;   /* ep trinh duyet tinh style de animation ton tai */
  try{[...hs,svg].forEach(e=>e.getAnimations().forEach(a=>{a.startTime=0}))}catch(e){}   /* tat ca cung moc 0: o vuong va net noi doi mau cung luc */
 }
-function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
+function drawLinks(){if(!LINKS_ON)return;document.querySelectorAll('#hist .dayt').forEach(drawLink)}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
 function resTable(iso,hl,dg){
  const nums=DB[iso];let idx=0,h='';
@@ -471,7 +475,6 @@ function renderRes(b){
 function run(){
  const b=keys.indexOf($('bien').value),k=Math.max(1,+$('k').value||1);
  HLPOS=null;renderRes(b);
- $('det').style.display='none';
  $('sk-k').textContent='k = '+k;
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
@@ -514,8 +517,9 @@ function run(){
  $('grid').innerHTML=h;
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
- $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
+ $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>{LINKS_ON=true;detail(+td.dataset.n,td)});
  OPEN=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
+ window.NOSCROLL=true;try{OPEN()}finally{window.NOSCROLL=false};
 }
 
 /* Vị trí chữ số trong kết quả (107 chữ số): giải nào, chữ số thứ mấy */
