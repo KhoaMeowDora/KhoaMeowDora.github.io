@@ -166,7 +166,9 @@ small{color:var(--dim)}
 .c.top b,.c.pair b,.c.top i,.c.pair i{color:#4fe3ff !important;animation:none !important}
 /* o dang xem chi tiet nhap nhay cung nhip voi cac o/net noi trong CHI TIET SO, giu nguyen mau */
 @keyframes selblink{0%,100%{opacity:1}50%{opacity:.2}}
-.c.sel{animation:selblink .9s steps(1,end) infinite !important}
+.c.sel{background-color:#000 !important;background-image:none !important;color:#4fe3ff !important;border:1px solid #4fe3ff !important;z-index:1;animation:selblink .9s steps(1,end) infinite !important}
+.c.sel b,.c.sel i{color:#4fe3ff !important;font-weight:bold}
+#blk-l{display:none}   /* da bo khoi DE XUAT: khach tu chon so */
 .sc{margin:10px 0 14px}
 .sc-h{display:flex;align-items:center;gap:8px;color:var(--cyan);font-weight:bold;letter-spacing:.02em;margin:0 0 6px}
 .sc-h::before{content:"▍";color:var(--green);margin-right:-2px}
@@ -495,7 +497,7 @@ function run(){
  const pairSet=new Set();top.forEach(n=>pairSet.add(rev(n)));
  for(let r=0;r<10;r++){h+='<div class="hd">'+r+'</div>';
   for(let c=0;c<10;c++){const n=r*10+c,v=cnt[n],hh=v/cmax;
-   h+='<div class="c'+(top.includes(n)?' top':(pairSet.has(n)&&v?' pair':(v?' mid':'')))+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
+   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
  $('grid').innerHTML=h;
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
@@ -560,14 +562,12 @@ run();
 const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(analyze(keys.length-1,1,L).longest||1);
 window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
  $('hist').style.display='none';run();
- window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
 const SEL=$('bien');
 {const b0=keys.length-1;$('k').value=defK(MODE);run();}
 const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
 $('blk-l').onclick=openNoScroll;
 $('top-sug').onclick=openNoScroll;
-if(OPEN)OPEN();
 }
 
 const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba';
