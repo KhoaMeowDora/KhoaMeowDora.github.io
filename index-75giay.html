@@ -209,7 +209,14 @@ small{color:var(--dim)}
 
 
 /* Số không có trong chuỗi: ô vuông trống, không ghi chữ */
-.c.zero{opacity:1 !important;min-height:46px;background-color:#1c1c1c !important;background-image:none !important;border:1px solid #2a2a2a !important}
+.c.zero{opacity:1 !important;background-color:#1c1c1c !important;background-image:none !important;border:1px solid #2a2a2a !important}
+
+/* Bảng cầu 00-99: ô nằm ngang (rộng hơn cao), số và số lần cầu cùng một hàng -> bảng ngắn lại */
+.hd{aspect-ratio:auto;height:24px}
+.grid>.hd:nth-child(-n+11){height:18px}
+.c{aspect-ratio:auto;height:24px;flex-direction:row;gap:2px}
+.c b,.c i{display:inline}
+.c.top b{font-size:14px}
 
 /* ---- nhac nen ---- */
 .sec.has-mus{display:flex;align-items:center}
