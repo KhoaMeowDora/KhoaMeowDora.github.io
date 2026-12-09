@@ -201,6 +201,27 @@ small{color:var(--dim)}
 
 /* Số không có trong chuỗi: ô vuông trống, không ghi chữ */
 .c.zero{opacity:1 !important;min-height:46px;background-color:#1c1c1c !important;background-image:none !important;border:1px solid #2a2a2a !important}
+
+/* ---- 10 dan 70 so (Cau giai dac biet) ---- */
+#dan-sec{display:none;margin:14px 0}
+.dan-sum{color:var(--fg);margin:4px 0 8px;font-size:13px}
+.dan-sum b{color:var(--amber)}
+.dan{background:#151515;border-radius:26px;padding:16px 20px 18px;margin:10px 0}
+.dan-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.dan-t{font-weight:bold;color:#f2f2f2;font-size:14px}
+.dan-t small{color:var(--dim);font-weight:normal;margin-left:4px}
+.dan-st{font-size:11px;font-weight:bold;padding:1px 8px;border-radius:10px;border:1px solid currentColor}
+.dan-st.hit{color:var(--green)}.dan-st.miss{color:var(--red)}
+.dan-cp{margin-left:auto;background:none;border:0;color:#f2f2f2;cursor:pointer;padding:4px;line-height:0}
+.dan-cp svg{width:22px;height:22px}
+.dan-cp.ok{color:var(--green)}
+.dan-b{font-size:14px;line-height:1.7;color:#f2f2f2;word-break:break-word}
+.dan-b u{text-decoration:none;color:#000;background:var(--gbright);font-weight:bold;padding:0 3px;border-radius:3px}
+.dan-f{margin-top:12px;font-size:11px;color:var(--dim)}
+.dan-f b{color:var(--amber);font-weight:normal}
+.dan-s{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
+.dan-s span{width:12px;height:12px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;line-height:1}
+.dan-s .h{color:var(--green)}.dan-s .m{color:var(--red)}
 </style>
 </head>
 <body>
@@ -277,6 +298,7 @@ small{color:var(--dim)}
    <canvas id="dino" width="600" height="150" style="display:block;width:100%;max-width:600px;margin:6px auto;background:#000;border:1px solid var(--line);image-rendering:pixelated"></canvas>
   </div>
  <div id="live-res" style="margin:6px 0"></div>
+ <div id="dan-sec"></div>
 
 
  <div id="board" style="display:none">
@@ -540,10 +562,43 @@ function run(){
   }else row.style.display='none';
  }
  $('board').style.display='block';
+ renderDan();
  $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
  OPEN=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
 }
 
+
+/* ===== 10 DAN 70 SO: chi hien o Cau giai dac biet, nam duoi bang XSMB 75 GIAY ===== */
+const DAN=[...Array(10)].map((_,k)=>{const a=[];for(let r=0;r<10;r++)for(let c=0;c<10;c++)if((((c-r-k)%10)+10)%10>=3)a.push(r*10+c);return a});   /* moi dan bo 3 duong cheo lien tiep -> 70 so, moi so xuat hien dung 7 lan */
+const CPI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V7a3 3 0 0 1 3-3h8"/></svg>';
+const OKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function renderDan(){
+ const box=$('dan-sec');if(!box.style)return;
+ if(MODE!=='db'){box.style.display='none';return}
+ const last=keys.length-1,tail=keys.map(x=>DB[x][0].slice(-2));
+ let hitN=0,h='';
+ const cards=DAN.map((arr,i)=>{
+  const set=new Set(arr.map(p2)),hit=tail.map(t=>set.has(t));
+  const nowHit=hit[last];if(nowHit)hitN++;
+  let run=0;for(let j=last;j>=0&&hit[j]===nowHit;j--)run++;
+  const tot=hit.filter(Boolean).length;
+  const body=arr.map(p2).map(t=>(nowHit&&t===tail[last])?'<u>'+t+'</u>':t).join(', ');
+  return '<div class="dan"><div class="dan-h"><span class="dan-t">Dàn '+(i+1)+'<small>'+arr.length+' số</small></span>'+
+   '<span class="dan-st '+(nowHit?'hit':'miss')+'">'+(nowHit?'TRÚNG':'TRƯỢT')+'</span>'+
+   '<button type="button" class="dan-cp" data-i="'+i+'" aria-label="Sao chép dàn '+(i+1)+'">'+CPI+'</button></div>'+
+   '<div class="dan-b">'+body+'</div>'+
+   '<div class="dan-f">Trúng <b>'+tot+'/'+keys.length+'</b> kỳ · '+(nowHit?'trúng':'trượt')+' liên tiếp <b>'+run+'</b> kỳ</div>'+
+   '<div class="dan-s">'+hit.map(x=>'<span class="'+(x?'h':'m')+'">'+(x?'✓':'✗')+'</span>').join('')+'</div></div>';
+ });
+ h='<div class="sec">10 DÀN 70 SỐ <span>kỳ '+fmt(keys[last])+'</span></div>'+
+  '<div class="dan-sum">2 số cuối giải đặc biệt: <b>'+tail[last]+'</b> · trúng <b>'+hitN+'/10</b> dàn<br>'+
+  '<span class="dim">Mỗi số 00–99 xuất hiện đúng 7 lần qua 10 dàn. Dãy ✓/✗ từ kỳ cũ → mới.</span></div>'+cards.join('');
+ box.innerHTML=h;box.style.display='block';
+ box.querySelectorAll('.dan-cp').forEach(b=>b.onclick=()=>{
+  const txt=DAN[+b.dataset.i].map(p2).join(', ');
+  copyText(txt).then(()=>{b.innerHTML=OKI;b.classList.add('ok')}).catch(()=>{}).then(()=>setTimeout(()=>{b.innerHTML=CPI;b.classList.remove('ok')},1500));
+ });
+}
 /* Vị trí chữ số trong kết quả (107 chữ số): giải nào, chữ số thứ mấy */
 function copyText(t){
  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
