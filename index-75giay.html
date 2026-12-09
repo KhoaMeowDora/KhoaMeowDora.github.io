@@ -222,6 +222,21 @@ small{color:var(--dim)}
 .dan-s{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
 .dan-s span{width:12px;height:12px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;line-height:1}
 .dan-s .h{color:var(--green)}.dan-s .m{color:var(--red)}
+
+/* ---- lich su dan thua ---- */
+.dh{margin:6px 0 14px;border:1px solid var(--line)}
+.dh-r{display:flex;align-items:center;border-top:1px solid var(--line);padding:3px 0;font-size:12px}
+.dh-r:first-child{border-top:0}
+.dh-hd{color:var(--dim)}
+.dh-r .d1{width:46px;flex:none;text-align:center;color:var(--fg)}
+.dh-r .d2{width:28px;flex:none;text-align:center;color:var(--amber);font-weight:bold}
+.dh-r .d3{flex:1;min-width:0;display:grid;grid-template-columns:repeat(10,1fr);gap:1px}
+.dh-r .d3 i{font-style:normal;text-align:center;color:#555;line-height:20px}
+.dh-r .d3 i.x{background:rgba(255,92,92,.28);color:var(--red);font-weight:bold}
+.dh-hd .d3{display:block;text-align:center}
+.dh-r .d4{width:56px;flex:none;text-align:center;color:var(--red)}
+.dh-r.now{background:#0b0b0b}
+.dh-r.now .d1{font-weight:bold}
 </style>
 </head>
 <body>
@@ -572,6 +587,21 @@ function run(){
 const DAN=[...Array(10)].map((_,k)=>{const a=[];for(let r=0;r<10;r++)for(let c=0;c<10;c++)if((((c-r-k)%10)+10)%10>=3)a.push(r*10+c);return a});   /* moi dan bo 3 duong cheo lien tiep -> 70 so, moi so xuat hien dung 7 lan */
 const CPI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V7a3 3 0 0 1 3-3h8"/></svg>';
 const OKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/* Lịch sử dàn thua: mỗi kỳ có đúng 3 dàn liền nhau (vòng tròn 1→10) bị thua */
+function danHist(tail,lab){
+ const sets=DAN.map(a=>new Set(a.map(p2))),last=tail.length-1;
+ let rows='';
+ for(let j=last;j>=0;j--){
+  const lose=sets.map(s=>!s.has(tail[j]));
+  let st=-1;for(let i=0;i<10;i++)if(lose[i]&&!lose[(i+9)%10]){st=i;break}
+  const ord=st<0?[]:[st,(st+1)%10,(st+2)%10].map(i=>i+1);
+  rows+='<div class="dh-r'+(j===last?' now':'')+'"><span class="d1">'+lab(j)+'</span><span class="d2">'+tail[j]+'</span><span class="d3">'+
+   lose.map((x,i)=>'<i'+(x?' class="x"':'')+'>'+(i+1)+'</i>').join('')+'</span><span class="d4">'+ord.join('-')+'</span></div>';
+ }
+ return '<div class="sec">LỊCH SỬ DÀN THUA</div>'+
+  '<div class="dim" style="margin:0 0 6px">Mỗi kỳ thua đúng 3 dàn liền nhau (vòng 1→10). Ô đỏ = dàn thua, cột Thua = thứ tự dàn thua.</div>'+
+  '<div class="dh"><div class="dh-r dh-hd"><span class="d1">Kỳ</span><span class="d2">ĐB</span><span class="d3">Dàn 1 → 10</span><span class="d4">Thua</span></div>'+rows+'</div>';
+}
 function renderDan(){
  const box=$('dan-sec');if(!box.style)return;
  if(MODE!=='db'){box.style.display='none';return}
@@ -592,7 +622,7 @@ function renderDan(){
  });
  h='<div class="sec">10 DÀN 70 SỐ <span>kỳ '+fmt(keys[last])+'</span></div>'+
   '<div class="dan-sum">2 số cuối giải đặc biệt: <b>'+tail[last]+'</b> · trúng <b>'+hitN+'/10</b> dàn<br>'+
-  '<span class="dim">Mỗi số 00–99 xuất hiện đúng 7 lần qua 10 dàn. Dãy ✓/✗ từ kỳ cũ → mới.</span></div>'+cards.join('');
+  '<span class="dim">Mỗi số 00–99 xuất hiện đúng 7 lần qua 10 dàn. Dãy ✓/✗ từ kỳ cũ → mới.</span></div>'+danHist(tail,j=>'#'+kNo(keys[j]))+cards.join('');
  box.innerHTML=h;box.style.display='block';
  box.querySelectorAll('.dan-cp').forEach(b=>b.onclick=()=>{
   const txt=DAN[+b.dataset.i].map(p2).join(', ');
