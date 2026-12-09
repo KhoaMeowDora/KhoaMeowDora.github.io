@@ -534,12 +534,11 @@ function run3(b,k){
  $('ttl').textContent='Cau 3 Cang';
  $('ts-sub').textContent='3 so cuoi giai dac biet · khong lon';
  $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
-  '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> ngay</span>'+
-  '<span class="chip">Tong <b>'+a.total+'</b> cau</span>';
+  '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> ngay</span>';
  $('hero').style.display='block';
- /* hang chon so dau (tram) 0-9: so nho = tong so cau cua nhom do */
- let t='<div class="dim" style="margin:0 0 4px">Chon so dau cua 3 cang (so nho = so cau)</div><div class="c3t">';
- for(let h=0;h<10;h++){let s=0;for(let q=h*100;q<h*100+100;q++)s+=cnt[q];t+='<button type="button" data-h="'+h+'"'+(h===H?' class="on"':'')+'><b>'+h+'</b><i>'+s+'</i></button>'}
+ /* hang chon so dau (tram) 0-9: chon nhom theo so dau */
+ let t='<div class="dim" style="margin:0 0 4px">Chon so dau cua 3 cang</div><div class="c3t">';
+ for(let h=0;h<10;h++){t+='<button type="button" data-h="'+h+'"'+(h===H?' class="on"':'')+'><b>'+h+'</b></button>'}
  t+='</div>';
  const tb=$('c3tabs');tb.innerHTML=t;tb.style.display='block';
  tb.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{C3H=+bt.dataset.h;$('det').style.display='none';$('hist').style.display='none';HLPOS=null;renderRes(b);run3(b,k)});
@@ -547,7 +546,7 @@ function run3(b,k){
  for(let c=0;c<10;c++)h+='<div class="hd" style="background:none;color:#00ff41">'+c+'</div>';
  for(let r=0;r<10;r++){h+='<div class="hd">'+H+r+'</div>';
   for(let c=0;c<10;c++){const n=H*100+r*10+c,v=cnt[n],hh=v/cmax;
-   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p3(n)+'</b>'+(v>1?'<i>'+v+'</i>':''):'')+'</div>'}}
+   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p3(n)+'</b>'+'':'')+'</div>'}}
  $('grid').innerHTML=h;
  $('from').textContent='ngay '+fmt(keys[b]);
  {const row=$('cp-row');if(row)row.style.display='none'}
@@ -575,7 +574,7 @@ function detail3(n,td){
  const p=LAST.pairs[n].slice().sort((a,c)=>c[2]-a[2]),b=LAST.b,k=LAST.k;
  HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
  $('det').style.display='block';
- let h='<div class="t">So <em>'+p3(n)+'</em> · '+p.length+' cau (chay tu '+k+' ngay tro len)</div>';
+ let h='<div class="t">So <em>'+p3(n)+'</em> · chay tu '+k+' ngay tro len</div>';
  if(!p.length){h+='<small>Khong co cau nao.</small>';}
  else{
   h+='<div class="t">Vi tri tao cau: <em>'+(p[0][0]+1)+'-'+(p[0][1]+1)+'-'+(p[0][3]+1)+'</em> (cau dai nhat: '+p[0][2]+' ngay)</div>';
@@ -585,7 +584,7 @@ function detail3(n,td){
    h+='<div class="pr2">Vi tri '+(x[0]+1)+' - '+(x[1]+1)+' - '+(x[3]+1)+' · '+A.name+' so '+A.digit+' + '+B.name+' so '+B.digit+' + '+C.name+' so '+C.digit+
       ' · chay '+x[2]+' ngay ('+(fmt(keys[b-x[2]+1]).slice(0,5)+' → '+fmt(keys[b]).slice(0,5))+')</div>';
   });
-  if(p.length>80)h+='<small>... va '+(p.length-80)+' cau khac</small>';
+  if(p.length>80)h+='<small>...</small>';
  }
  $('detbody').innerHTML=h;
  $('hist').style.display='none';
@@ -613,13 +612,13 @@ function run(){
    const sug=suggestList(PL.top),mx=PL.mx,chain=PL.chain;
    dx.className='num'+(sug.length>1?' multi':'');
    dx.innerHTML=mx?sug.slice(0,3).map(g=>g.split(' / ').map(x=>'<span class="nb">'+x+'</span>').join('')).join('<span class="gap"></span>')+(sug.length>3?'<span class="more">…</span>':''):'Chua co cau';
-   $('dxs').innerHTML=mx?'co <b>'+mx+'</b> cau cung chay'+(sug.length>1?' (bang nhau)':'')+' · chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
+   $('dxs').innerHTML=mx?'chuoi <b>'+chain+' ngay</b>':'Thu giam so ngay cau chay';
   }else{
    const bx=n=>'<span class="nb">'+p2(n)+'</span>';
    dx.className='num';
    dx.innerHTML=S2.pair?S2.pair.map(bx).join('')+(S2.dbl!=null?'<span class="gap"></span>'+bx(S2.dbl):''):(S2.dbl!=null?bx(S2.dbl):'Chua co cau');
    let t2='';
-   if(S2.pair)t2='co <b>'+S2.c+'</b> cau cung chay · chuoi <b>'+S2.run+' ngay</b> · vi tri '+(S2.pos[0]+1)+'-'+(S2.pos[1]+1);
+   if(S2.pair)t2='chuoi <b>'+S2.run+' ngay</b> · vi tri '+(S2.pos[0]+1)+'-'+(S2.pos[1]+1);
    if(S2.dbl!=null)t2+=(t2?' · ':'')+'kep '+p2(S2.dbl)+' chuoi <b>'+S2.dRun+' ngay</b>';
    $('dxs').innerHTML=t2||'Thu giam so ngay cau chay';
   }
@@ -627,8 +626,7 @@ function run(){
   $('ttl').textContent=N2?'Cau 2 Nhay':(BT?'Cau Loto Bach Thu':(DBM?'Cau Giai Dac Biet':'Cau Loto Truyen Thong'));
   $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
   $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
-   '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>'+
-   '<span class="chip">Tong <b>'+total+'</b> cau</span>';
+   '<span class="chip">Cau dai nhat <b>'+longest+'</b> ngay</span>';
   $('hero').style.display='block';
  
  
@@ -677,7 +675,7 @@ function detail(n,td){
  const p=LAST.pairs[n].slice().sort((a,b)=>b[2]-a[2]),b=LAST.b,k=LAST.k;
  HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
  $('det').style.display='block';
- let h='<div class="t">So <em>'+p2(n)+'</em> · '+p.length+' cau (chay tu '+k+' ngay tro len)</div>';
+ let h='<div class="t">So <em>'+p2(n)+'</em> · chay tu '+k+' ngay tro len</div>';
  /* lưới Đầu 0–9 / Đuôi 0–9, ô của số đang xem được tô sáng */
  if(!p.length){h+='<small>Khong co cau nao.</small>';}
  else{
@@ -688,7 +686,7 @@ function detail(n,td){
    h+='<div class="pr2">Vi tri '+(x[0]+1)+' - '+(x[1]+1)+' · '+A.name+' so '+A.digit+' + '+B.name+' so '+B.digit+
       ' · chay '+x[2]+' ngay ('+fmt(keys[b-x[2]+1]).slice(0,5)+' → '+fmt(keys[b]).slice(0,5)+')</div>';
   });
-  if(p.length>80)h+='<small>... va '+(p.length-80)+' cau khac</small>';
+  if(p.length>80)h+='<small>...</small>';
  }
  $('detbody').innerHTML=h;
  $('hist').style.display='none';
