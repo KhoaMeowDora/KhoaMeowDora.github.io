@@ -106,7 +106,7 @@ select option{background:#000}
 .rw i{display:block;font-style:normal;will-change:transform}
 .rw ins{display:block;height:1.2em;line-height:1.2em;text-decoration:none}
 .cd{text-align:center;margin:4px 0;color:var(--dim);letter-spacing:.04em}
-.cd b{display:inline-block;min-width:2.4em;font-size:26px;color:#4fe3ff;font-variant-numeric:tabular-nums}
+.cd b{display:inline-block;min-width:1.6em;font-size:13px;color:#4fe3ff;font-variant-numeric:tabular-nums}
 .cd.last b{color:#4fe3ff;animation:cdb .5s steps(1,end) infinite}
 @keyframes cdb{0%{opacity:1}50%{opacity:.12}}
 .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:11px;color:var(--dim)}
@@ -260,7 +260,7 @@ small{color:var(--dim)}
  </div>
 
  <div class="sec" id="live-sec">XSMB 75 GIAY</div>
- <div class="cd" id="cd">KY MOI SAU <b id="cd-n">--</b></div>
+ <div class="cd" id="cd"><span id="cd-l">KY MOI SAU</span> <b id="cd-n">--</b></div>
  <div id="live-res" style="margin:6px 0"></div>
 
 
@@ -537,14 +537,16 @@ function copyText(t){
 var LIVE_KEY=null,ROLLING=false,TOK=0,LAST_OPEN=0,SRV={ok:false,off:0,next:0};   /* SRV: gio quay ky ke tiep + do lech dong ho may so voi may chu */
 /* Dem nguoc moi ky 75 giay (tinh tu gio quay cua ky moi nhat); 3 giay cuoi nhap nhay mau chu Meowdora */
 function tickCD(){
- const box=document.getElementById('cd'),n=document.getElementById('cd-n');
+ const box=document.getElementById('cd'),n=document.getElementById('cd-n'),l=document.getElementById('cd-l');
  if(!box||!n)return;
- let rem=null;
- if(SRV.ok){const ms=SRV.next-(Date.now()+SRV.off);rem=ms>0?Math.ceil(ms/1000):0}      /* chinh xac theo gio may chu */
- else if(LAST_OPEN){const e=(Date.now()-LAST_OPEN)/1000;rem=Math.max(1,Math.ceil(75-(((e%75)+75)%75)))}
- if(rem===null){n.textContent='--';box.classList.remove('last');return}
- n.textContent=rem>0?rem+' giây':'đang xổ số...';
- box.classList.toggle('last',rem<=3);
+ let rem=null,wait=null;   /* rem: con bao nhieu giay; wait: da cho bao nhieu giay ma chua co ket qua moi */
+ if(SRV.ok){const ms=SRV.next-(Date.now()+SRV.off);if(ms>0)rem=Math.ceil(ms/1000);else wait=Math.floor(-ms/1000)||0}
+ else if(LAST_OPEN){const e=(Date.now()-LAST_OPEN)/1000;if(e<75)rem=Math.max(1,Math.ceil(75-e));else wait=Math.floor(e-75)}
+ if(rem===null&&wait===null){n.textContent='--';if(l)l.textContent='KY MOI SAU';box.classList.remove('last');return}
+ if(wait!==null){                                   /* het 75 giay ma bang cau chua lam moi: bao dang doi, so giay van dem tiep */
+  if(l)l.textContent='Đang đợi kết quả';n.textContent=wait;box.classList.remove('last');return}
+ if(l)l.textContent='KY MOI SAU';
+ n.textContent=rem;box.classList.toggle('last',rem<=3);
 }
 setInterval(tickCD,200);
 /* Hieu ung o khoa so: moi chu so quay doc roi dung lai tu trai sang phai */
