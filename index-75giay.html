@@ -186,6 +186,9 @@ small{color:var(--dim)}
 .sc-h svg{width:18px;height:18px;flex:none}
 .sc-g{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--line);border-top:1px solid var(--line)}
 .sc-g button{background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}
+.sc-g button{text-transform:uppercase}
+.x2r{display:flex;align-items:center;gap:8px;padding:5px 0}
+.x2r .c{width:46px;height:26px;flex:none}
 .sc-g button:active{background:var(--green);color:#000}
 .sc-g button.on{color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)}
 .sc-g button:last-child:nth-child(odd){grid-column:1/-1}
@@ -267,7 +270,7 @@ small{color:var(--dim)}
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
 
 <div class="sc" id="soicau">
- <div class="sc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/><path d="M10 7v6M7 10h6"/></svg>Soi cầu</div>
+ <div class="sc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/><path d="M10 7v6M7 10h6"/></svg>SOI CAU</div>
  <div class="sc-g">
   <button type="button" class="on">Cầu loto</button>
   <button type="button">Cầu loto bạch thủ</button>
@@ -641,7 +644,7 @@ function runX2(b,k){
  $('hero').style.display='block';
  let h='';
  if(!a.list.length)h='<div class="dim">Khong co cap xien nao.</div>';
- a.list.slice(0,60).forEach(q=>{h+='<div class="pr2 x2r" data-n="'+q+'"><em>'+p2(Math.floor(q/100))+'</em> - <em>'+p2(q%100)+'</em> · chay '+a.best[q]+' '+U+'</div>'});
+ a.list.slice(0,60).forEach(q=>{h+='<div class="pr2 x2r" data-n="'+q+'"><div class="c mid"><b>'+p2(Math.floor(q/100))+'</b></div><span>-</span><div class="c mid"><b>'+p2(q%100)+'</b></div><span>· chay '+a.best[q]+' '+U+'</span></div>'});
  if(a.list.length>60)h+='<small>...</small>';
  $('x2list').innerHTML=h;
  $('from').textContent=U+' '+fmt(keys[b]);
