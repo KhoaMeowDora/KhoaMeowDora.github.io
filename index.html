@@ -91,7 +91,7 @@ select option{background:#000}
 .c.top i{color:var(--gbright);font-weight:bold}
 .c.top b{font-size:15px}
 .c.zero.top,.c.zero.pair{opacity:1}
-.c.mid{background-image:none;background-color:#000;border:1px solid #12813a}
+.c.mid{background-image:none;background-color:#06381a;border:1px solid #12813a}
 .c.mid b{color:#c8ffd6;font-weight:bold}
 .c.mid i{color:#7fe89a}
 .c.pair{background-image:none;background-color:#000;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
@@ -183,6 +183,14 @@ small{color:var(--dim)}
 .dbx.off{color:var(--fg);border-color:var(--line)}
 .lt span.lg{border-color:var(--amber);color:var(--amber);position:relative}
 .lt span.lg::after{content:"gần";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--amber)}
+.dxt{width:100%;border-collapse:collapse;margin:6px 0}
+.dxt th,.dxt td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+.dxt th{color:var(--cyan);font-weight:normal}
+.dxt td.n{color:var(--amber);font-weight:bold;font-size:16px;letter-spacing:.05em}
+.nv{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--line);border-top:1px solid var(--line);margin:8px 0 6px}
+.nv a{display:block;text-align:center;padding:12px 6px;background:#000;color:var(--fg);text-decoration:none;font-weight:bold;letter-spacing:.04em;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.nv a:active{background:var(--green);color:#000}
+.nv a.on{color:var(--gbright);box-shadow:inset 0 0 0 1px var(--green)}
 </style>
 </head>
 <body>
@@ -216,11 +224,20 @@ small{color:var(--dim)}
 })();
 </script>
 <div class="app">
+ <div class="nv">
+  <a href="./#loto" class="on">XSMB</a>
+  <a href="./index-75giay.html">XSMB SIEU TOC</a>
+ </div>
  <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  
  <div class="title" id="ttl">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
 
+<div id="dxbang" style="display:none;margin:10px 0 14px">
+ <div class="sec" id="dxb-h">Đề Xuất LOTO đẹp ngày</div>
+ <table class="dxt"><thead><tr><th>Số</th><th>Số cầu</th><th>Chuỗi (ngày)</th></tr></thead><tbody id="dxb-b"></tbody></table>
+ <div class="dim" id="dxb-n"></div>
+</div>
 <div class="sc" id="soicau">
  <div class="sc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/><path d="M10 7v6M7 10h6"/></svg>Soi cầu</div>
  <div class="sc-g">
@@ -251,11 +268,13 @@ small{color:var(--dim)}
 
  <details id="live-box">
   <summary class="sec" style="cursor:pointer">XSMB <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></summary>
-  <div style="height:345px;overflow:hidden;background:#000;position:relative">
-   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:2400px;margin-top:-31px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left;filter:invert(.9) hue-rotate(180deg)" scrolling="no" loading="lazy"></iframe>
+  <div style="height:285px;overflow:hidden;background:#000;position:relative">
+   <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:620px;margin-top:-78px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left;filter:invert(.9) hue-rotate(180deg)" scrolling="no" loading="lazy"></iframe>
+   <div id="live-shield" onclick="event.preventDefault();event.stopPropagation();return false" onauxclick="return false" oncontextmenu="return false" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;background:transparent;cursor:default"></div>
   </div>
  </details>
 
+<div class="ad" data-ad="d4e77bbedcb94ddd7c1528ebedeea753" style="margin:12px 0;text-align:center;min-height:50px;overflow:hidden"></div>
 
  <div id="board" style="display:none">
   <div class="sec">BANG CAU 00–99 <span id="from"></span></div>
@@ -269,7 +288,7 @@ small{color:var(--dim)}
  </div>
 </div>
 
- 
+ <div class="ad" data-ad="4d435299790562c9d87625ecebc84971" style="margin:14px 0;text-align:center;min-height:250px;overflow:hidden"></div>
 
 <details class="dim" style="margin:10px 0;text-align:center;font-size:12px">
   <summary style="cursor:pointer">Điều khoản sử dụng</summary>
@@ -296,6 +315,13 @@ small{color:var(--dim)}
   }else{loto.style.display='none';soon.style.display='block';soon.textContent=b.textContent+': dang cap nhat'}
  })});
 })();
+(function(){
+ function upd(){var h=document.getElementById('dxb-h');if(!h)return;
+  var n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));
+  if(n.getHours()>18||(n.getHours()===18&&n.getMinutes()>=40))n.setDate(n.getDate()+1);
+  h.textContent='Đề Xuất LOTO đẹp ngày '+n.getDate()+'/'+(n.getMonth()+1);}
+ upd();setInterval(upd,30000);
+})();
 (function(){var bt=document.getElementById('dbx-btn');if(!bt)return;
  bt.addEventListener('click',function(){var on=bt.classList.contains('off');   /* dang Off thi bam -> On */
   bt.classList.toggle('off',!on);bt.textContent=on?'On':'Off';
@@ -304,6 +330,17 @@ small{color:var(--dim)}
 </script>
 
 
+<script>
+/* Quảng cáo: tải sau khi trang đã hiện xong, lần lượt, để không làm chậm việc mở trang */
+window.addEventListener('load',function(){setTimeout(function(){
+ var cfg=[['d4e77bbedcb94ddd7c1528ebedeea753',50,320],['4d435299790562c9d87625ecebc84971',250,300]];
+ cfg.forEach(function(a,i){setTimeout(function(){
+  var box=document.querySelector('.ad[data-ad="'+a[0]+'"]');if(!box)return;
+  window.atOptions={key:a[0],format:'iframe',height:a[1],width:a[2],params:{}};
+  var s=document.createElement('script');s.setAttribute('data-cfasync','false');s.src='https://bauval.org/22/'+a[0];box.appendChild(s);
+ },i*1500);});
+},2500);});
+</script>
 <script>
 /* ===== DU LIEU: moi dong = ngay + 27 so (DB, G1, G2 x2, G3 x6, G4 x4, G5 x6, G6 x3, G7 x4) ===== */
 const RealData = `
@@ -557,11 +594,27 @@ function detail(n,td){
  if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
+function renderDX(){
+ const box=document.getElementById('dxbang');if(!box)return;
+ const b=keys.length-1;if(b<1){box.style.display='none';return}
+ const a=analyze(b,1,L),seen=new Set(),rows=[];
+ for(let n=0;n<100;n++){
+  const r=rev(n),key=Math.min(n,r);if(seen.has(key))continue;seen.add(key);
+  const ps=a.pairs[n].concat(r!==n?a.pairs[r]:[]);if(!ps.length)continue;
+  const mr=Math.max(...ps.map(x=>x[2])),c=ps.filter(x=>x[2]===mr).length;
+  rows.push({n:key,r:r===key?n:r,mr,c});
+ }
+ rows.sort((x,y)=>y.mr-x.mr||y.c-x.c||x.n-y.n);
+ const top=rows.slice(0,8);
+ document.getElementById('dxb-b').innerHTML=top.map(x=>'<tr><td class="n">'+(x.n===x.r?p2(x.n):p2(x.n)+' / '+p2(x.r))+'</td><td>'+x.c+'</td><td>'+x.mr+'</td></tr>').join('')||'<tr><td colspan="3">Chưa có dữ liệu</td></tr>';
+ document.getElementById('dxb-n').textContent='Dựa trên kết quả đến ngày '+fmt(keys[b])+'. Chỉ là thống kê quá khứ, không bảo đảm kết quả kỳ sau.';
+ box.style.display='';
+}
 $('bien').innerHTML=keys.slice().reverse().map(k=>'<option value="'+k+'">'+fmt(k)+'</option>').join('');
 $('m').onclick=()=>{$('k').value=Math.max(1,+$('k').value-1);run()};
 $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
-run();
+run();renderDX();
 
 const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
 window.__setDbx=v=>{DBX=v;if(MODE!=='db')return;$('k').value=defK('db');$('hist').style.display='none';run()};
@@ -663,15 +716,7 @@ t();L();setInterval(function(){t();L();},1000);})();
 <script>
 (function(){
  var d=document.getElementById('live-box'),fr=document.getElementById('live-frame');if(!d||!fr)return;
- var SRC='https://az24.vn/embedded/kq-mienbac',loads=0,resetting=false;
- function load(){if(!fr.getAttribute('src')){loads=0;resetting=false;fr.setAttribute('src',SRC);}}
- /* Khóa: nếu bấm trúng liên kết làm khung chuyển sang trang az24 khác thì đưa về lại ngay */
- fr.addEventListener('load',function(){
-  if(!fr.getAttribute('src')){loads=0;return;}
-  loads++;
-  if(resetting){resetting=false;return;}
-  if(loads>1){resetting=true;fr.setAttribute('src',SRC);}
- });
+ function load(){if(!fr.getAttribute('src'))fr.setAttribute('src','https://az24.vn/embedded/kq-mienbac');}
  function unload(){if(fr.getAttribute('src'))fr.removeAttribute('src');}
  var lastWin=null;
  function tick(){
