@@ -105,6 +105,10 @@ select option{background:#000}
 .rw{display:inline-block;height:1.2em;line-height:1.2em;overflow:hidden;vertical-align:top;font-style:normal;text-decoration:none}
 .rw i{display:block;font-style:normal;will-change:transform}
 .rw ins{display:block;height:1.2em;line-height:1.2em;text-decoration:none}
+.cd{text-align:center;margin:4px 0;color:var(--dim);letter-spacing:.04em}
+.cd b{display:inline-block;min-width:2.4em;font-size:26px;color:var(--amber);font-variant-numeric:tabular-nums}
+.cd.last b{color:#4fe3ff;animation:cdb .5s steps(1,end) infinite}
+@keyframes cdb{0%{opacity:1}50%{opacity:.12}}
 .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:11px;color:var(--dim)}
 .legend s{display:block;width:90px;height:8px;background:linear-gradient(90deg,#000,#00d24a);border:1px solid var(--line)}
 
@@ -256,6 +260,7 @@ small{color:var(--dim)}
  </div>
 
  <div class="sec">XSMB 75 GIAY <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div>
+ <div class="cd" id="cd">KY MOI SAU <b id="cd-n">--</b></div>
  <div id="live-res" style="margin:6px 0"></div>
 
 
@@ -529,7 +534,17 @@ function copyText(t){
  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
  return new Promise((res,rej)=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();ok?res():rej()}catch(e){rej(e)}})
 }
-var LIVE_KEY=null,ROLLING=false,TOK=0;
+var LIVE_KEY=null,ROLLING=false,TOK=0,LAST_OPEN=0;
+/* Dem nguoc moi ky 75 giay (tinh tu gio quay cua ky moi nhat); 3 giay cuoi nhap nhay mau chu Meowdora */
+function tickCD(){
+ const box=document.getElementById('cd'),n=document.getElementById('cd-n');
+ if(!box||!n)return;
+ if(!LAST_OPEN){n.textContent='--';box.classList.remove('last');return}
+ const e=(Date.now()-LAST_OPEN)/1000,rem=Math.max(1,Math.ceil(75-(((e%75)+75)%75)));
+ n.textContent=rem+'s';
+ box.classList.toggle('last',rem<=3);
+}
+setInterval(tickCD,200);
 /* Hieu ung o khoa so: moi chu so quay doc roi dung lai tu trai sang phai */
 function rollDigits(root){
  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -621,6 +636,7 @@ const SEL=$('bien');
 const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
 /* Bang ket qua ky moi nhat, nam ngay duoi dong XSMB 75 GIAY TRUC TIEP */
 {const el=$('live-res'),last=keys[keys.length-1];
+ if(last&&META[last])LAST_OPEN=Date.parse(META[last].replace(' ','T')+'+07:00')||0;
  if(!last){el.innerHTML=''}
  else if(last!==LIVE_KEY){LIVE_KEY=last;el.innerHTML=resTable(last,null,null);rollDigits(el)}   /* ky moi -> quay so */
  else if(!ROLLING){el.innerHTML=resTable(last,null,null)}}
