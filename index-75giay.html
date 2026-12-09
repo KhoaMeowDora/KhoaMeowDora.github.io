@@ -259,8 +259,10 @@ small{color:var(--dim)}
   <div class="chips" id="chips"></div>
  </div>
 
- <div class="sec" id="live-sec">XSMB 75 GIAY</div>
- <div class="cd" id="cd"><span id="cd-l">KY MOI SAU</span> <b id="cd-n">--</b></div>
+ <div class="sec" id="live-sec">XSMB 75 GIAY <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div>
+   <div id="dino-box" style="display:none">
+   <canvas id="dino" width="600" height="150" style="display:block;width:100%;max-width:600px;margin:6px auto;background:#000;border:1px solid var(--line);image-rendering:pixelated"></canvas>
+  </div>
  <div id="live-res" style="margin:6px 0"></div>
 
 
@@ -536,19 +538,7 @@ function copyText(t){
 }
 var LIVE_KEY=null,ROLLING=false,TOK=0,LAST_OPEN=0,SRV={ok:false,off:0,next:0};   /* SRV: gio quay ky ke tiep + do lech dong ho may so voi may chu */
 /* Dem nguoc moi ky 75 giay (tinh tu gio quay cua ky moi nhat); 3 giay cuoi nhap nhay mau chu Meowdora */
-function tickCD(){
- const box=document.getElementById('cd'),n=document.getElementById('cd-n'),l=document.getElementById('cd-l');
- if(!box||!n)return;
- let rem=null,wait=null;   /* rem: con bao nhieu giay; wait: da cho bao nhieu giay ma chua co ket qua moi */
- if(SRV.ok){const ms=SRV.next-(Date.now()+SRV.off);if(ms>0)rem=Math.ceil(ms/1000);else wait=Math.floor(-ms/1000)||0}
- else if(LAST_OPEN){const e=(Date.now()-LAST_OPEN)/1000;if(e<75)rem=Math.max(1,Math.ceil(75-e));else wait=Math.floor(e-75)}
- if(rem===null&&wait===null){n.textContent='--';if(l)l.textContent='KY MOI SAU';box.classList.remove('last');return}
- if(wait!==null){                                   /* het 75 giay ma bang cau chua lam moi: bao dang doi, so giay van dem tiep */
-  if(l)l.textContent='Đang đợi kết quả';n.textContent=wait;box.classList.remove('last');return}
- if(l)l.textContent='KY MOI SAU';
- n.textContent=rem;box.classList.toggle('last',rem<=3);
-}
-setInterval(tickCD,200);
+
 /* Hieu ung o khoa so: moi chu so quay doc roi dung lai tu trai sang phai */
 function rollDigits(root){
  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -713,6 +703,7 @@ function pull(){
   const el=document.getElementById('src');if(el)el.textContent=res.status;
   applyLive(res);
   if(window.hideBoot)window.hideBoot(!!(res&&res.DB));
+  if(window.__netState)window.__netState(!!(res&&res.DB));   /* mat mang -> khung long tu choi */
  }).finally(()=>{PULLING=false});
 }
 pull();
@@ -733,10 +724,61 @@ try{console.warn("%cDỪNG LẠI!","color:red;font-size:28px;font-weight:bold");
 console.warn("Mã nguồn này thuộc quyền sở hữu của khoameowdora. Không được sao chép hoặc sử dụng lại khi chưa được phép.");}catch(e){}
 </script>
 <script>
-(function(){var el=document.getElementById('live-sec');if(!el)return;
-var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';el.appendChild(lv);
+(function(){var sec=document.getElementById('live-sec'),el=document.getElementById('clk');if(!sec||!el)return;
+function t(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});}
+catch(e){var d=new Date(),p=function(n){return(n<10?'0':'')+n};el.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}}
+var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';sec.appendChild(lv);
 function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● ĐANG TRỰC TIẾP':'';}
-L();setInterval(L,1000);})();
+t();L();setInterval(function(){t();L();},1000);})();
+</script>
+<script>
+/* Khung long mat mang: tu choi (may tinh nhay), chi chay khi khong co mang / khong lay duoc du lieu */
+(function(){
+ var cv=document.getElementById('dino'),box=document.getElementById('dino-box');if(!cv||!box)return;
+ var cx=cv.getContext('2d'),W=600,H=150,GY=128,FG='#c8c8c8',ACC='#4fe3ff',DIM='#7d7d7d';
+ var BODY=["..........#########","........###########","........###.#######","........###########","........###########","........########...","........####......","#.......########...","#......###########.","##.....###########.","###...############.",".##..#############.","..###.############.","...###############.","....##############.",".....############..","......##########...",".......#######....."];
+ var LEGA=["......###..###....","......##....##.....","......##....#......"],LEGB=["......###..###....","......###...##.....","......#.....##....."];
+ var SC=2,DW=38,DX=40;
+ var on=false,raf=0,last=0,st=null,hi=0;
+ function reset(){st={y:0,vy:0,speed:6,dist:0,obs:[],next:260,clouds:[{x:120,y:30},{x:380,y:50},{x:560,y:22}],frame:0,dead:false,deadT:0,t:0,bg:0}}
+ function spr(rows,x,y,col){cx.fillStyle=col;for(var r=0;r<rows.length;r++){var row=rows[r];for(var c=0;c<row.length;c++)if(row.charAt(c)==='#')cx.fillRect(x+c*SC,y+r*SC,SC,SC)}}
+ function cactus(o){for(var k=0;k<o.n;k++){var x=o.x+k*24;cx.fillStyle=FG;cx.fillRect(x,GY-o.h,10,o.h);cx.fillRect(x-7,GY-o.h+12,7,4);cx.fillRect(x-7,GY-o.h+6,4,10);cx.fillRect(x+10,GY-o.h+18,7,4);cx.fillRect(x+13,GY-o.h+10,4,12)}}
+ function spawn(){var n=Math.random()<.3?2:1,h=30+Math.floor(Math.random()*16);st.obs.push({x:W+10,n:n,h:h,w:10+(n-1)*24,fail:Math.random()<.04});st.next=st.speed*(34+Math.random()*34)+60}
+ function jump(){if(st.y<=0&&!st.dead){st.vy=11}}
+ function step(dt){
+  if(st.dead){st.deadT+=dt;if(st.deadT>85){var h=hi;reset();hi=h}return}
+  st.t+=dt;st.speed=Math.min(12,6+st.t*0.0016);st.dist+=st.speed*dt;st.bg=(st.bg+st.speed*dt)%W;
+  st.next-=st.speed*dt;if(st.next<=0)spawn();
+  /* may tinh: nhay khi vat can toi gan; thinh thoang nhay tre cho chet (de co game over) */
+  var o=null;for(var i=0;i<st.obs.length;i++){if(st.obs[i].x+st.obs[i].w+8>DX){o=st.obs[i];break}}
+  if(o){var gap=(o.x-7)-(DX+DW),lead=o.fail?st.speed*2.2:st.speed*10;if(gap>0&&gap<=lead)jump()}
+  if(st.y>0||st.vy>0){st.y+=st.vy*dt;st.vy-=0.65*dt;if(st.y<=0){st.y=0;st.vy=0}}
+  for(var j=st.obs.length-1;j>=0;j--){var q=st.obs[j];q.x-=st.speed*dt;if(q.x+q.w+10<0){st.obs.splice(j,1);continue}
+   var ox1=q.x-4,ox2=q.x+q.w+4,oy=q.h-3,dx1=DX+4,dx2=DX+DW-2;
+   if(dx2>ox1&&dx1<ox2&&st.y<oy-2){st.dead=true;st.deadT=0;var sc=Math.floor(st.dist/10);if(sc>hi)hi=sc}}
+  for(var k=0;k<st.clouds.length;k++){st.clouds[k].x-=st.speed*dt*0.25;if(st.clouds[k].x<-50)st.clouds[k].x=W+Math.random()*80}
+  st.frame+=dt;
+ }
+ function pad(n){n=String(n);while(n.length<5)n='0'+n;return n}
+ function draw(){
+  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#2e2e2e';for(var k=0;k<st.clouds.length;k++){var c=st.clouds[k];cx.fillRect(c.x,c.y,36,6);cx.fillRect(c.x+8,c.y-5,20,5)}
+  cx.fillStyle=FG;cx.fillRect(0,GY+1,W,1);
+  cx.fillStyle=DIM;for(var b=0;b<9;b++){var bx=((b*83.7)-st.bg+W*2)%W;cx.fillRect(bx,GY+5+(b%3)*4,6+(b%2)*5,1)}
+  st.obs.forEach(cactus);
+  var dy=GY-(BODY.length+3)*SC-st.y,leg=(st.y>0||st.dead)?LEGA:((Math.floor(st.frame/5)%2)?LEGA:LEGB),col=st.dead?'#ff5c5c':FG;
+  spr(BODY,DX,dy,col);spr(leg,DX,dy+BODY.length*SC,col);
+  cx.fillStyle='#000';cx.fillRect(DX+11*SC,dy+2*SC,SC,SC);
+  cx.font='12px monospace';cx.textAlign='right';cx.fillStyle=DIM;cx.fillText('HI '+pad(hi),W-70,16);cx.fillStyle=ACC;cx.fillText(pad(Math.floor(st.dist/10)),W-10,16);
+  if(st.dead){cx.textAlign='center';cx.fillStyle=ACC;cx.font='bold 16px monospace';cx.fillText('G A M E   O V E R',W/2,H/2-6)}
+ }
+ function loop(t){raf=0;if(!on||document.hidden)return;var dt=last?Math.min(2.5,(t-last)/16.67):1;last=t;step(dt);draw();raf=requestAnimationFrame(loop)}
+ function start(){if(raf)return;last=0;raf=requestAnimationFrame(loop)}
+ reset();
+  window.__netState=function(ok){on=!ok;box.style.display=on?'':'none';if(on)start()};
+ window.addEventListener('offline',function(){window.__netState(false)});
+ document.addEventListener('visibilitychange',function(){if(on&&!document.hidden)start()});
+})();
 </script>
 </body>
 </html>
