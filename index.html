@@ -262,6 +262,7 @@ small{color:var(--dim)}
   <button type="button">Cầu giải đặc biệt</button>
   <button type="button">Cầu ăn hai nháy</button>
   <button type="button">Cầu 3 càng</button>
+  <button type="button">Lô xiên 2</button>
  </div>
 </div>
 <div id="pane-soon"></div>
@@ -292,9 +293,10 @@ small{color:var(--dim)}
 
 
  <div id="board" style="display:none">
-  <div class="sec">BANG CAU 00–99 <span id="from"></span></div>
+  <div class="sec"><span id="board-t">BANG CAU 00–99</span> <span id="from"></span></div>
   <div id="c3tabs" style="display:none;margin:6px 0"></div>
   <div class="grid" id="grid"></div>
+  <div id="x2list" style="display:none"></div>
  </div>
 
  <div id="det" style="display:none">
@@ -324,7 +326,7 @@ small{color:var(--dim)}
  var btns=document.querySelectorAll('#soicau .sc-g button'),loto=document.getElementById('pane-loto'),soon=document.getElementById('pane-soon');
  btns.forEach(function(b,i){b.addEventListener('click',function(){
   btns.forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-  var MD={0:'loto',1:'bt',2:'db',3:'n2',4:'c3'};
+  var MD={0:'loto',1:'bt',2:'db',3:'n2',4:'c3',5:'x2'};
   if(MD[i]){                                          /* Cau loto / bach thu / an hai nhay: cung 1 giao dien, khac cach tinh */
    loto.style.display='';soon.style.display='none';
    if(window.__setMode)window.__setMode(MD[i]);
@@ -593,6 +595,95 @@ function detail3(n,td){
  if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 /* ===== HET CAU 3 CANG ===== */
+/* ===== LO XIEN 2: 2 so loto (KHONG lon) cung ve trong 1 ngay. Moi so tao tu 1 cap vi tri (i<j) theo dung thu tu; chuoi xien = min(chuoi 2 cap) ===== */
+const U='ngay';
+function xcands(b,k){
+ const C=[];
+ for(let i=0;i<NP;i++)for(let j=i+1;j<NP;j++){
+  let r=0;
+  for(let d=b-1;d>=0;d--){if(L[d+1].has(D[d][i]+D[d][j]))r++;else break}
+  if(r>=k)C.push([i,j,r,+(D[b][i]+D[b][j])]);
+ }
+ return C;
+}
+function analyzeX2(b,k){
+ const all=xcands(b,1);
+ let longest=0;
+ if(all.length){let e1=all[0];all.forEach(c=>{if(c[2]>e1[2])e1=c});let r2=0;all.forEach(c=>{if(c[3]!==e1[3]&&c[2]>r2)r2=c[2]});longest=Math.min(e1[2],r2)}
+ const C=all.filter(c=>c[2]>=k);
+ const best=new Int16Array(10000),cb=new Int32Array(10000);
+ for(let a=0;a<C.length;a++)for(let c=a+1;c<C.length;c++){
+  const x=C[a],y=C[c];if(x[3]===y[3])continue;
+  const key=x[3]<y[3]?x[3]*100+y[3]:y[3]*100+x[3],r=Math.min(x[2],y[2]);
+  if(r>best[key]){best[key]=r;cb[key]=1}else if(r===best[key])cb[key]++;
+ }
+ const list=[];let mx=0;
+ for(let key=0;key<10000;key++)if(best[key]){list.push(key);if(best[key]>mx)mx=best[key]}
+ list.sort((p,q)=>best[q]-best[p]||cb[q]-cb[p]||p-q);
+ return {C,best,list,longest,top:list.filter(q=>best[q]===mx)};
+}
+const hlSetN=arr=>new Set(arr.map(p=>{const A=posVQ(p);return A.v+':'+A.q}));
+function runX2(b,k){
+ const a=analyzeX2(b,k),top=a.top;
+ LAST={x2:a,k,b};
+ $('c3tabs').style.display='none';
+ const dx=$('dx');dx.className='num'+(top.length>1?' multi':'');
+ dx.innerHTML=top.length?top.slice(0,3).map(q=>'<span class="nb">'+p2(Math.floor(q/100))+'</span><span class="nb">'+p2(q%100)+'</span>').join('<span class="gap"></span>')+(top.length>3?'<span class="more">…</span>':''):'Chua co cau';
+ $('dxs').innerHTML=top.length?'chuoi <b>'+a.best[top[0]]+' '+U+'</b> · khong lon':'Thu giam so '+U+' cau chay';
+ $('h-l').textContent='DE XUAT LO XIEN 2';
+ $('ttl').textContent='Lo Xien 2';
+ $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
+ $('chips').innerHTML='<span class="chip">Tu ket qua '+U+' <b>'+fmt(keys[b])+'</b></span>'+
+  '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> '+U+'</span>';
+ $('hero').style.display='block';
+ let h='';
+ if(!a.list.length)h='<div class="dim">Khong co cap xien nao.</div>';
+ a.list.slice(0,60).forEach(q=>{h+='<div class="pr2 x2r" data-n="'+q+'"><em>'+p2(Math.floor(q/100))+'</em> - <em>'+p2(q%100)+'</em> · chay '+a.best[q]+' '+U+'</div>'});
+ if(a.list.length>60)h+='<small>...</small>';
+ $('x2list').innerHTML=h;
+ $('from').textContent=U+' '+fmt(keys[b]);
+ $('board').style.display='block';
+ if(typeof renderLive==='function')renderLive();
+ $('x2list').querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detailX2(+el.dataset.n,el));
+ OPEN=()=>{if(top.length)detailX2(top[0],null)};
+}
+function detailX2(q,td){
+ const a=LAST.x2,b=LAST.b,k=LAST.k,n1=Math.floor(q/100),n2=q%100;
+ const P=a.C.filter(c=>c[3]===n1),Q=a.C.filter(c=>c[3]===n2),cb=[];
+ P.forEach(x=>Q.forEach(y=>cb.push([x,y,Math.min(x[2],y[2])])));
+ cb.sort((u,v)=>v[2]-u[2]);
+ $('det').style.display='block';
+ let h='<div class="t">Xien <em>'+p2(n1)+' - '+p2(n2)+'</em> · chay tu '+k+' '+U+' tro len</div>';
+ if(!cb.length){h+='<small>Khong co cau nao.</small>'}
+ else{
+  h+='<div class="t">Cau dai nhat: <em>'+cb[0][2]+'</em> '+U+' (khong lon)</div>';
+  h+='<small>Bam vao tung dong de xem lich su cua cau do</small>';
+  cb.slice(0,80).forEach(c=>{const x=c[0],y=c[1];
+   h+='<div class="pr2">Vi tri '+(x[0]+1)+'-'+(x[1]+1)+' ('+p2(n1)+') + '+(y[0]+1)+'-'+(y[1]+1)+' ('+p2(n2)+') · chay '+c[2]+' '+U+' ('+fmt(keys[b-c[2]+1]).slice(0,5)+' → '+fmt(keys[b]).slice(0,5)+')</div>'});
+  if(cb.length>80)h+='<small>...</small>';
+ }
+ $('detbody').innerHTML=h;
+ $('hist').style.display='none';
+ document.querySelectorAll('#detbody .pr2').forEach((el,ix)=>el.onclick=()=>showChainX2(cb[ix],b));
+ if(cb.length)showChainX2(cb[0],b,false);
+ if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function showChainX2(c,b,sc){
+ const x=c[0],y=c[1],r=c[2],hl=hlSetN([x[0],x[1],y[0],y[1]]);
+ HLPOS=hl;renderRes(b);
+ let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> + <em>'+(y[0]+1)+'-'+(y[1]+1)+'</em> · '+r+' '+U+'</div>';
+ for(let d=b;d>=Math.max(0,b-r);d--){
+  const iso=keys[d],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
+  const S=new Set();if(d>b-r){S.add(D[d-1][x[0]]+D[d-1][x[1]]);S.add(D[d-1][y[0]]+D[d-1][y[1]])}
+  h+='<div class="dayt"><div class="res-h"><b>'+wd+' '+fmt(iso)+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+'</b> + <b>'+D[d][y[0]]+D[d][y[1]]+'</b></div>'+resTable(iso,hl,null)+
+   '<div class="lt"><em>LOTO</em>'+nums.map(v=>{const t=v.slice(-2);return '<span'+(S.has(t)?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
+ }
+ $('hist').innerHTML=h;
+ $('hist').style.display='block';
+ requestAnimationFrame(drawLinks);
+ if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
+}
+/* ===== HET LO XIEN 2 ===== */
 function run(){
  const b=keys.indexOf($('bien').value),k=Math.max(1,+$('k').value||1);
  HLPOS=null;renderRes(b);
@@ -600,6 +691,8 @@ function run(){
  $('sk-k').textContent='k = '+k;
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
+ {const x=(MODE==='x2');$('board-t').textContent=x?'LO XIEN 2':'BANG CAU 00–99';$('grid').style.display=x?'none':'';$('x2list').style.display=x?'block':'none'}
+ if(MODE==='x2'){runX2(b,k);return}
  if(MODE==='c3'){run3(b,k);return}
  $('c3tabs').style.display='none';
 
@@ -670,6 +763,7 @@ function showChain(x,b,n,sc){
 }
 function posInfo(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {name:PNAME[v],digit:p-OFF[v]+1}}
 function detail(n,td){
+ if(MODE==='x2')return detailX2(n,td);
  if(MODE==='c3')return detail3(n,td);
  document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
  const p=LAST.pairs[n].slice().sort((a,b)=>b[2]-a[2]),b=LAST.b,k=LAST.k;
@@ -701,7 +795,7 @@ $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
 run();
 
-const defK=m=>m==='c3'?(analyze3(keys.length-1,1).longest||1):m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
+const defK=m=>m==='x2'?(analyzeX2(keys.length-1,1).longest||1):m==='c3'?(analyze3(keys.length-1,1).longest||1):m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
 window.__setDbx=v=>{DBX=v;if(MODE!=='db')return;$('k').value=defK('db');$('hist').style.display='none';run()};
 window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
  $('hist').style.display='none';run();
