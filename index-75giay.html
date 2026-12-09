@@ -102,6 +102,9 @@ select option{background:#000}
 .cpb{font:inherit;background:#000;color:var(--gbright);border:1px solid var(--green);padding:6px 12px;cursor:pointer}
 .cpb:active{background:var(--green);color:#000}
 .cpb:disabled{color:var(--dim);border-color:var(--line)}
+.rw{display:inline-block;height:1.2em;line-height:1.2em;overflow:hidden;vertical-align:top;font-style:normal;text-decoration:none}
+.rw i{display:block;font-style:normal;will-change:transform}
+.rw ins{display:block;height:1.2em;line-height:1.2em;text-decoration:none}
 .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:11px;color:var(--dim)}
 .legend s{display:block;width:90px;height:8px;background:linear-gradient(90deg,#000,#00d24a);border:1px solid var(--line)}
 
@@ -219,7 +222,7 @@ small{color:var(--dim)}
 })();
 </script>
 <div class="app">
- <div id="top-sug"><div class="sub2">XSMB 75 GIAY REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
+ <div id="top-sug"><div class="sub2">XSMB SIEU TOC</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  
  <div class="title" id="ttl">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
@@ -526,6 +529,34 @@ function copyText(t){
  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
  return new Promise((res,rej)=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();ok?res():rej()}catch(e){rej(e)}})
 }
+var LIVE_KEY=null,ROLLING=false,TOK=0;
+/* Hieu ung o khoa so: moi chu so quay doc roi dung lai tu trai sang phai */
+function rollDigits(root){
+ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const orig=root.innerHTML,tok=++TOK,walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode()){const n=walker.currentNode;if(n.parentNode.closest&&n.parentNode.closest('.vr')&&/\d/.test(n.nodeValue))nodes.push(n)}
+ const wheels=[];let i=0;
+ nodes.forEach(n=>{
+  const f=document.createDocumentFragment();
+  n.nodeValue.split('').forEach(ch=>{
+   if(!/\d/.test(ch)){f.appendChild(document.createTextNode(ch));return}
+   const N=10+(i%4),w=document.createElement('em'),col=document.createElement('i');
+   w.className='rw';let h='';
+   for(let q=0;q<N;q++)h+='<ins>'+Math.floor(Math.random()*10)+'</ins>';
+   col.innerHTML=h+'<ins>'+ch+'</ins>';
+   w.appendChild(col);f.appendChild(w);wheels.push([col,N,i++]);
+  });
+  n.parentNode.replaceChild(f,n);
+ });
+ ROLLING=true;
+ setTimeout(()=>{
+  wheels.forEach(([col,N,k])=>{
+   col.style.transition='transform 800ms cubic-bezier(.2,.8,.2,1) '+(k*18)+'ms';
+   col.style.transform='translateY(-'+(N*1.2)+'em)';
+  });
+ },30);
+ setTimeout(()=>{if(tok===TOK){root.innerHTML=orig;ROLLING=false}},30+800+wheels.length*18+150);
+}
 const OFF=[];{let o=0;LENS.forEach(l=>{OFF.push(o);o+=l})}
 const PNAME=[];PRIZES.forEach(([name,rows])=>{const c=rows.reduce((a,x)=>a+x,0);for(let q=0;q<c;q++)PNAME.push(name)});
 function posVQ(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {v,q:p-OFF[v]}}
@@ -590,7 +621,9 @@ const SEL=$('bien');
 const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
 /* Bang ket qua ky moi nhat, nam ngay duoi dong XSMB 75 GIAY TRUC TIEP */
 {const el=$('live-res'),last=keys[keys.length-1];
- el.innerHTML=last?'<div class="res-h"><b>'+head(last)+'</b></div>'+resTable(last,null,null):'';}
+ if(!last){el.innerHTML=''}
+ else if(last!==LIVE_KEY){LIVE_KEY=last;el.innerHTML=resTable(last,null,null);rollDigits(el)}   /* ky moi -> quay so */
+ else if(!ROLLING){el.innerHTML=resTable(last,null,null)}}
 $('blk-l').onclick=openNoScroll;
 $('top-sug').onclick=openNoScroll;
 }
