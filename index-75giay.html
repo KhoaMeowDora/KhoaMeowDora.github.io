@@ -106,8 +106,12 @@ select option{background:#000}
 .rw i{display:block;font-style:normal;will-change:transform}
 .rw ins{display:block;height:1.2em;line-height:1.2em;text-decoration:none}
 .cd{text-align:center;margin:4px 0;color:var(--dim);letter-spacing:.04em}
-.cd b{display:inline-block;min-width:2.4em;font-size:26px;color:var(--amber);font-variant-numeric:tabular-nums}
-.cd.last b{color:#4fe3ff;animation:cdb .5s steps(1,end) infinite}
+.cd b{display:inline-block;font-size:26px;color:#4fe3ff;font-weight:bold;font-variant-numeric:tabular-nums}
+.cd b small{font-size:15px;font-weight:bold;margin-left:4px}
+.cd.last b{animation:cdb .5s steps(1,end) infinite}
+.cw{display:inline-block;width:.62em;height:1.2em;line-height:1.2em;overflow:hidden;vertical-align:bottom;text-align:center;font-style:normal}
+.cw i{display:block;font-style:normal;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.cw ins{display:block;height:1.2em;line-height:1.2em;text-decoration:none}
 @keyframes cdb{0%{opacity:1}50%{opacity:.12}}
 .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:11px;color:var(--dim)}
 .legend s{display:block;width:90px;height:8px;background:linear-gradient(90deg,#000,#00d24a);border:1px solid var(--line)}
@@ -260,7 +264,7 @@ small{color:var(--dim)}
  </div>
 
  <div class="sec">XSMB 75 GIAY <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div>
- <div class="cd" id="cd">KY MOI SAU <b id="cd-n">--</b></div>
+ <div class="cd" id="cd">KY MOI SAU <b id="cd-n"><span id="cd-w"><em class="cw" id="cw1"></em><em class="cw" id="cw2"></em><small>giây</small></span><span id="cd-t" style="display:none">--</span></b></div>
  <div id="live-res" style="margin:6px 0"></div>
 
 
@@ -534,15 +538,29 @@ function copyText(t){
  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
  return new Promise((res,rej)=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();ok?res():rej()}catch(e){rej(e)}})
 }
-var LIVE_KEY=null,ROLLING=false,TOK=0,LAST_OPEN=0;
-/* Dem nguoc moi ky 75 giay (tinh tu gio quay cua ky moi nhat); 3 giay cuoi nhap nhay mau chu Meowdora */
+var LIVE_KEY=null,ROLLING=false,TOK=0,LAST_OPEN=0,NEXT_OPEN=0,NEXT_FROM_API=false,SRV_OFF=0,SRV_SAMPLES=[];
+/* Dem nguoc toi gio quay ky ke tiep (t.openTime cua API), can chinh theo t.serverTime nen khong phu thuoc gio may.
+   Het gio ma ket qua chua ve thi giu o trang thai "dang xo" (nhap nhay) cho den khi co ky moi. 3 giay cuoi nhap nhay mau chu Meowdora. */
+var CD_LAST=-1;
 function tickCD(){
- const box=document.getElementById('cd'),n=document.getElementById('cd-n');
- if(!box||!n)return;
- if(!LAST_OPEN){n.textContent='--';box.classList.remove('last');return}
- const e=(Date.now()-LAST_OPEN)/1000,rem=Math.max(1,Math.ceil(75-(((e%75)+75)%75)));
- n.textContent=rem+'s';
- box.classList.toggle('last',rem<=3);
+ const box=document.getElementById('cd'),w=document.getElementById('cd-w'),t=document.getElementById('cd-t'),
+  a=document.getElementById('cw1'),c=document.getElementById('cw2');
+ if(!box||!w||!t||!a||!c)return;
+ if(!a.firstChild){   /* hai banh xe so (chuc, don vi) nhu o khoa so */
+  a.innerHTML='<i><ins>&nbsp;</ins>'+[1,2,3,4,5,6,7,8,9].map(d=>'<ins>'+d+'</ins>').join('')+'</i>';
+  c.innerHTML='<i>'+[0,1,2,3,4,5,6,7,8,9].map(d=>'<ins>'+d+'</ins>').join('')+'</i>';
+ }
+ const showText=x=>{w.style.display='none';t.style.display='';t.textContent=x;CD_LAST=-1};
+ if(!NEXT_OPEN){showText('--');box.classList.remove('last');return}
+ const rem=(NEXT_OPEN-(Date.now()+SRV_OFF))/1000;
+ if(rem>0){
+  w.style.display='';t.style.display='none';
+  const v=Math.min(75,Math.ceil(rem));
+  if(v!==CD_LAST){CD_LAST=v;
+   a.firstChild.style.transform='translateY(-'+(Math.floor(v/10)*1.2)+'em)';
+   c.firstChild.style.transform='translateY(-'+((v%10)*1.2)+'em)';}
+  box.classList.toggle('last',rem<=3);
+ }else{showText('dang xo...');box.classList.add('last')}
 }
 setInterval(tickCD,200);
 /* Hieu ung o khoa so: moi chu so quay doc roi dung lai tu trai sang phai */
@@ -636,7 +654,7 @@ const SEL=$('bien');
 const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
 /* Bang ket qua ky moi nhat, nam ngay duoi dong XSMB 75 GIAY TRUC TIEP */
 {const el=$('live-res'),last=keys[keys.length-1];
- if(last&&META[last])LAST_OPEN=Date.parse(META[last].replace(' ','T')+'+07:00')||0;
+ if(last&&META[last]){LAST_OPEN=Date.parse(META[last].replace(' ','T')+'+07:00')||0;if(!NEXT_FROM_API&&LAST_OPEN)NEXT_OPEN=LAST_OPEN+75000}
  if(!last){el.innerHTML=''}
  else if(last!==LIVE_KEY){LIVE_KEY=last;el.innerHTML=resTable(last,null,null);rollDigits(el)}   /* ky moi -> quay so */
  else if(!ROLLING){el.innerHTML=resTable(last,null,null)}}
@@ -665,10 +683,21 @@ async function loadLive(){
  for(let t=0;t<APIS.length;t++){
   const i=(APIX+t)%APIS.length;
   try{
-   const DBx=parseList(await getJSON(APIS[i]));
+   const j=await getJSON(APIS[i]);
+   const DBx=parseList(j);
    const n=Object.keys(DBx).length;
    if(!n)throw new Error('khong co du lieu');
    APIX=i;
+   if(j&&j.t&&j.t.openTime){
+    const nx=Date.parse(String(j.t.openTime).replace(' ','T')+'+07:00'),sv=Date.parse(String(j.t.serverTime||'').replace(' ','T')+'+07:00');
+    if(nx){
+     NEXT_OPEN=nx;NEXT_FROM_API=true;
+     if(sv){   /* serverTime lam tron xuong giay (+500ms) va co the cu neu qua cache -> lay mau lon nhat gan day */
+      SRV_SAMPLES.push(sv+500-Date.now());if(SRV_SAMPLES.length>12)SRV_SAMPLES.shift();
+      SRV_OFF=Math.max.apply(null,SRV_SAMPLES);
+     }
+    }
+   }
    return {DB:DBx,status:'Du lieu: cap nhat tu API ('+n+' ky), tu dong cap nhat moi 5 giay'};
   }catch(e){lastErr=e.message}
  }
@@ -711,7 +740,14 @@ pull();
 function inDrawWindow(){return true}
 var LASTPULL=Date.now();
 window.addEventListener('online',function(){LASTPULL=Date.now();pull();});   /* có mạng trở lại thì lấy dữ liệu ngay */
-setInterval(function(){var gap=5000;if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
+setInterval(function(){
+ if(document.hidden)return;   /* tab an / tat man hinh: khong goi API */
+ /* Giua cac ky chi hoi thua (30 giay); het gio quay thi hoi moi 1 giay cho den khi ket qua ve */
+ var r=NEXT_OPEN?(NEXT_OPEN-(Date.now()+SRV_OFF))/1000:99,
+  gap=(!HAVE_DATA||!NEXT_OPEN)?5000:(r<=0?(r>-60?1000:10000):30000);
+ if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}
+},1000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)LASTPULL=0;});   /* mo lai tab thi lay du lieu ngay */
 </script>
 <script>
 try{console.warn("%cDỪNG LẠI!","color:red;font-size:28px;font-weight:bold");
