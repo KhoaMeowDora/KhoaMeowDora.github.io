@@ -228,6 +228,24 @@ small{color:var(--dim)}
 .dh-r .d4{width:56px;flex:none;text-align:center;color:#4fe3ff}
 .dh-r.now{background:#0b0b0b}
 .dh-r.now .d1{font-weight:bold}
+/* ---- de xuat dan ---- */
+.ds{margin:6px 0 10px;border:1px solid var(--line);padding:8px 10px}
+.ds-r{display:flex;align-items:center;gap:8px;margin:5px 0}
+.ds-l{width:92px;flex:none;color:var(--dim);font-size:12px}
+.ds-v{display:flex;gap:4px;flex-wrap:wrap;color:#fff;font-weight:bold}
+.ds-v i{font-style:normal;min-width:34px;text-align:center;line-height:22px;border:1px solid #4fe3ff;color:#fff;font-weight:bold}
+.ds-n{font-size:12px;color:var(--dim);margin-top:6px}
+.ds-n b{color:#4fe3ff;font-weight:normal}
+.ds-t{margin:0 0 12px;font-size:12px}
+.ds-t summary{cursor:pointer;color:#4fe3ff}
+.dq-r{display:flex;align-items:center;border-top:1px solid var(--line);padding:3px 0;font-size:12px;text-align:center}
+.dq-r span{flex:1}
+.dq-r .q1{flex:none;width:30px;color:var(--amber);font-weight:bold}
+.dq-hd{color:var(--dim);border-top:0}
+.dq-r.on{color:#fff;box-shadow:inset 0 0 0 1px #4fe3ff}
+.dq-r .q3{flex:none;width:46px}
+.dq-r .q4{flex:none;width:74px}
+.dq-b{border:1px solid var(--line);margin-top:6px}
 </style>
 </head>
 <body>
@@ -504,6 +522,25 @@ function copyText(t){
  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
  return new Promise((res,rej)=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();ok?res():rej()}catch(e){rej(e)}})
 }
+/* DE XUAT DAN: dan thua duoc xac dinh boi d=(chuc - don vi) mod 10 cua giai DB: dan thua = S,S+1,S+2 voi S=9-d (S=0 -> 10), quay vong sau 10 ve 1 */
+function danLose(t){const d=((+t[0]-+t[1])%10+10)%10;let S=9-d;if(S===0)S=10;return {d,lose:[S,S%10+1,(S+1)%10+1]}}
+function danSug(tail){
+ const N=tail.length,last=N-1,cnt=Array(10).fill(0),seen=Array(10).fill(-1);
+ tail.forEach((t,j)=>{const d=danLose(t).d;cnt[d]++;seen[d]=j});
+ const gap=d=>seen[d]<0?Infinity:last-seen[d];
+ const ds=[...Array(10).keys()].sort((x,y)=>(gap(y)-gap(x))||(cnt[x]-cnt[y])||(x-y));   /* d lau chua xuat hien nhat dung dau */
+ const pick=ds[0],lose=danLose(pick+'0').lose;   /* t=a0: a-0=d */
+ const win=[...Array(10).keys()].map(i=>i+1).filter(i=>!lose.includes(i));
+ const why=seen[pick]<0?'chưa xuất hiện trong <b>'+N+' ngày</b>':'đã <b>'+gap(pick)+' ngày</b> chưa xuất hiện';
+ let rows='<div class="dq-r dq-hd"><span class="q1">d</span><span>Dàn thua</span><span class="q3">Lần</span><span class="q4">Cách đây</span></div>';
+ for(let d=0;d<10;d++){const L=danLose(d+'0').lose;
+  rows+='<div class="dq-r'+(d===pick?' on':'')+'"><span class="q1">'+d+'</span><span>'+L.join('-')+'</span><span class="q3">'+cnt[d]+'</span><span class="q4">'+(seen[d]<0?'chưa có':(gap(d)===0?'mới nhất':gap(d)+' ngày'))+'</span></div>'}
+ return '<div class="sec">ĐỀ XUẤT DÀN <span>ngày tiếp theo</span></div>'+
+  '<div class="ds"><div class="ds-r"><span class="ds-l">Dàn thua dự đoán</span><span class="ds-v">'+lose.map(x=>'<i>'+x+'</i>').join('')+'</span></div>'+
+  '<div class="ds-r"><span class="ds-l">Nên chọn 7 dàn</span><span class="ds-v">'+win.join(' · ')+'</span></div>'+
+  '<div class="ds-n">d = (hàng chục − hàng đơn vị) mod 10 = <b>'+pick+'</b> · '+why+'. Dàn thua = S, S+1, S+2 với S = 9 − d (S = 0 thì lấy 10).</div></div>'+
+  '<details class="ds-t"><summary>Quy luật d → dàn thua</summary><div class="dq-b">'+rows+'</div></details>';
+}
 /* Lịch sử dàn thua: mỗi ngày có đúng 3 dàn liền nhau (vòng tròn 1→10) bị thua */
 function danHist(tail,lab){
  const sets=DAN.map(a=>new Set(a.map(p2))),last=tail.length-1;
@@ -539,7 +576,7 @@ function renderDan(){
  });
  box.innerHTML='<div class="sec">10 DÀN 70 SỐ <span>ngày '+fmt(keys[last])+'</span></div>'+
   '<div class="dan-sum">2 số cuối giải đặc biệt: <b>'+tail[last]+'</b> · trúng <b>'+hitN+'/10</b> dàn<br>'+
-  '<span class="dim">Mỗi số 00–99 xuất hiện đúng 7 lần qua 10 dàn. Dãy ✓/✗ từ ngày cũ → mới.</span></div>'+danHist(tail,j=>fmt(keys[j]).slice(0,5))+cards.join('');
+  '<span class="dim">Mỗi số 00–99 xuất hiện đúng 7 lần qua 10 dàn. Dãy ✓/✗ từ ngày cũ → mới.</span></div>'+danSug(tail)+danHist(tail,j=>fmt(keys[j]).slice(0,5))+cards.join('');
  box.style.display='block';
  box.querySelectorAll('.dan-cp').forEach(b=>b.onclick=()=>{
   const txt=DAN[+b.dataset.i].map(p2).join(', ');
