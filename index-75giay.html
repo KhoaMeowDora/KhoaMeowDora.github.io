@@ -884,7 +884,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)poll
  function go(){if(!ON)return;var p=A.play();if(p&&p.then)p.then(unarm).catch(function(){})}
  function save(){try{sessionStorage.setItem('mus_t',A.currentTime||0)}catch(e){}}
  window.addEventListener('pagehide',save);
- document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
+ document.addEventListener('visibilitychange',function(){if(document.hidden){save();A.pause()}else if(ON){var p=A.play();if(p&&p.catch)p.catch(arm)}});
  if(b)b.onclick=function(){ON=ON?0:1;try{localStorage.setItem('mus_off',ON?'0':'1')}catch(e){}paint();if(ON){go()}else{A.pause();unarm()}};
  paint();
  if(ON){var p=A.play();if(p&&p.catch)p.catch(arm)}
