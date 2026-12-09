@@ -848,5 +848,73 @@ t();L();setInterval(function(){t();L();},1000);})();
  document.addEventListener('visibilitychange',function(){if(on&&!document.hidden)start()});
 })();
 </script>
+<style>
+#tt-box{margin:8px 0}
+.tt-c{background:#151515;border-radius:22px;padding:14px 18px;margin:6px 0}
+.tt-c b{color:var(--gbright,#4dff7a)}
+.tt-t{color:var(--cyan,#3fb8d8);font-weight:bold;margin-bottom:8px}
+.tt-c input{width:100%;margin:4px 0;padding:8px 10px;border-radius:10px;background:#000;color:var(--gbright,#4dff7a);border:1px solid var(--line,#2e2e2e);font:inherit}
+.tt-r{display:flex;gap:8px;margin-top:6px}
+.tt-r button,.tt-x{flex:1;font:inherit;background:#000;color:var(--gbright,#4dff7a);border:1px solid var(--green,#00d24a);border-radius:12px;padding:7px;cursor:pointer}
+.tt-x{flex:none;padding:2px 10px;font-size:12px;color:var(--dim,#7d7d7d);border-color:var(--line,#2e2e2e)}
+.tt-m{color:var(--red,#ff5c5c);font-size:12px;min-height:16px;margin-top:4px}
+.tt-bar{height:8px;border-radius:4px;background:#000;border:1px solid var(--line,#2e2e2e);margin:8px 0 4px;overflow:hidden}
+.tt-bar i{display:block;height:100%;background:var(--green,#00d24a)}
+.tt-d{font-size:12px;color:var(--dim,#7d7d7d)}
+.tt-l summary{cursor:pointer;color:var(--cyan,#3fb8d8);font-weight:bold}
+.tt-l ol,.tt-l ul{margin:8px 0 0;padding-left:22px;font-size:13px}
+.tt-l li small{color:var(--dim,#7d7d7d)}
+</style>
+<script>
+/* Đăng nhập tu tiên: dán link Worker vào API bên dưới (xem huong-dan.txt). Để trống thì phần này không hiện. */
+(function(){
+var API='https://tutien.khoameowstar.workers.dev';
+if(!API)return;
+var K='tt_token',tok='',me=null,cur='',F={};
+try{tok=localStorage.getItem(K)||''}catch(e){}
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var box=document.createElement('div');box.id='tt-box';
+var an=document.querySelector('.xnav,.nv');
+if(an)an.after(box);else(document.querySelector('.app')||document.body).prepend(box);
+box.innerHTML='<div id="tt-head"></div><div class="tt-c tt-l"><details id="tt-bd"><summary>Bảng xếp hạng tu vi</summary><ol id="tt-bl"></ol></details></div>'+
+ '<div class="tt-c tt-l"><details id="tt-od"><summary id="tt-os">Đạo hữu online</summary><ul id="tt-ol"></ul></details></div>';
+var head=document.getElementById('tt-head');
+function setTok(t){tok=t;try{t?localStorage.setItem(K,t):localStorage.removeItem(K)}catch(e){}}
+function api(p,b){return fetch(API+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{}).then(function(r){return r.json()})}
+function lists(d){
+ if(!d.board)return;
+ document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li><b>'+esc(u.name)+'</b> · '+esc(u.label)+' <small>('+u.days+' ngày)</small></li>'}).join('')||'<li>Chưa có ai</li>';
+ document.getElementById('tt-os').textContent='Đạo hữu online ('+d.count+')';
+ document.getElementById('tt-ol').innerHTML=d.online.map(function(u){return'<li><b>'+esc(u.name)+'</b> <small>'+esc(u.label)+'</small></li>'}).join('')||'<li>Chưa có ai</li>';
+}
+function drawHead(){
+ var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
+ if(me){
+  head.innerHTML='<div class="tt-c"><div>Xin chào, <b>'+esc(me.name)+'</b> <button type="button" class="tt-x" id="tt-out">Đăng xuất</button></div>'+
+   '<div>Cấp độ hiện tại của bạn là <b>'+esc(me.label)+'</b></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
+   '<div class="tt-d">Đã tu luyện '+me.days+' ngày'+(me.next?' · còn '+me.next+' ngày nữa để đột phá':' · đã đạt đỉnh')+'</div></div>';
+  document.getElementById('tt-out').onclick=function(){var t=tok;setTok('');me=null;api('/logout',{token:t}).catch(function(){});drawHead()};
+ }else{
+  head.innerHTML='<div class="tt-c"><div class="tt-t">Đăng nhập tu tiên</div><input id="tt-n" placeholder="Tên đạo hữu" maxlength="16" autocomplete="username">'+
+   '<input id="tt-p" type="password" placeholder="Mật khẩu (từ 6 ký tự)" autocomplete="current-password"><div class="tt-m" id="tt-m"></div>'+
+   '<div class="tt-r"><button type="button" id="tt-li">Đăng nhập</button><button type="button" id="tt-rg">Đăng ký</button></div></div>';
+  var go=function(path){var m=document.getElementById('tt-m');m.textContent='';
+   api(path,{name:document.getElementById('tt-n').value,pass:document.getElementById('tt-p').value}).then(function(d){
+    if(d.error){m.textContent=d.error;return}
+    setTok(d.token);me=d.me;lists(d);drawHead()}).catch(function(){m.textContent='Không kết nối được máy chủ'})};
+  document.getElementById('tt-li').onclick=function(){go('/login')};
+  document.getElementById('tt-rg').onclick=function(){go('/register')};
+ }
+}
+function poll(){
+ if(document.hidden)return;
+ (tok?api('/ping',{token:tok}):api('/state')).then(function(d){
+  if(d.error==='auth'){setTok('');me=null}else if(d.me)me=d.me;
+  lists(d);drawHead()}).catch(function(){});
+}
+drawHead();poll();setInterval(poll,30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
+})();
+</script>
 </body>
 </html>
