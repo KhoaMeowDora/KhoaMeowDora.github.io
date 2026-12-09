@@ -79,12 +79,12 @@ select option{background:#000}
 .sk-note{font-size:11px;color:var(--dim);margin-top:6px}
 
 /* ---- bang 00–99 ---- */
-.grid{display:grid;grid-template-columns:30px repeat(10,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
-.hd{display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;background:#000;color:var(--cyan)}
-.c{position:relative;padding:4px 0 3px;text-align:center;cursor:pointer;background-color:#000;
+.grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.hd{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;min-width:0;font-weight:bold;font-size:11px;background:#000;color:var(--cyan)}
+.c{position:relative;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1/1;min-width:0;overflow:hidden;text-align:center;cursor:pointer;background-color:#000;
  background-image:linear-gradient(rgba(0,210,74,calc(var(--h,0)*.28)),rgba(0,210,74,calc(var(--h,0)*.28)))}
-.c b{display:block;font-size:13px;color:var(--fg);line-height:1.2}
-.c i{display:block;font-style:normal;font-size:10px;color:var(--dim)}
+.c b{display:block;font-size:13px;color:var(--fg);line-height:1.1}
+.c i{display:block;font-style:normal;font-size:10px;line-height:1.1;color:var(--dim)}
 .c.zero{opacity:.35}
 .c.top{background-image:none;background-color:#000;border:1px solid currentColor;z-index:1;animation:rainbow .9s steps(1,end) infinite}
 .c.top b{color:inherit;font-weight:bold}
@@ -178,6 +178,15 @@ small{color:var(--dim)}
 .sc-g button{background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}
 .sc-g button:active{background:var(--green);color:#000}
 .sc-g button.on{color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)}
+.sc-g button:last-child:nth-child(odd){grid-column:1/-1}
+/* Cau 3 cang: chon chu so dau (tram) */
+.c3t{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:1px;margin:0 0 6px;background:var(--line);border:1px solid var(--line)}
+.c3t button{font:inherit;background:#000;color:var(--fg);border:0;border-radius:0;padding:4px 0;cursor:pointer;text-align:center;min-width:0}
+.c3t button b{display:block;font-size:13px;line-height:1.2}
+.c3t button i{display:block;font-style:normal;font-size:10px;line-height:1.2;color:var(--dim)}
+.c3t button.on{color:var(--gbright);box-shadow:inset 0 0 0 1px var(--green)}
+.c3t button.on i{color:var(--gbright)}
+.c3t button:active{background:var(--green);color:#000}
 #pane-soon{display:none;margin:12px 0;color:#8a9}
 .dbx{background:#000;color:var(--gbright);border:1px solid var(--green);border-radius:12px;padding:2px 14px;margin-left:8px;font:inherit;cursor:pointer}
 .dbx.off{color:var(--fg);border-color:var(--line)}
@@ -242,11 +251,10 @@ small{color:var(--dim)}
  <div class="sc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/><path d="M10 7v6M7 10h6"/></svg>Soi cầu</div>
  <div class="sc-g">
   <button type="button" class="on">Cầu loto</button>
-  <button type="button">Cầu loại loto</button>
   <button type="button">Cầu loto bạch thủ</button>
-  <button type="button">Cầu loại bạch thủ</button>
   <button type="button">Cầu giải đặc biệt</button>
   <button type="button">Cầu ăn hai nháy</button>
+  <button type="button">Cầu 3 càng</button>
  </div>
 </div>
 <div id="pane-soon"></div>
@@ -278,6 +286,7 @@ small{color:var(--dim)}
 
  <div id="board" style="display:none">
   <div class="sec">BANG CAU 00–99 <span id="from"></span></div>
+  <div id="c3tabs" style="display:none;margin:6px 0"></div>
   <div class="grid" id="grid"></div>
  </div>
 
@@ -308,7 +317,7 @@ small{color:var(--dim)}
  var btns=document.querySelectorAll('#soicau .sc-g button'),loto=document.getElementById('pane-loto'),soon=document.getElementById('pane-soon');
  btns.forEach(function(b,i){b.addEventListener('click',function(){
   btns.forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-  var MD={0:'loto',2:'bt',4:'db',5:'n2'};
+  var MD={0:'loto',1:'bt',2:'db',3:'n2',4:'c3'};
   if(MD[i]){                                          /* Cau loto / bach thu / an hai nhay: cung 1 giao dien, khac cach tinh */
    loto.style.display='';soon.style.display='none';
    if(window.__setMode)window.__setMode(MD[i]);
@@ -487,6 +496,97 @@ function renderRes(b){
  requestAnimationFrame(drawLink);
 }
 
+/* ===== CAU 3 CANG: 3 chu so cuoi giai dac biet, ghep tu 3 vi tri (i<j<l) theo dung thu tu, KHONG lon ===== */
+const p3=n=>String(n).padStart(3,'0');
+const DD=D.map(s=>Uint8Array.from(s,ch=>+ch));
+const T3=keys.map(x=>+DB[x][0].slice(-3));
+var C3H=null,C3KEY='';
+function analyze3(b,k){
+ const cnt=Array(1000).fill(0),pairs=Array.from({length:1000},()=>[]);let longest=0,total=0;
+ const A=DD[b];
+ for(let i=0;i<NP-2;i++)for(let j=i+1;j<NP-1;j++){
+  const ij=DD[b-1][i]*100+DD[b-1][j]*10;
+  for(let l=j+1;l<NP;l++){
+   if(ij+DD[b-1][l]!==T3[b])continue;
+   let r=1;
+   for(let d=b-2;d>=0;d--){if(DD[d][i]*100+DD[d][j]*10+DD[d][l]===T3[d+1])r++;else break}
+   if(r>longest)longest=r;
+   if(r>=k){const n=A[i]*100+A[j]*10+A[l];cnt[n]++;total++;pairs[n].push([i,j,r,l])}
+  }
+ }
+ return {cnt,pairs,longest,total};
+}
+function run3(b,k){
+ const a=analyze3(b,k),cnt=a.cnt;
+ LAST={pairs:a.pairs,k,b};
+ const key=b+':'+k;if(key!==C3KEY){C3KEY=key;C3H=null}
+ let mx=0,mn=-1;for(let n=0;n<1000;n++)if(cnt[n]>mx){mx=cnt[n];mn=n}
+ if(C3H===null)C3H=mn>=0?Math.floor(mn/100):0;
+ const H=C3H,cmax=Math.max(1,...cnt.slice(H*100,H*100+100));
+ $('dx').innerHTML='';$('dxs').innerHTML='';
+ $('ttl').textContent='Cau 3 Cang';
+ $('ts-sub').textContent='3 so cuoi giai dac biet · khong lon';
+ $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
+  '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> ngay</span>'+
+  '<span class="chip">Tong <b>'+a.total+'</b> cau</span>';
+ $('hero').style.display='block';
+ /* hang chon so dau (tram) 0-9: so nho = tong so cau cua nhom do */
+ let t='<div class="dim" style="margin:0 0 4px">Chon so dau cua 3 cang (so nho = so cau)</div><div class="c3t">';
+ for(let h=0;h<10;h++){let s=0;for(let q=h*100;q<h*100+100;q++)s+=cnt[q];t+='<button type="button" data-h="'+h+'"'+(h===H?' class="on"':'')+'><b>'+h+'</b><i>'+s+'</i></button>'}
+ t+='</div>';
+ const tb=$('c3tabs');tb.innerHTML=t;tb.style.display='block';
+ tb.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{C3H=+bt.dataset.h;$('det').style.display='none';$('hist').style.display='none';HLPOS=null;renderRes(b);run3(b,k)});
+ let h='<div class="hd" style="background:none"></div>';
+ for(let c=0;c<10;c++)h+='<div class="hd" style="background:none;color:#00ff41">'+c+'</div>';
+ for(let r=0;r<10;r++){h+='<div class="hd">'+H+r+'</div>';
+  for(let c=0;c<10;c++){const n=H*100+r*10+c,v=cnt[n],hh=v/cmax;
+   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p3(n)+'</b><i>'+v+'</i>':'')+'</div>'}}
+ $('grid').innerHTML=h;
+ $('from').textContent='ngay '+fmt(keys[b]);
+ {const row=$('cp-row');if(row)row.style.display='none'}
+ $('board').style.display='block';
+ if(typeof renderLive==='function')renderLive();
+ $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
+ OPEN=null;
+}
+function showChain3(x,b,n,sc){
+ HLPOS=hlSet(x);renderRes(b);
+ const hl=hlSet(x);
+ let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'-'+(x[3]+1)+'</em> · '+x[2]+' ngay</div>';
+ for(let d=b;d>=Math.max(0,b-x[2]);d--){
+  const iso=keys[d],nums=DB[iso],hit=d>b-x[2];
+  h+='<div class="dayt"><div class="res-h"><b>'+(WD[new Date(iso+'T00:00:00').getDay()]+' '+fmt(iso))+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+D[d][x[3]]+'</b></div>'+resTable(iso,hl,null)+
+   '<div class="lt"><em>3 CANG</em><span'+(hit?' class="lk"':'')+'>'+nums[0].slice(-3)+'</span></div></div>';
+ }
+ $('hist').innerHTML=h;
+ $('hist').style.display='block';
+ requestAnimationFrame(drawLinks);
+ if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function detail3(n,td){
+ document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
+ const p=LAST.pairs[n].slice().sort((a,c)=>c[2]-a[2]),b=LAST.b,k=LAST.k;
+ HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
+ $('det').style.display='block';
+ let h='<div class="t">So <em>'+p3(n)+'</em> · '+p.length+' cau (chay tu '+k+' ngay tro len)</div>';
+ if(!p.length){h+='<small>Khong co cau nao.</small>';}
+ else{
+  h+='<div class="t">Vi tri tao cau: <em>'+(p[0][0]+1)+'-'+(p[0][1]+1)+'-'+(p[0][3]+1)+'</em> (cau dai nhat: '+p[0][2]+' ngay)</div>';
+  h+='<small>Bam vao tung dong de xem lich su cua cau do</small>';
+  p.slice(0,80).forEach(x=>{
+   const A=posInfo(x[0]),B=posInfo(x[1]),C=posInfo(x[3]);
+   h+='<div class="pr2">Vi tri '+(x[0]+1)+' - '+(x[1]+1)+' - '+(x[3]+1)+' · '+A.name+' so '+A.digit+' + '+B.name+' so '+B.digit+' + '+C.name+' so '+C.digit+
+      ' · chay '+x[2]+' ngay ('+(fmt(keys[b-x[2]+1]).slice(0,5)+' → '+fmt(keys[b]).slice(0,5))+')</div>';
+  });
+  if(p.length>80)h+='<small>... va '+(p.length-80)+' cau khac</small>';
+ }
+ $('detbody').innerHTML=h;
+ $('hist').style.display='none';
+ document.querySelectorAll('#detbody .pr2').forEach((el,ix)=>el.onclick=()=>showChain3(p[ix],b,n));
+ if(p.length)showChain3(p[0],b,n,false);
+ if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+/* ===== HET CAU 3 CANG ===== */
 function run(){
  const b=keys.indexOf($('bien').value),k=Math.max(1,+$('k').value||1);
  HLPOS=null;renderRes(b);
@@ -494,6 +594,8 @@ function run(){
  $('sk-k').textContent='k = '+k;
  renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
+ if(MODE==='c3'){run3(b,k);return}
+ $('c3tabs').style.display='none';
 
   const N2=(MODE==='n2'),BT=(MODE==='bt'),DBM=(MODE==='db'),a=analyze(b,k,N2?L2:(DBM?DBSET():L),BT),{cnt,total,longest}=a;
   const PL=N2?null:pick(a),S2=N2?sel2(a):null;          /* LOTO: so co cau chay dai nhat; 2 NHAY: 1 cap + 1 kep */
@@ -542,8 +644,9 @@ function run(){
 const OFF=[];{let o=0;LENS.forEach(l=>{OFF.push(o);o+=l})}
 const PNAME=[];PRIZES.forEach(([name,rows])=>{const c=rows.reduce((a,x)=>a+x,0);for(let q=0;q<c;q++)PNAME.push(name)});
 function posVQ(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {v,q:p-OFF[v]}}
-function hlSet(x){const A=posVQ(x[0]),B=posVQ(x[1]);return new Set([A.v+':'+A.q,B.v+':'+B.q])}
+function hlSet(x){const A=posVQ(x[0]),B=posVQ(x[1]),S=new Set([A.v+':'+A.q,B.v+':'+B.q]);if(x.length>3){const C=posVQ(x[3]);S.add(C.v+':'+C.q)}return S}
 function showChain(x,b,n,sc){
+ if(MODE==='c3')return showChain3(x,b,n,sc);
  HLPOS=hlSet(x);renderRes(b);
  const dg=new Set(p2(n).split(''));
  const A=posVQ(x[0]),B=posVQ(x[1]);
@@ -562,6 +665,7 @@ function showChain(x,b,n,sc){
 }
 function posInfo(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {name:PNAME[v],digit:p-OFF[v]+1}}
 function detail(n,td){
+ if(MODE==='c3')return detail3(n,td);
  document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
  const p=LAST.pairs[n].slice().sort((a,b)=>b[2]-a[2]),b=LAST.b,k=LAST.k;
  HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
@@ -592,7 +696,7 @@ $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
 run();
 
-const defK=m=>m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
+const defK=m=>m==='c3'?(analyze3(keys.length-1,1).longest||1):m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
 window.__setDbx=v=>{DBX=v;if(MODE!=='db')return;$('k').value=defK('db');$('hist').style.display='none';run()};
 window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
  $('hist').style.display='none';run();
