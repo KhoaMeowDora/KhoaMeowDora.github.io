@@ -91,7 +91,7 @@ select option{background:#000}
 .c.top i{color:var(--gbright);font-weight:bold}
 .c.top b{font-size:15px}
 .c.zero.top,.c.zero.pair{opacity:1}
-.c.mid{background-image:none;background-color:#000;border:1px solid #12813a}
+.c.mid{background-image:none;background-color:#06381a;border:1px solid #12813a}
 .c.mid b{color:#c8ffd6;font-weight:bold}
 .c.mid i{color:#7fe89a}
 .c.pair{background-image:none;background-color:#000;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
@@ -183,15 +183,6 @@ small{color:var(--dim)}
 .dbx.off{color:var(--fg);border-color:var(--line)}
 .lt span.lg{border-color:var(--amber);color:var(--amber);position:relative}
 .lt span.lg::after{content:"gần";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--amber)}
-
-/* Thanh chọn trang: màu xanh lá */
-.xnav{display:flex;gap:0;justify-content:stretch;margin:0 0 12px;border:1px solid #2e2e2e}
-.xnav a{flex:1;text-align:center;padding:10px 6px;border:0;color:#e4e4e4;text-decoration:none;font:bold 13px "Courier New",monospace;letter-spacing:.06em;background:#000}
-.xnav a+a{border-left:1px solid #2e2e2e}
-.xnav a.on{color:#4dff7a;box-shadow:inset 0 0 0 1px #00d24a}
-
-/* Số không có trong chuỗi: ô vuông trống, không ghi chữ */
-.c.zero{opacity:1 !important;min-height:46px;background-color:#1c1c1c !important;background-image:none !important;border:1px solid #2a2a2a !important}
 </style>
 </head>
 <body>
@@ -225,8 +216,6 @@ small{color:var(--dim)}
 })();
 </script>
 <div class="app">
- <nav class="xnav"><a href="index.html#loto" class="on">XSMB</a><a href="index-75giay.html">XSMB SIEU TOC</a></nav>
-
  <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  
  <div class="title" id="ttl">Cau Loto Truyen Thong</div>
@@ -244,7 +233,6 @@ small{color:var(--dim)}
  </div>
 </div>
 <div id="pane-soon"></div>
-<span id="loto"></span>
 <div id="pane-loto">
  <div id="dbx-row" style="display:none;margin:8px 0"><span style="color:var(--cyan)">Gần giải đặc biệt hơn</span><button type="button" id="dbx-btn" class="dbx">On</button>
   <div class="dim" id="dbx-note" style="margin-top:4px">On: khớp đủ 2 số cuối giải đặc biệt (kể cả số lộn). Off: chỉ cần đúng 1 chữ số.</div></div>
@@ -513,7 +501,7 @@ function run(){
  const pairSet=new Set();top.forEach(n=>pairSet.add(rev(n)));
  for(let r=0;r<10;r++){h+='<div class="hd">'+r+'</div>';
   for(let c=0;c<10;c++){const n=r*10+c,v=cnt[n],hh=v/cmax;
-   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p2(n)+'</b><i>'+v+'</i>':'')+'</div>'}}
+   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
  $('grid').innerHTML=h;
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
