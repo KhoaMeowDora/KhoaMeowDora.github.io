@@ -91,7 +91,7 @@ select option{background:#000}
 .c.top i{color:var(--gbright);font-weight:bold}
 .c.top b{font-size:15px}
 .c.zero.top,.c.zero.pair{opacity:1}
-.c.mid{background-image:none;background-color:#06381a;border:1px solid #12813a}
+.c.mid{background-image:none;background-color:#000;border:1px solid #12813a}
 .c.mid b{color:#c8ffd6;font-weight:bold}
 .c.mid i{color:#7fe89a}
 .c.pair{background-image:none;background-color:#000;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
@@ -183,6 +183,36 @@ small{color:var(--dim)}
 .dbx.off{color:var(--fg);border-color:var(--line)}
 .lt span.lg{border-color:var(--amber);color:var(--amber);position:relative}
 .lt span.lg::after{content:"gần";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--amber)}
+
+/* Thanh chọn trang: màu xanh lá */
+.xnav{display:flex;gap:0;justify-content:stretch;margin:0 0 12px;border:1px solid #2e2e2e}
+.xnav a{flex:1;text-align:center;padding:10px 6px;border:0;color:#e4e4e4;text-decoration:none;font:bold 13px "Courier New",monospace;letter-spacing:.06em;background:#000}
+.xnav a+a{border-left:1px solid #2e2e2e}
+.xnav a.on{color:#4dff7a;box-shadow:inset 0 0 0 1px #00d24a}
+
+/* Số không có trong chuỗi: ô vuông trống, không ghi chữ */
+.c.zero{opacity:1 !important;min-height:46px;background-color:#1c1c1c !important;background-image:none !important;border:1px solid #2a2a2a !important}
+
+/* ---- 10 dan 70 so (Cau giai dac biet) ---- */
+#dan-sec{display:none;margin:14px 0}
+.dan-sum{color:var(--fg);margin:4px 0 8px;font-size:13px}
+.dan-sum b{color:var(--amber)}
+.dan{background:#151515;border-radius:26px;padding:16px 20px 18px;margin:10px 0}
+.dan-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dan-t{font-weight:bold;color:#f2f2f2;font-size:14px}
+.dan-t small{color:var(--dim);font-weight:normal;margin-left:6px}
+.dan-st{font-size:11px;font-weight:bold;padding:1px 8px;border-radius:10px;border:1px solid currentColor}
+.dan-st.hit{color:var(--green)}.dan-st.miss{color:var(--red)}
+.dan-cp{margin-left:auto;background:none;border:0;color:#f2f2f2;cursor:pointer;padding:4px;line-height:0}
+.dan-cp svg{width:22px;height:22px}
+.dan-cp.ok{color:var(--green)}
+.dan-b{font-size:14px;line-height:1.7;color:#f2f2f2;word-break:break-word}
+.dan-b u{text-decoration:none;color:#000;background:var(--gbright);font-weight:bold;padding:0 3px;border-radius:3px}
+.dan-f{margin-top:12px;font-size:11px;color:var(--dim)}
+.dan-f b{color:var(--amber);font-weight:normal}
+.dan-s{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
+.dan-s span{width:12px;height:12px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;line-height:1}
+.dan-s .h{color:var(--green)}.dan-s .m{color:var(--red)}
 </style>
 </head>
 <body>
@@ -216,6 +246,8 @@ small{color:var(--dim)}
 })();
 </script>
 <div class="app">
+ <nav class="xnav"><a href="index.html#loto" class="on">XSMB</a><a href="index-75giay.html">XSMB SIEU TOC</a></nav>
+
  <div id="top-sug"><div class="sub2">XSMB REAL DATA</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  
  <div class="title" id="ttl">Cau Loto Truyen Thong</div>
@@ -233,6 +265,7 @@ small{color:var(--dim)}
  </div>
 </div>
 <div id="pane-soon"></div>
+<span id="loto"></span>
 <div id="pane-loto">
  <div id="dbx-row" style="display:none;margin:8px 0"><span style="color:var(--cyan)">Gần giải đặc biệt hơn</span><button type="button" id="dbx-btn" class="dbx">On</button>
   <div class="dim" id="dbx-note" style="margin-top:4px">On: khớp đủ 2 số cuối giải đặc biệt (kể cả số lộn). Off: chỉ cần đúng 1 chữ số.</div></div>
@@ -255,6 +288,8 @@ small{color:var(--dim)}
    <iframe id="live-frame" title="Kết quả XSMB trực tiếp" sandbox="allow-scripts allow-same-origin" style="width:153.846%;height:2400px;margin-top:-31px;border:0;background:#fff;display:block;transform:scale(.65);transform-origin:top left;filter:invert(.9) hue-rotate(180deg)" scrolling="no" loading="lazy"></iframe>
   </div>
  </details>
+ <div id="live-res" style="margin:6px 0"></div>
+ <div id="dan-sec"></div>
 
 
  <div id="board" style="display:none">
@@ -437,6 +472,50 @@ function drawLink(box){
 }
 function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
+
+/* Bang ket qua ngay moi nhat, nam ngay duoi muc XSMB */
+function renderLive(){
+ const el=$('live-res'),last=keys.length-1;if(!el.style)return;
+ if(last<0){el.innerHTML='';return}
+ const iso=keys[last],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
+ el.innerHTML='<div class="res-h"><b>'+wd+' '+fmt(iso)+'</b></div>'+resTable(iso,null,null)+
+  '<div class="lt"><em>LOTO</em>'+nums.map(v=>'<span>'+v.slice(-2)+'</span>').join('')+'</div>';
+}
+/* ===== 10 DAN 70 SO: chi hien o Cau giai dac biet, nam duoi bang ket qua ===== */
+const DAN=[...Array(10)].map((_,k)=>{const a=[];for(let r=0;r<10;r++)for(let c=0;c<10;c++)if((((c-r-k)%10)+10)%10>=3)a.push(r*10+c);return a});   /* moi dan bo 3 duong cheo lien tiep -> 70 so, moi so xuat hien dung 7 lan */
+const CPI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V7a3 3 0 0 1 3-3h8"/></svg>';
+const OKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function copyText(t){
+ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+ return new Promise((res,rej)=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();ok?res():rej()}catch(e){rej(e)}})
+}
+function renderDan(){
+ const box=$('dan-sec');if(!box.style)return;
+ if(MODE!=='db'||!keys.length){box.style.display='none';return}
+ const last=keys.length-1,tail=keys.map(x=>DB[x][0].slice(-2));
+ let hitN=0;
+ const cards=DAN.map((arr,i)=>{
+  const set=new Set(arr.map(p2)),hit=tail.map(t=>set.has(t));
+  const nowHit=hit[last];if(nowHit)hitN++;
+  let run=0;for(let j=last;j>=0&&hit[j]===nowHit;j--)run++;
+  const tot=hit.filter(Boolean).length;
+  const body=arr.map(p2).map(t=>(nowHit&&t===tail[last])?'<u>'+t+'</u>':t).join(', ');
+  return '<div class="dan"><div class="dan-h"><span class="dan-t">Dàn '+(i+1)+'<small>'+arr.length+' số</small></span>'+
+   '<span class="dan-st '+(nowHit?'hit':'miss')+'">'+(nowHit?'TRÚNG':'TRƯỢT')+'</span>'+
+   '<button type="button" class="dan-cp" data-i="'+i+'" aria-label="Sao chép dàn '+(i+1)+'">'+CPI+'</button></div>'+
+   '<div class="dan-b">'+body+'</div>'+
+   '<div class="dan-f">Trúng <b>'+tot+'/'+keys.length+'</b> ngày · '+(nowHit?'trúng':'trượt')+' liên tiếp <b>'+run+'</b> ngày</div>'+
+   '<div class="dan-s">'+hit.map(x=>'<span class="'+(x?'h':'m')+'">'+(x?'✓':'✗')+'</span>').join('')+'</div></div>';
+ });
+ box.innerHTML='<div class="sec">10 DÀN 70 SỐ <span>ngày '+fmt(keys[last])+'</span></div>'+
+  '<div class="dan-sum">2 số cuối giải đặc biệt: <b>'+tail[last]+'</b> · trúng <b>'+hitN+'/10</b> dàn<br>'+
+  '<span class="dim">Mỗi số 00–99 xuất hiện đúng 7 lần qua 10 dàn. Dãy ✓/✗ từ ngày cũ → mới.</span></div>'+cards.join('');
+ box.style.display='block';
+ box.querySelectorAll('.dan-cp').forEach(b=>b.onclick=()=>{
+  const txt=DAN[+b.dataset.i].map(p2).join(', ');
+  copyText(txt).then(()=>{b.innerHTML=OKI;b.classList.add('ok')}).catch(()=>{}).then(()=>setTimeout(()=>{b.innerHTML=CPI;b.classList.remove('ok')},1500));
+ });
+}
 function resTable(iso,hl,dg){
  const nums=DB[iso];let idx=0,h='';
  PRIZES.forEach(([name,rows,cls])=>{
@@ -501,10 +580,11 @@ function run(){
  const pairSet=new Set();top.forEach(n=>pairSet.add(rev(n)));
  for(let r=0;r<10;r++){h+='<div class="hd">'+r+'</div>';
   for(let c=0;c<10;c++){const n=r*10+c,v=cnt[n],hh=v/cmax;
-   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'"><b>'+p2(n)+'</b><i>'+v+'</i></div>'}}
+   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p2(n)+'</b><i>'+v+'</i>':'')+'</div>'}}
  $('grid').innerHTML=h;
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
+ renderLive();renderDan();
  $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
  OPEN=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
 }
