@@ -106,7 +106,7 @@ select option{background:#000}
 .rw i{display:block;font-style:normal;will-change:transform}
 .rw ins{display:block;height:1.2em;line-height:1.2em;text-decoration:none}
 .cd{text-align:center;margin:4px 0;color:var(--dim);letter-spacing:.04em}
-.cd b{display:inline-block;min-width:2.4em;font-size:26px;color:var(--amber);font-variant-numeric:tabular-nums}
+.cd b{display:inline-block;min-width:2.4em;font-size:26px;color:#4fe3ff;font-variant-numeric:tabular-nums}
 .cd.last b{color:#4fe3ff;animation:cdb .5s steps(1,end) infinite}
 @keyframes cdb{0%{opacity:1}50%{opacity:.12}}
 .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:11px;color:var(--dim)}
@@ -259,7 +259,7 @@ small{color:var(--dim)}
   <div class="chips" id="chips"></div>
  </div>
 
- <div class="sec">XSMB 75 GIAY <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div>
+ <div class="sec" id="live-sec">XSMB 75 GIAY</div>
  <div class="cd" id="cd">KY MOI SAU <b id="cd-n">--</b></div>
  <div id="live-res" style="margin:6px 0"></div>
 
@@ -534,14 +534,16 @@ function copyText(t){
  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
  return new Promise((res,rej)=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();ok?res():rej()}catch(e){rej(e)}})
 }
-var LIVE_KEY=null,ROLLING=false,TOK=0,LAST_OPEN=0;
+var LIVE_KEY=null,ROLLING=false,TOK=0,LAST_OPEN=0,SRV={ok:false,off:0,next:0};   /* SRV: gio quay ky ke tiep + do lech dong ho may so voi may chu */
 /* Dem nguoc moi ky 75 giay (tinh tu gio quay cua ky moi nhat); 3 giay cuoi nhap nhay mau chu Meowdora */
 function tickCD(){
  const box=document.getElementById('cd'),n=document.getElementById('cd-n');
  if(!box||!n)return;
- if(!LAST_OPEN){n.textContent='--';box.classList.remove('last');return}
- const e=(Date.now()-LAST_OPEN)/1000,rem=Math.max(1,Math.ceil(75-(((e%75)+75)%75)));
- n.textContent=rem+'s';
+ let rem=null;
+ if(SRV.ok){const ms=SRV.next-(Date.now()+SRV.off);rem=ms>0?Math.ceil(ms/1000):0}      /* chinh xac theo gio may chu */
+ else if(LAST_OPEN){const e=(Date.now()-LAST_OPEN)/1000;rem=Math.max(1,Math.ceil(75-(((e%75)+75)%75)))}
+ if(rem===null){n.textContent='--';box.classList.remove('last');return}
+ n.textContent=rem>0?rem+' giây':'đang xổ số...';
  box.classList.toggle('last',rem<=3);
 }
 setInterval(tickCD,200);
@@ -646,6 +648,7 @@ $('top-sug').onclick=openNoScroll;
 
 const APIS=[
  'https://www.kqxs88.live/api/front/open/lottery/history/list/game?limitNum=30&gameCode=mbmg',   /* API XSMB 75 giay */
+ 'https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=mbmg',                      /* Worker chinh (can cho phep mbmg, xem worker.js) */
  'https://xsmb75.khoameowstar.workers.dev/?limitNum=30&gameCode=mbmg'                         /* du phong qua proxy (neu API goc bi chan CORS) */
 ];
 var APIX=0;   /* nho nguon dang chay duoc */
@@ -658,6 +661,10 @@ function parseList(j){
   const vals=[];try{JSON.parse(it.detail).forEach(g=>String(g).split(',').forEach(x=>vals.push(x.trim())))}catch(e){return}
   if(vals.length===27&&vals.every((x,q)=>x.length===LENS[q])){out[key]=vals;if(it.openTime)META[key]=it.openTime}
  });
+  try{const t=j&&j.t;if(t&&t.openTime&&t.serverTime){
+   const nx=Date.parse(String(t.openTime).replace(' ','T')+'+07:00'),st=Date.parse(String(t.serverTime).replace(' ','T')+'+07:00');
+   if(nx&&st&&nx-st>-5000&&nx-st<=90000){SRV.off=st-Date.now();SRV.next=nx;SRV.ok=true}   /* chi dung khi hop le, neu khong quay lai cach cu */
+  }}catch(e){}
  return out;
 }
 async function loadLive(){
@@ -711,19 +718,23 @@ pull();
 function inDrawWindow(){return true}
 var LASTPULL=Date.now();
 window.addEventListener('online',function(){LASTPULL=Date.now();pull();});   /* có mạng trở lại thì lấy dữ liệu ngay */
-setInterval(function(){var gap=5000;if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}},1000);
+setInterval(function(){
+ var near=false;   /* sap toi gio quay hoac dang cho ket qua: lay du lieu moi 0,7 giay */
+ try{if(SRV.ok){var ms=SRV.next-(Date.now()+SRV.off);near=ms<=3000&&ms>=-30000}
+  else if(LAST_OPEN){var e=(((Date.now()-LAST_OPEN)/1000)%75+75)%75;near=e>=72||e<4}}catch(x){}
+ var gap=near?700:5000;
+ if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}
+},300);
 </script>
 <script>
 try{console.warn("%cDỪNG LẠI!","color:red;font-size:28px;font-weight:bold");
 console.warn("Mã nguồn này thuộc quyền sở hữu của khoameowdora. Không được sao chép hoặc sử dụng lại khi chưa được phép.");}catch(e){}
 </script>
 <script>
-(function(){var el=document.getElementById('clk');if(!el)return;
-function t(){try{el.textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour12:false});}
-catch(e){var d=new Date(),p=function(n){return(n<10?'0':'')+n};el.textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}}
-var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';el.parentNode.appendChild(lv);
+(function(){var el=document.getElementById('live-sec');if(!el)return;
+var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';el.appendChild(lv);
 function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● ĐANG TRỰC TIẾP':'';}
-t();L();setInterval(function(){t();L();},1000);})();
+L();setInterval(L,1000);})();
 </script>
 </body>
 </html>
