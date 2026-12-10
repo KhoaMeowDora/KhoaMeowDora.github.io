@@ -360,7 +360,7 @@ RealData.trim().split('\n').forEach(l=>{
  const x=m[4].match(/\d+/g)||[];
  if(x.length===27&&x.every((s,i)=>s.length===LENS[i]))EMB[m[3]+'-'+p2(m[2])+'-'+p2(m[1])]=x;
 });
-var DBX=true;   /* Gan giai dac biet hon: true=On (khop 2 so cuoi DB, tinh ca so lon), false=Off (chi can dung 1 chu so) */
+var DBX=true;   /* Gan giai dac biet hon: true=On (khop 2 so cuoi DB, tinh ca so dao), false=Off (chi can dung 1 chu so) */
 var MODE='loto',KS={loto:null,n2:null,bt:null,db:null};   /* chi con trang LOTO */   /* trang hien tai va gia tri k rieng cua tung trang */
 function init(DB){
 const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 ngày gần nhất */
@@ -378,7 +378,7 @@ const PRIZES=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba
 const WD=['Chu Nhat','Thu Hai','Thu Ba','Thu Tu','Thu Nam','Thu Sau','Thu Bay'];
 
 /* Phan tich cau tai ngay b: dem so duoc tao tu cap so chay du k ngay lien tiep */
-function analyze(b,k,S,strict){S=S||L;   /* strict = bach thu: chi tinh dung thu tu (vi tri 1 roi vi tri 2), khong tinh so lon */
+function analyze(b,k,S,strict){S=S||L;   /* strict = bach thu: chi tinh dung thu tu (vi tri 1 roi vi tri 2), khong tinh so dao */
  const cnt=Array(100).fill(0),pairs=Array.from({length:100},()=>[]);let longest=0;
  for(let i=0;i<NP;i++)for(let j=i+1;j<NP;j++){
   let r=0;
@@ -390,7 +390,7 @@ function analyze(b,k,S,strict){S=S||L;   /* strict = bach thu: chi tinh dung thu
  const top=[];if(mx>0)for(let n=0;n<100;n++)if(cnt[n]===mx)top.push(n);
  return {cnt,pairs,mx,total,longest,top};
 }
-/* Danh sach hien thi: so va so lon gop chung mot dong */
+/* Danh sach hien thi: so va so dao gop chung mot dong */
 function suggestList(top){
  const seen=new Set(),out=[];
  top.forEach(n=>{const key=Math.min(n,rev(n));if(seen.has(key))return;seen.add(key);out.push(n===rev(n)?p2(n):p2(n)+' / '+p2(rev(n)))});
@@ -412,7 +412,7 @@ function sel2(an){
  return {pair:bp?[bp.key,rev(bp.key)]:null,run:bp?bp.run:0,c:bp?bp.c:0,pos:bp?bp.pos:null,dbl:bd?bd.n:null,dRun:bd?bd.run:0,
   top:(bp?bp.ns:[]).concat(bd?[bd.n]:[])};
 }
-/* Tap so duoc tinh la "dung" (ke ca so lon) */
+/* Tap so duoc tinh la "dung" (ke ca so dao) */
 function hitSet(top){const s=new Set();top.forEach(n=>{s.add(p2(n));s.add(p2(rev(n)))});return s}
 /* De xuat = cac so co cau chay dai nhat (chuoi cao nhat) */
 function pick(a){
@@ -480,8 +480,10 @@ function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
 
 /* Bang ket qua ngay moi nhat, nam ngay duoi muc XSMB */
+let LIVEHID=false;   /* true: dang xem chi tiet so -> an bang ket qua ngay moi nhat; run() dat lai false */
 function renderLive(){
  const el=$('live-res'),last=keys.length-1;if(!el.style)return;
+ el.style.display=LIVEHID?'none':'';
  if(last<0){el.innerHTML='';return}
  const iso=keys[last],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
  el.innerHTML='<div class="res-h"><b>'+wd+' '+fmt(iso)+'</b></div>'+resTable(iso,null,null)+
@@ -509,7 +511,7 @@ function renderRes(b){
  requestAnimationFrame(drawLink);
 }
 
-/* ===== CAU 3 CANG LOTO: 3 chu so cuoi cua moi giai co tu 3 chu so tro len (lo 3 cang, 23 so/ngay). Cau = ghep 3 vi tri (i<j<l) theo dung thu tu, KHONG lon, ra 1 trong cac so 3 cang loto cua ngay sau ===== */
+/* ===== CAU 3 CANG LOTO: 3 chu so cuoi cua moi giai co tu 3 chu so tro len (lo 3 cang, 23 so/ngay). Cau = ghep 3 vi tri (i<j<l) theo dung thu tu, KHONG dao so, ra 1 trong cac so 3 cang loto cua ngay sau ===== */
 const p3=n=>String(n).padStart(3,'0');
 const DD=D.map(s=>Uint8Array.from(s,ch=>+ch));
 const M3=keys.map(x=>{const m=new Uint8Array(1000);DB[x].forEach(v=>{if(v.length>=3)m[+v.slice(-3)]=1});return m});   /* M3[ngay][so]=1 neu so do la 3 cang loto cua ngay */
@@ -540,7 +542,7 @@ function run3(b,k){
  $('c3tabs').style.display='none';$('c3tabs').innerHTML='';
  const dx=$('dx');dx.className='num'+(top.length>1?' multi':'');
  dx.innerHTML=top.length?top.slice(0,3).map(n=>'<span class="nb" style="width:44px">'+p3(n)+'</span>').join('<span class="gap"></span>')+(top.length>3?'<span class="more">…</span>':''):'Chua co cau';
- $('dxs').innerHTML=top.length?'chuoi <b>'+mx+' '+U+'</b> · khong lon':'Thu giam so '+U+' cau chay';
+ $('dxs').innerHTML=top.length?'chuoi <b>'+mx+' '+U+'</b>':'Thu giam so '+U+' cau chay';
  $('h-l').textContent='DE XUAT 3 CANG LOTO';
  $('ttl').textContent='Cau 3 Cang Loto';
  $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
@@ -598,7 +600,7 @@ function detail3(n,td){
  if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 /* ===== HET CAU 3 CANG LOTO ===== */
-/* ===== LO XIEN 2: 2 so loto (KHONG lon) cung ve trong 1 ngay. Moi so tao tu 1 cap vi tri (i<j) theo dung thu tu; chuoi xien = min(chuoi 2 cap) ===== */
+/* ===== LO XIEN 2: 2 so loto (KHONG dao so) cung ve trong 1 ngay. Moi so tao tu 1 cap vi tri (i<j) theo dung thu tu; chuoi xien = min(chuoi 2 cap) ===== */
 const U='ngay';
 function xcands(b,k){
  const C=[];
@@ -632,7 +634,7 @@ function runX2(b,k){
  $('c3tabs').style.display='none';
  const dx=$('dx');dx.className='num'+(top.length>1?' multi':'');
  dx.innerHTML=top.length?top.slice(0,3).map(q=>'<span class="nb">'+p2(Math.floor(q/100))+'</span><span class="nb">'+p2(q%100)+'</span>').join('<span class="gap"></span>')+(top.length>3?'<span class="more">…</span>':''):'Chua co cau';
- $('dxs').innerHTML=top.length?'chuoi <b>'+a.best[top[0]]+' '+U+'</b> · khong lon':'Thu giam so '+U+' cau chay';
+ $('dxs').innerHTML=top.length?'chuoi <b>'+a.best[top[0]]+' '+U+'</b>':'Thu giam so '+U+' cau chay';
  $('h-l').textContent='DE XUAT LO XIEN 2';
  $('ttl').textContent='Lo Xien 2';
  $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
@@ -659,7 +661,7 @@ function detailX2(q,td){
  let h='<div class="t">Xien <em>'+p2(n1)+' - '+p2(n2)+'</em> · chay tu '+k+' '+U+' tro len</div>';
  if(!cb.length){h+='<small>Khong co cau nao.</small>'}
  else{
-  h+='<div class="t">Cau dai nhat: <em>'+cb[0][2]+'</em> '+U+' (khong lon)</div>';
+  h+='<div class="t">Cau dai nhat: <em>'+cb[0][2]+'</em> '+U+'</div>';
   h+='<small>Bam vao tung dong de xem lich su cua cau do</small>';
   cb.slice(0,80).forEach(c=>{const x=c[0],y=c[1];
    h+='<div class="pr2">Vi tri '+(x[0]+1)+'-'+(x[1]+1)+' ('+p2(n1)+') + '+(y[0]+1)+'-'+(y[1]+1)+' ('+p2(n2)+') · chay '+c[2]+' '+U+' ('+fmt(keys[b-c[2]+1]).slice(0,5)+' → '+fmt(keys[b]).slice(0,5)+')</div>'});
@@ -688,6 +690,7 @@ function showChainX2(c,b,sc){
 }
 /* ===== HET LO XIEN 2 ===== */
 function run(){
+ LIVEHID=false;
  const b=keys.indexOf($('bien').value),k=Math.max(1,+$('k').value||1);
  HLPOS=null;renderRes(b);
  $('det').style.display='none';
@@ -735,12 +738,15 @@ function run(){
    h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p2(n)+'</b>':'')+'</div>'}}
  $('grid').innerHTML=h;
  /* Danh sach so + chuoi (giong Lo xien 2 / 3 cang): moi so co cau, chuoi dai nhat, xep chuoi dai truoc */
- {const bst=new Int16Array(100),lst=[];
-  for(let n=0;n<100;n++){const p=a.pairs[n];if(p.length){let r=0;p.forEach(x=>{if(x[2]>r)r=x[2]});bst[n]=r;lst.push(n)}}
-  lst.sort((p,q)=>bst[q]-bst[p]||cnt[q]-cnt[p]||p-q);
+ {const G=new Map();   /* tab co tinh so dao (loto, giai DB, 2 nhay): so va so dao gop 1 dong, chuoi = dai nhat cua 2 so */
+  for(let n=0;n<100;n++){const p=a.pairs[n];if(!p.length)continue;let r=0;p.forEach(x=>{if(x[2]>r)r=x[2]});
+   const key=BT?n:Math.min(n,rev(n));let e=G.get(key);if(!e){e={key,run:0,c:0,n:n};G.set(key,e)}
+   e.c+=cnt[n];if(r>e.run){e.run=r;e.n=n}}
+  const lst=[...G.values()].sort((p,q)=>q.run-p.run||q.c-p.c||p.key-q.key);
   let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO')))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
-  lst.slice(0,60).forEach(n=>{lh+='<div class="pr2 x2r" data-n="'+n+'"><div class="c mid"><b>'+p2(n)+'</b></div><span>· chay '+bst[n]+' '+U+'</span></div>'});
+  lst.slice(0,60).forEach(e=>{const bx=v=>'<div class="c mid"><b>'+p2(v)+'</b></div>';
+   lh+='<div class="pr2 x2r" data-n="'+e.n+'">'+bx(e.key)+((BT||e.key===rev(e.key))?'':'<span>/</span>'+bx(rev(e.key)))+'<span>· chay '+e.run+' '+U+'</span></div>'});
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
   xl.querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
@@ -782,6 +788,7 @@ function detail(n,td){
  document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
  const p=LAST.pairs[n].slice().sort((a,b)=>b[2]-a[2]),b=LAST.b,k=LAST.k;
  HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
+ LIVEHID=true;{const lr=$('live-res');if(lr&&lr.style)lr.style.display='none'}   /* bam so trong Bang cau 00-99 / muc CAU LOTO: an bang ket qua */
  $('det').style.display='block';
  let h='<div class="t">So <em>'+p2(n)+'</em> · chay tu '+k+' ngay tro len</div>';
  /* lưới Đầu 0–9 / Đuôi 0–9, ô của số đang xem được tô sáng */
