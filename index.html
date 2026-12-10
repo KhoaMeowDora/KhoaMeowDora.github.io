@@ -734,6 +734,17 @@ function run(){
   for(let c=0;c<10;c++){const n=r*10+c,v=cnt[n],hh=v/cmax;
    h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p2(n)+'</b>':'')+'</div>'}}
  $('grid').innerHTML=h;
+ /* Danh sach so + chuoi (giong Lo xien 2 / 3 cang): moi so co cau, chuoi dai nhat, xep chuoi dai truoc */
+ {const bst=new Int16Array(100),lst=[];
+  for(let n=0;n<100;n++){const p=a.pairs[n];if(p.length){let r=0;p.forEach(x=>{if(x[2]>r)r=x[2]});bst[n]=r;lst.push(n)}}
+  lst.sort((p,q)=>bst[q]-bst[p]||cnt[q]-cnt[p]||p-q);
+  let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO')))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
+  if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
+  lst.slice(0,60).forEach(n=>{lh+='<div class="pr2 x2r" data-n="'+n+'"><div class="c mid"><b>'+p2(n)+'</b></div><span>· chay '+bst[n]+' '+U+'</span></div>'});
+  if(lst.length>60)lh+='<small>...</small>';
+  const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
+  xl.querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
+ }
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
  renderLive();
