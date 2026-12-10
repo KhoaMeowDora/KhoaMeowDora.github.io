@@ -308,7 +308,6 @@ small{color:var(--dim)}
  <div id="board" style="display:none">
   <div class="sec"><span id="board-t">BANG CAU 00–99</span> <span id="from"></span></div>
   <div id="c3tabs" style="display:none;margin:6px 0"></div>
-  <div id="cp-row" style="display:none;margin:6px 0"><button type="button" id="cp-btn" class="cpb"></button><div class="dim" id="cp-list" style="margin-top:6px;word-break:break-word"></div></div>
   <div class="grid" id="grid"></div>
   <div id="x2list" style="display:none"></div>
  </div>
@@ -746,25 +745,22 @@ function run(){
   const lst=[...G.values()].sort((p,q)=>q.run-p.run||q.c-p.c||p.key-q.key);
   let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO')))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
+  if(DBM)lh+='<div class="cp-row"><button type="button" id="cp-btn" class="cpb"></button></div>';
   lst.slice(0,60).forEach(e=>{const bx=v=>'<div class="c mid"><b>'+p2(v)+'</b></div>';
    lh+='<div class="pr2 x2r" data-n="'+e.n+'">'+bx(e.key)+((BT||e.key===rev(e.key))?'':'<span>/</span>'+bx(rev(e.key)))+'<span>· chay '+e.run+' '+U+'</span></div>'});
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
   xl.querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
+  if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai, ke ca so lon */
+   const cpl=[];lst.forEach(e=>{cpl.push(p2(e.key));if(e.key!==rev(e.key))cpl.push(p2(rev(e.key)))});
+   const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so, ke ca so lon)';
+   btn.textContent=lab;btn.disabled=!cpl.length;
+   btn.onclick=()=>{copyText(cpl.join(',')).then(()=>{btn.textContent='Da sao chep ✓'}).catch(()=>{btn.textContent='Khong sao chep duoc'}).then(()=>setTimeout(()=>{btn.textContent=lab},1500))};
+  }
  }
  $('from').textContent='ky '+fmt(keys[b]);
- {const row=$('cp-row');   /* Cau giai dac biet: nut sao chep tat ca so trong chuoi k hien tai (doi k/bien thi danh sach doi theo) */
-  if(MODE==='db'){
-   const lst=[];for(let n=0;n<100;n++)if(cnt[n]>0)lst.push(p2(n));
-   const txt=lst.join(','),btn=$('cp-btn'),lab='Sao chep tat ca ('+lst.length+' so)';
-   row.style.display='block';
-   $('cp-list').textContent=lst.length?lst.join(' '):'Khong co so nao trong chuoi nay';
-   btn.textContent=lab;btn.disabled=!lst.length;
-   btn.onclick=()=>{copyText(txt).then(()=>{btn.textContent='Da sao chep ✓'}).catch(()=>{btn.textContent='Khong sao chep duoc'}).then(()=>setTimeout(()=>{btn.textContent=lab},1500))};
-  }else row.style.display='none';
- }
  $('board').style.display='block';
- $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
+ $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>keepPos(td,()=>detail(+td.dataset.n,td)));
  OPEN=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
 }
 
@@ -869,6 +865,13 @@ window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').valu
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
 const SEL=$('bien');
 {const b0=keys.length-1;$('k').value=defK(MODE);run();}
+/* Bam o trong Bang cau 00-99: khong tu cuon; giu o vua bam dung yen vi tri tren man hinh du bang ket qua phia tren co an/hien */
+function keepPos(el,fn){
+ const y0=el.getBoundingClientRect().top;
+ window.NOSCROLL=true;try{fn()}finally{window.NOSCROLL=false}
+ const d=el.getBoundingClientRect().top-y0;
+ if(Math.abs(d)>.5){try{window.scrollTo({top:window.scrollY+d,left:window.scrollX,behavior:'instant'})}catch(e){window.scrollBy(0,d)}}
+}
 const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
 /* Bang ket qua ky moi nhat, nam ngay duoi dong XSMB 75 GIAY TRUC TIEP */
 {const el=$('live-res'),last=keys[keys.length-1];

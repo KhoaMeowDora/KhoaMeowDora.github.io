@@ -218,6 +218,10 @@ small{color:var(--dim)}
 .mus{margin-left:auto;background:#000;color:var(--gbright,#4dff7a);border:1px solid var(--line,#2e2e2e);border-radius:12px;padding:4px 12px;cursor:pointer;line-height:0}
 .mus svg{width:18px;height:18px}
 .mus.off{color:var(--dim,#7d7d7d)}
+.cpb{font:inherit;background:#000;color:var(--gbright);border:1px solid var(--green);padding:6px 12px;cursor:pointer}
+.cpb:active{background:var(--green);color:#000}
+.cpb:disabled{color:var(--dim);border-color:var(--line)}
+.cp-row{margin:6px 0}
 </style>
 </head>
 <body>
@@ -745,16 +749,23 @@ function run(){
   const lst=[...G.values()].sort((p,q)=>q.run-p.run||q.c-p.c||p.key-q.key);
   let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO')))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
+  if(DBM)lh+='<div class="cp-row"><button type="button" id="cp-btn" class="cpb"></button></div>';
   lst.slice(0,60).forEach(e=>{const bx=v=>'<div class="c mid"><b>'+p2(v)+'</b></div>';
    lh+='<div class="pr2 x2r" data-n="'+e.n+'">'+bx(e.key)+((BT||e.key===rev(e.key))?'':'<span>/</span>'+bx(rev(e.key)))+'<span>· chay '+e.run+' '+U+'</span></div>'});
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
   xl.querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
+  if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai, ke ca so lon */
+   const cpl=[];lst.forEach(e=>{cpl.push(p2(e.key));if(e.key!==rev(e.key))cpl.push(p2(rev(e.key)))});
+   const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so, ke ca so lon)';
+   btn.textContent=lab;btn.disabled=!cpl.length;
+   btn.onclick=()=>{copyText(cpl.join(',')).then(()=>{btn.textContent='Da sao chep ✓'}).catch(()=>{btn.textContent='Khong sao chep duoc'}).then(()=>setTimeout(()=>{btn.textContent=lab},1500))};
+  }
  }
  $('from').textContent='ngay '+fmt(keys[b]);
  $('board').style.display='block';
  renderLive();
- $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
+ $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>keepPos(td,()=>detail(+td.dataset.n,td)));
  OPEN=()=>{if(top.length)detail(top[0],$('grid').querySelector('.c[data-n="'+top[0]+'"]'))};
 }
 
@@ -824,11 +835,22 @@ window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').valu
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
 const SEL=$('bien');
 {const b0=keys.length-1;$('k').value=defK(MODE);run();}
+/* Bam o trong Bang cau 00-99: khong tu cuon; giu o vua bam dung yen vi tri tren man hinh du bang ket qua phia tren co an/hien */
+function keepPos(el,fn){
+ const y0=el.getBoundingClientRect().top;
+ window.NOSCROLL=true;try{fn()}finally{window.NOSCROLL=false}
+ const d=el.getBoundingClientRect().top-y0;
+ if(Math.abs(d)>.5){try{window.scrollTo({top:window.scrollY+d,left:window.scrollX,behavior:'instant'})}catch(e){window.scrollBy(0,d)}}
+}
 const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
 $('blk-l').onclick=openNoScroll;
 $('top-sug').onclick=openNoScroll;
 }
 
+function copyText(t){
+ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+ return new Promise((res,rej)=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();ok?res():rej()}catch(e){rej(e)}})
+}
 const API='https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba';
 const API_AZ24='https://xsmb-proxy.khoameowdora.workers.dev/?source=az24';
 var DONE_DATE='';
