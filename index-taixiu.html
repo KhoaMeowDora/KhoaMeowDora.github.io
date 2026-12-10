@@ -25,10 +25,14 @@ body{color:var(--fg);padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px
 .sec::before{content:"▍";color:var(--green)}
 .sec span{color:var(--dim);font-weight:normal}
 
-.ctl{display:flex;align-items:center;gap:10px;margin:6px 0}
-.ctl label{color:var(--amber)}
-select{font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);border-radius:0;padding:4px 8px;outline:none}
+.ctl{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}
+.ctl label{color:var(--amber);min-width:40px}
+select,.step input{font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);border-radius:0;padding:4px 8px;outline:none}
 select option{background:#000}
+.step{display:flex;border:1px solid var(--line)}
+.step button{width:38px;background:#000;color:var(--gbright);font-weight:bold;font-size:16px;cursor:pointer;border:0;font-family:inherit}
+.step button:active{background:var(--green);color:#000}
+.step input{border:0;text-align:center;width:64px}
 
 /* xuc xac */
 .dice{display:flex;gap:8px;align-items:center;margin:8px 0 6px;flex-wrap:wrap}
@@ -37,6 +41,17 @@ select option{background:#000}
 .tags{margin:4px 0}
 .tag{display:inline-block;padding:1px 8px;border:1px solid currentColor;margin:2px 6px 2px 0;font-weight:bold}
 .T{color:var(--amber)}.X{color:var(--cyan)}.B{color:var(--red)}.C{color:var(--gbright)}.L{color:var(--purple)}
+
+/* de xuat (giong XSMB: so nhap nhay) */
+@keyframes rainbow{0%{color:#ff3b3b}16%{color:#ffd600}33%{color:#39ff14}50%{color:#00e5ff}66%{color:#3d5afe}83%{color:#ff4df0}100%{color:#ff3b3b}}
+.dxn{display:inline-block;font-size:30px;font-weight:bold;cursor:pointer;animation:rainbow .9s steps(1,end) infinite;text-shadow:0 0 8px rgba(255,255,255,.2)}
+.dxs{margin-top:4px;color:var(--fg)}
+.dxs b{color:var(--amber)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{color:var(--dim);font-size:12px}
+.chip::before{content:"[ "}
+.chip::after{content:" ]"}
+.chip b{color:var(--cyan);font-weight:normal}
 
 /* thanh % */
 .bar{display:grid;grid-template-columns:64px 1fr 96px;gap:8px;align-items:center;margin:4px 0}
@@ -52,26 +67,46 @@ select option{background:#000}
 .g .hot b{color:var(--amber)}
 .g .hot{box-shadow:inset 0 0 0 1px var(--amber)}
 .g .cold b{color:var(--cyan)}
+.note{color:var(--dim);font-size:12px;margin-top:6px}
 
 .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
 .kv div{border:1px solid var(--line);padding:6px 4px;text-align:center}
 .kv small{display:block;color:var(--dim);font-size:11px}
 .kv b{font-size:16px;color:var(--gbright)}
 
-.pat{margin:6px 0;color:var(--fg)}
-.pat b{color:var(--amber)}
-.note{color:var(--dim);font-size:12px;margin-top:6px}
+/* danh sach cau */
+.crow{padding:7px 8px;border-top:1px solid var(--line);cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crow:first-child{border-top:0}
+.crow:active{background:#001a00}
+.crow small{color:var(--dim)}
+.clist{border:1px solid var(--line)}
+
+/* chi tiet cau: giong bang lich su XSMB, cac o cau duoc noi bang duong ke */
+.t{margin-bottom:6px;color:var(--fg)}
+.t em{font-style:normal;color:var(--amber);font-weight:bold}
+.chainbox{position:relative;border:1px solid var(--line)}
+.cr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid var(--line);font-size:13px}
+.cr:first-child{border-top:0}
+.ct{width:76px;font-size:11px;color:var(--dim);flex:none}
+.dd{flex:1;display:flex;gap:4px}
+.die2{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;background:var(--amber);color:#000;font-weight:bold;font-style:normal}
+.cr .sm{width:30px;text-align:right;color:var(--gbright);font-weight:bold;flex:none}
+.cr .tg{width:90px;text-align:center;flex:none}
+.hl{display:inline-block;padding:0 6px;border:1px solid currentColor;font-weight:bold;animation:rainbow .9s steps(1,end) infinite}
+.chainbox svg.lnk{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#00ff41;animation:rainbow .9s steps(1,end) infinite}
 
 /* lich su */
 .hist{border:1px solid var(--line)}
 .hr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid var(--line);font-size:13px}
 .hr:first-child{border-top:0}
 .hr .tn{color:var(--dim);width:72px;font-size:11px;flex:none}
-.hr .dd{flex:1;letter-spacing:.12em;color:var(--fg)}
-.hr .sm{width:30px;text-align:right;font-weight:bold;color:var(--gbright);flex:none}
-.hr .tg{text-align:right;flex:none;white-space:nowrap}
-.hr .tg .tag{margin:0 0 0 4px;font-size:12px}
+.hr .dd2{flex:1;letter-spacing:.12em;color:var(--fg)}
+.hr .sm2{width:30px;text-align:right;font-weight:bold;color:var(--gbright);flex:none}
+.hr .tg2{text-align:right;flex:none;white-space:nowrap}
+.hr .tg2 .tag{margin:0 0 0 4px;font-size:12px}
 
+.pat{margin:6px 0;color:var(--fg)}
+.pat b{color:var(--amber)}
 .foot{color:var(--dim);font-size:11px;margin-top:14px}
 </style>
 </head>
@@ -86,10 +121,24 @@ select option{background:#000}
  <div class="sec">KỲ MỚI NHẤT <span id="turn"></span></div>
  <div id="latest"></div>
 
- <div class="sec">THỐNG KÊ <span id="win-lbl"></span></div>
+ <div class="sec">ĐỀ XUẤT CẦU <span>(cầu dài nhất trong số kỳ đã chọn)</span></div>
+ <div id="dx"></div>
+ <div class="dxs" id="dxs"></div>
+ <div class="chips" id="chips"></div>
+
+ <div class="sec">DANH SÁCH CẦU</div>
  <div class="ctl"><label for="win">số kỳ</label>
   <select id="win"><option value="30">30 kỳ</option><option value="50" selected>50 kỳ</option><option value="100">100 kỳ</option></select>
  </div>
+ <div class="ctl"><label for="k">k</label>
+  <div class="step"><button id="km" aria-label="Giam">−</button><input id="k" type="number" min="1" value="1" inputmode="numeric"><button id="kp" aria-label="Tang">+</button></div>
+  <small class="dim">cầu có ít nhất k kỳ liên tiếp</small>
+ </div>
+ <div class="clist" id="clist"></div>
+
+ <div id="chain"></div>
+
+ <div class="sec">THỐNG KÊ <span id="win-lbl"></span></div>
  <div id="bars"></div>
  <div class="kv" id="kv"></div>
 
@@ -113,17 +162,18 @@ select option{background:#000}
 </div>
 
 <script>
-/* API kqxs88 (VN Tài Xỉu 30S). Trình duyệt có thể bị chặn CORS: nếu vậy, đặt PROXY là địa chỉ worker của bạn. */
+/* API kqxs88 (VN Tài Xỉu 30S) qua worker xsmb-proxy. */
 const RAW='https://www.kqxs88.live/api/front/open/lottery/history/list/game?limitNum=100&gameCode=platvnk330s';
 const PROXY='https://xsmb-proxy.khoameowdora.workers.dev';
 const API=PROXY?PROXY+'/?limitNum=100&gameCode=platvnk330s':RAW;
-const TXT={T:'Tài',X:'Xỉu',B:'Bão'};
-const CLT={C:'Chẵn',L:'Lẻ'};
-let ROWS=[];
+
+const TXT={T:'Tài',X:'Xỉu',B:'Bão'}, CLT={C:'Chẵn',L:'Lẻ'};
+let ROWS=[], W=[], CH=[], KMIN=null, LASTN=null, SEL=null;
 const $=id=>document.getElementById(id);
 const pct=(n,t)=>t?Math.round(n/t*100)+'%':'0%';
+const kyNo=r=>(r&&r.turn&&r.turn.includes('-'))?r.turn.split('-')[1]:'';
 
-/* Chuyển dữ liệu: Tài = tổng 11–18, Xỉu = tổng 3–10, Bão = ba xúc xắc giống nhau */
+/* Tài = tổng 11–18, Xỉu = tổng 3–10, Bão = ba xúc xắc giống nhau */
 function parse(list){
  return list.map(it=>{
   const d=String(it.openNum||'').split(',').map(x=>+x.trim());
@@ -134,26 +184,40 @@ function parse(list){
  }).filter(r=>r.d.length===3&&r.d.every(x=>x>=1&&x<=6)).sort((a,b)=>a.ts-b.ts);
 }
 
-function stats(W){
+function stats(A){
  const c={T:0,X:0,B:0,C:0,L:0},sums=Array(19).fill(0),faces=Array(7).fill(0);
- W.forEach(r=>{c[r.tx]++;c[r.cl]++;sums[r.s]++;r.d.forEach(x=>faces[x]++)});
+ A.forEach(r=>{c[r.tx]++;c[r.cl]++;sums[r.s]++;r.d.forEach(x=>faces[x]++)});
  return {c,sums,faces};
 }
 
-/* Chuỗi: đếm các kỳ liên tiếp cùng kết quả Tài/Xỉu/Bão */
-function streaks(W){
+/* Chuoi hien tai va dai nhat (cho o thong ke) */
+function streaks(A){
  let bestT=0,bestX=0,run=0,prev=null;
- W.forEach(r=>{
+ A.forEach(r=>{
   run=(r.tx===prev)?run+1:1;prev=r.tx;
   if(r.tx==='T'&&run>bestT)bestT=run;
   if(r.tx==='X'&&run>bestX)bestX=run;
  });
- const last=W[W.length-1];let cur=0;
- for(let i=W.length-1;i>=0&&W[i].tx===last.tx;i--)cur++;
+ const last=A[A.length-1];let cur=0;
+ for(let i=A.length-1;i>=0&&A[i].tx===last.tx;i--)cur++;
  return {cur,curTx:last.tx,bestT,bestX};
 }
 
-/* Thống kê mô tả: sau 2 kỳ gần nhất là cặp X, kỳ kế tiếp đã ra gì bao nhiêu lần */
+/* CAU = chuoi lien tiep cung Tai hoac cung Xiu (Bao khong tinh) */
+function chainsOf(A){
+ const out=[];let s=0;
+ for(let i=1;i<=A.length;i++){
+  if(i===A.length||A[i].tx!==A[s].tx){
+   const tx=A[s].tx;
+   if(tx!=='B')out.push({tx,s,e:i-1,len:i-s,running:i===A.length});
+   s=i;
+  }
+ }
+ return out.sort((a,b)=>b.len-a.len||b.e-a.e);
+}
+const chainKey=c=>c.tx+'|'+W[c.s].turn;
+
+/* Thong ke mo ta: sau cap 2 ky gan nhat, ky ke tiep ra gi bao nhieu lan */
 function pattern(A){
  if(A.length<4)return null;
  const key=A.slice(-2).map(r=>r.tx).join('');
@@ -167,24 +231,96 @@ function pattern(A){
 function tagHtml(r){
  return '<span class="tag '+r.tx+'">'+TXT[r.tx]+'</span><span class="tag '+r.cl+'">'+CLT[r.cl]+'</span>';
 }
-
 function bar(label,n,t,cls){
  const p=t?n/t:0;
  return '<div class="bar"><span class="'+cls+'">'+label+'</span><div class="bg"><i style="width:'+(p*100).toFixed(1)+'%"></i></div><small>'+n+' · '+Math.round(p*100)+'%</small></div>';
 }
 
+/* Hien thi 1 cau: cac o Tai/Xiu cua tung ky trong cau duoc noi bang duong ke (giong XSMB) */
+function showChain(c,scroll){
+ let h='<div class="t">Cầu <em class="'+c.tx+'">'+TXT[c.tx]+'</em> · <em>'+c.len+'</em> kỳ · kỳ '+kyNo(W[c.s])+' → kỳ '+kyNo(W[c.e])+(c.running?' · đang chạy':'')+'</div>';
+ h+='<div class="chainbox" id="chainbox">';
+ for(let i=c.e;i>=c.s;i--){
+  const r=W[i];
+  h+='<div class="cr"><span class="ct">kỳ '+kyNo(r)+'<br>'+(r.time.slice(11,16))+'</span>'+
+   '<span class="dd">'+r.d.map(x=>'<i class="die2">'+x+'</i>').join('')+'</span>'+
+   '<span class="sm">'+r.s+'</span>'+
+   '<span class="tg"><span class="hl '+r.tx+'">'+TXT[r.tx]+'</span></span></div>';
+ }
+ h+='</div><small class="dim">Các ô được nối là kỳ thuộc cầu. Bấm cầu khác trong danh sách để xem.</small>';
+ $('chain').innerHTML=h;
+ requestAnimationFrame(drawChainLinks);
+ if(scroll)$('chain').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* Ve duong noi giua cac o .hl theo thu tu tu tren xuong (giong drawLink cua XSMB) */
+function drawChainLinks(){
+ const box=$('chainbox');if(!box)return;
+ box.querySelectorAll('svg.lnk').forEach(e=>e.remove());
+ const hs=[...box.querySelectorAll('.hl')];
+ if(hs.length<2)return;
+ const bb=box.getBoundingClientRect();
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('class','lnk');svg.setAttribute('width',bb.width);svg.setAttribute('height',bb.height);
+ for(let q=0;q<hs.length-1;q++){
+  const a=hs[q].getBoundingClientRect(),c=hs[q+1].getBoundingClientRect();
+  const ln=document.createElementNS(ns,'line');
+  ln.setAttribute('x1',a.left+a.width/2-bb.left);ln.setAttribute('y1',a.bottom-bb.top);
+  ln.setAttribute('x2',c.left+c.width/2-bb.left);ln.setAttribute('y2',c.top-bb.top);
+  ln.setAttribute('stroke','currentColor');ln.setAttribute('stroke-width','1');
+  svg.appendChild(ln);
+ }
+ box.appendChild(svg);
+ box.offsetHeight;
+ try{[...hs,svg].forEach(e=>e.getAnimations().forEach(a=>{a.startTime=0}))}catch(e){}
+}
+window.addEventListener('resize',()=>requestAnimationFrame(drawChainLinks));
+
+function pick(c){
+ SEL=chainKey(c);
+ showChain(c,true);
+}
+
+function renderChains(){
+ const list=CH.filter(c=>c.len>=KMIN);
+ $('clist').innerHTML=list.length?list.map((c,i)=>
+  '<div class="crow" data-i="'+i+'"><span class="tag '+c.tx+'">'+TXT[c.tx]+'</span><b>×'+c.len+' kỳ</b>'+
+  '<small>kỳ '+kyNo(W[c.s])+' → kỳ '+kyNo(W[c.e])+(c.running?' · đang chạy':'')+'</small></div>'
+ ).join(''):'<div class="crow dim" style="cursor:default">Không có cầu nào từ '+KMIN+' kỳ trở lên.</div>';
+ $('clist').querySelectorAll('.crow[data-i]').forEach(el=>el.onclick=()=>pick(list[+el.dataset.i]));
+}
+
 function render(){
  if(!ROWS.length)return;
- const N=+$('win').value,W=ROWS.slice(-N),L=ROWS[ROWS.length-1];
- const S=stats(W),R=streaks(W),P=pattern(ROWS);
- const t=W.length;
+ const N=+$('win').value;
+ W=ROWS.slice(-N);
+ const L=ROWS[ROWS.length-1], t=W.length;
+ const S=stats(W), R=streaks(W), P=pattern(ROWS);
+ CH=chainsOf(W);
+ const longest=CH.length?CH[0].len:1;
+ if(KMIN===null||N!==LASTN){KMIN=longest;LASTN=N}
+ $('k').value=KMIN;
 
- $('turn').textContent=L.turn.includes('-')?'kỳ '+L.turn.split('-')[1]:'';
+ $('turn').textContent=L.turn.includes('-')?'kỳ '+kyNo(L):'';
  $('win-lbl').textContent='('+t+' kỳ)';
  $('pat-n').textContent=ROWS.length;
 
  $('latest').innerHTML='<div class="dice">'+L.d.map(x=>'<span class="die">'+x+'</span>').join('')+
   '<span class="sum">'+L.s+'</span></div><div class="tags">'+tagHtml(L)+(L.bao?'<span class="tag B">Bão</span>':'')+'</div>';
+
+ /* de xuat: cau dai nhat, bam de xem chi tiet */
+ const top=CH[0];
+ $('dx').innerHTML=top?'<span class="dxn '+top.tx+'" id="dxn">'+TXT[top.tx]+' ×'+top.len+'</span>':'<span class="dim">Chưa có cầu</span>';
+ if(top)$('dxn').onclick=()=>pick(top);
+ const nTop=CH.filter(c=>top&&c.len===top.len).length;
+ $('dxs').innerHTML=top?'chuỗi <b>'+top.len+' kỳ</b> · '+(top.running?'đang chạy':'đã kết thúc')+(nTop>1?' · có '+nTop+' cầu dài bằng nhau':''):'';
+ $('chips').innerHTML=top?'<span class="chip">Từ kỳ <b>'+kyNo(W[top.s])+'</b> đến kỳ <b>'+kyNo(W[top.e])+'</b></span>':'';
+
+ renderChains();
+ if(SEL){
+  const c=CH.find(x=>chainKey(x)===SEL);
+  if(c)showChain(c,false);else{SEL=null;$('chain').innerHTML=''}
+ }
 
  $('bars').innerHTML=bar('Tài',S.c.T,t,'T')+bar('Xỉu',S.c.X,t,'X')+bar('Chẵn',S.c.C,t,'C')+bar('Lẻ',S.c.L,t,'L')+bar('Bão',S.c.B,t,'B');
 
@@ -195,7 +331,6 @@ function render(){
   '<div><small>Bão gần nhất</small><b>'+since+'</b></div>'+
   '<div><small>Kỳ đã xét</small><b>'+t+'</b></div>';
 
- /* tong diem: 16 o (3..18) */
  const sMax=Math.max(...S.sums.slice(3)),sMin=Math.min(...S.sums.slice(3));
  let sh='';
  for(let s=3;s<=18;s++){
@@ -204,7 +339,6 @@ function render(){
  }
  $('sums').innerHTML=sh;
 
- /* mat xuc xac 1..6 */
  const fTot=S.faces.reduce((a,b)=>a+b,0);
  const fMax=Math.max(...S.faces.slice(1)),fMin=Math.min(...S.faces.slice(1));
  let fh='';
@@ -228,11 +362,16 @@ function render(){
  }
 
  $('hist').innerHTML=ROWS.slice(-30).reverse().map(r=>
-  '<div class="hr"><span class="tn">kỳ '+(r.turn.includes('-')?r.turn.split('-')[1]:'')+'<br>'+r.time.slice(11,16)+'</span>'+
-  '<span class="dd">'+r.d.join(' ')+'</span><span class="sm">'+r.s+'</span>'+
-  '<span class="tg">'+tagHtml(r)+(r.bao?'<span class="tag B">Bão</span>':'')+'</span></div>'
+  '<div class="hr"><span class="tn">kỳ '+kyNo(r)+'<br>'+r.time.slice(11,16)+'</span>'+
+  '<span class="dd2">'+r.d.join(' ')+'</span><span class="sm2">'+r.s+'</span>'+
+  '<span class="tg2">'+tagHtml(r)+(r.bao?'<span class="tag B">Bão</span>':'')+'</span></div>'
  ).join('');
 }
+
+$('win').onchange=render;
+$('km').onclick=()=>{KMIN=Math.max(1,(KMIN||1)-1);$('k').value=KMIN;renderChains()};
+$('kp').onclick=()=>{KMIN=(KMIN||1)+1;$('k').value=KMIN;renderChains()};
+$('k').onchange=()=>{KMIN=Math.max(1,+$('k').value||1);$('k').value=KMIN;renderChains()};
 
 async function load(){
  try{
@@ -250,7 +389,6 @@ async function load(){
  }
 }
 
-$('win').onchange=render;
 load();
 setInterval(load,30000);
 </script>
