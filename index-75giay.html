@@ -26,8 +26,6 @@ body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(
 
 /* ---- dong lenh ---- */
 .line{white-space:pre-wrap;word-break:break-word}
-.prompt{color:var(--green);font-weight:bold}
-.cmd{color:var(--fg)}
 .sec{margin:16px 0 6px;color:var(--cyan);font-weight:bold;letter-spacing:.02em}
 .sec::before{content:"▍";color:var(--green)}
 .sec span{color:var(--dim);font-weight:normal}
@@ -36,7 +34,6 @@ body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(
 
 /* ---- dieu khien ---- */
 .ctl{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}
-.tbtn{font:inherit;background:#000;color:var(--gbright);border:1px solid var(--line);padding:4px 10px;cursor:pointer}
 .ctl label{color:var(--amber);min-width:64px}
 select,input{font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);border-radius:0;padding:4px 8px;outline:none;appearance:none;-webkit-appearance:none}
 select{min-width:160px;background-image:linear-gradient(45deg,transparent 50%,var(--green) 50%),linear-gradient(135deg,var(--green) 50%,transparent 50%);
@@ -59,24 +56,7 @@ select option{background:#000}
 .chip::before{content:"[ "}
 .chip::after{content:" ]"}
 .chip b{color:var(--cyan);font-weight:normal}
-@keyframes blinkc{0%{color:#4dff7a}25%{color:#e5c07b}50%{color:#4dff7a}75%{color:#3fb8d8}100%{color:#4dff7a}}
 
-/* ---- chuoi doan dung ---- */
-.sk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
-.sk div{border:1px solid var(--line);padding:6px 4px;text-align:center}
-.sk small{display:block;color:var(--dim);font-size:11px}
-.sk b{display:block;font-size:17px;color:var(--gbright)}
-.sk-msg{color:var(--fg);margin:6px 0;min-height:22px}
-.ok{color:var(--green)}.bad{color:var(--red)}
-.sk-msg b.ok,.sk-msg b.bad{font-weight:bold}
-.prog{margin:4px 0}
-.plabel{background:var(--green);color:#000;padding:0 4px;font-weight:bold}
-#sk-prog{color:var(--gbright);margin-left:6px}
-.strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.strip span{width:14px;height:14px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;line-height:1}
-.strip span.hit{color:var(--green)}
-.strip span.miss{color:var(--red)}
-.sk-note{font-size:11px;color:var(--dim);margin-top:6px}
 
 /* ---- bang 00–99 ---- */
 .grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
@@ -97,20 +77,12 @@ select option{background:#000}
 .c.pair{background-image:none;background-color:#000;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
 .c.pair b{color:inherit;font-weight:bold}
 .c.sel{outline:none}
-@keyframes cellblink{0%{background-color:#00ff41;color:#000}50%{background-color:#e8ff3a;color:#000}100%{background-color:#00ff41;color:#000}}
-@keyframes pairblink{0%,100%{background-color:#1a1400;color:var(--amber)}50%{background-color:#3d2f00;color:#ffd866}}
 .cpb{font:inherit;background:#000;color:var(--gbright);border:1px solid var(--green);padding:6px 12px;cursor:pointer}
 .cpb:active{background:var(--green);color:#000}
 .cpb:disabled{color:var(--dim);border-color:var(--line)}
 .rw{display:inline-block;height:1.2em;line-height:1.2em;overflow:hidden;vertical-align:top;font-style:normal;text-decoration:none}
 .rw i{display:block;font-style:normal;will-change:transform}
 .rw ins{display:block;height:1.2em;line-height:1.2em;text-decoration:none}
-.cd{text-align:center;margin:4px 0;color:var(--dim);letter-spacing:.04em}
-.cd b{display:inline-block;min-width:1.6em;font-size:13px;color:#4fe3ff;font-variant-numeric:tabular-nums}
-.cd.last b{color:#4fe3ff;animation:cdb .5s steps(1,end) infinite}
-@keyframes cdb{0%{opacity:1}50%{opacity:.12}}
-.legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px;font-size:11px;color:var(--dim)}
-.legend s{display:block;width:90px;height:8px;background:linear-gradient(90deg,#000,#00d24a);border:1px solid var(--line)}
 
 /* ---- chi tiet ---- */
 .t{margin-bottom:6px;color:var(--fg)}
@@ -142,10 +114,6 @@ small{color:var(--dim)}
 .foot{color:var(--dim);font-size:11px;margin-top:14px}
 
 /* ---- thanh phim phu kieu Termux ---- */
-.mg{display:grid;grid-template-columns:44px repeat(10,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin:8px 0}
-.mg div{background:#000;text-align:center;font-size:11px;padding:4px 0;color:#444}
-.mg .lbl{color:var(--cyan);background:#050505}
-.mg .hit{background:var(--green);color:#000;font-weight:bold}
 .pr2{padding:4px 0;border-bottom:1px solid var(--line)}
 .pr2 em{font-style:normal;color:var(--amber)}
 #dx{cursor:pointer;display:inline-block;border:2px solid #00ff41;padding:2px 14px;margin-top:6px}
@@ -194,13 +162,6 @@ small{color:var(--dim)}
 .sc-g button.on{color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)}
 .sc-g button:last-child:nth-child(odd){grid-column:1/-1}
 /* Cau 3 cang loto: chon chu so dau (tram) */
-.c3t{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:1px;margin:0 0 6px;background:var(--line);border:1px solid var(--line)}
-.c3t button{font:inherit;background:#000;color:var(--fg);border:0;border-radius:0;padding:4px 0;cursor:pointer;text-align:center;min-width:0}
-.c3t button b{display:block;font-size:13px;line-height:1.2}
-.c3t button i{display:block;font-style:normal;font-size:10px;line-height:1.2;color:var(--dim)}
-.c3t button.on{color:var(--gbright);box-shadow:inset 0 0 0 1px var(--green)}
-.c3t button.on i{color:var(--gbright)}
-.c3t button:active{background:var(--green);color:#000}
 #pane-soon{display:none;margin:12px 0;color:#8a9}
 .dbx{background:#000;color:var(--gbright);border:1px solid var(--green);border-radius:12px;padding:2px 14px;margin-left:8px;font:inherit;cursor:pointer}
 .dbx.off{color:var(--fg);border-color:var(--line)}
@@ -307,7 +268,6 @@ small{color:var(--dim)}
 
  <div id="board" style="display:none">
   <div class="sec"><span id="board-t">BANG CAU 00–99</span> <span id="from"></span></div>
-  <div id="c3tabs" style="display:none;margin:6px 0"></div>
   <div class="grid" id="grid"></div>
   <div id="x2list" style="display:none"></div>
  </div>
@@ -365,7 +325,7 @@ function DUMMY(){return {style:{},textContent:'',innerHTML:'',value:'',options:[
 const NP=107,$=id=>document.getElementById(id)||DUMMY(),p2=n=>String(n).padStart(2,'0');
 const EMB={};
 const META={};   /* khoa ky -> thoi gian quay (openTime) */
-const kDate=k=>(META[k]||k).slice(0,10),kNo=k=>k.slice(11);
+const kNo=k=>k.slice(11);
 RealData.trim().split('\n').forEach(l=>{
  const m=l.match(/(\d{1,2})-(\d{1,2})-(\d{4})\s+(.*)/);if(!m)return;
  const x=m[4].match(/\d+/g)||[];
@@ -384,7 +344,6 @@ const fmt=k=>'#'+kNo(k)+(META[k]?' '+META[k].slice(11,19):'');   /* vd: #0923 02
 const head=k=>'Ky '+kNo(k)+(META[k]?' · '+META[k].slice(11,19)+' '+META[k].slice(0,10).split('-').reverse().join('-'):'');
 const rev=n=>(n%10)*10+Math.floor(n/10);
 let LAST=null,OPEN=null;
-let HLPOS=null;
 
 const PRIZES=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba',[3,3]],['Giai tu',[4]],['Giai nam',[3,3]],['Giai sau',[3]],['Giai bay',[4]]];
 const WD=['Chu Nhat','Thu Hai','Thu Ba','Thu Tu','Thu Nam','Thu Sau','Thu Bay'];
@@ -424,8 +383,6 @@ function sel2(an){
  return {pair:bp?[bp.key,rev(bp.key)]:null,run:bp?bp.run:0,c:bp?bp.c:0,pos:bp?bp.pos:null,dbl:bd?bd.n:null,dRun:bd?bd.run:0,
   top:(bp?bp.ns:[]).concat(bd?[bd.n]:[])};
 }
-/* Tap so duoc tinh la "dung" (ke ca so dao) */
-function hitSet(top){const s=new Set();top.forEach(n=>{s.add(p2(n));s.add(p2(rev(n)))});return s}
 /* De xuat = cac so co cau chay dai nhat (chuoi cao nhat) */
 function pick(a){
  const cntL=Array(100).fill(0);
@@ -434,31 +391,6 @@ function pick(a){
  return {top,mx:top.reduce((s,n)=>s+cntL[n],0),chain:a.longest};
 }
 
-/* Cham de xuat cua tung ngay voi ket qua ngay ke tiep */
-function renderStreak(k){
- if(!$('streak'))return;   /* đã ẩn khối chuỗi đoán đúng */
- const N=keys.length,ev=[];
- for(let b=1;b<N-1;b++){
-  const pk=pick(analyze(b,k));
-  if(!pk.top.length)continue;
-  const want=hitSet(pk.top);
-  ev.push({d:keys[b+1],hit:[...want].some(x=>L[b+1].has(x))});
- }
- const wins=ev.filter(r=>r.hit).length;
- let cur=0;for(let i=ev.length-1;i>=0&&ev[i].hit;i--)cur++;
- let best=0,rn=0;ev.forEach(r=>{rn=r.hit?rn+1:0;if(rn>best)best=rn});
- $('sk-cur').textContent=cur+' ky';
- $('sk-best').textContent=best+' ky';
- $('sk-tot').textContent=ev.length?wins+'/'+ev.length+' ('+Math.round(wins/ev.length*100)+'%)':'—';
- {const pc=ev.length?wins/ev.length:0,w=20,f=Math.round(pc*w);
-  $('sk-prog').textContent=ev.length?'['+'█'.repeat(f)+'░'.repeat(w-f)+'] '+Math.round(pc*100)+'%':'—';}
- if(!ev.length){$('sk-msg').textContent='Chua du du lieu de cham.';$('sk-strip').innerHTML='';return}
- const last=ev[ev.length-1];
- let msg='Ket qua '+fmt(last.d)+': '+(last.hit?'<b class="ok">DUNG</b>':'<b class="bad">THUA</b>');
- if(!last.hit){let br=0;for(let i=ev.length-2;i>=0&&ev[i].hit;i--)br++;if(br)msg+=' · chuoi vua gay: <b>'+br+' ky</b>'}
- $('sk-msg').innerHTML=msg;
- $('sk-strip').innerHTML=ev.slice(-18).map(r=>'<span class="'+(r.hit?'hit':'miss')+'" title="'+fmt(r.d)+'">'+(r.hit?'✓':'✕')+'</span>').join('');
-}
 
 /* Vẽ đường nối 2 ô vị trí tạo cầu trong bảng kết quả */
 /* Vẽ đường nối 2 ô vị trí tạo cầu trong một bảng ngày của lịch sử */
@@ -502,20 +434,11 @@ function resTable(iso,hl,dg){
  });
  return '<div class="tb">'+h+'</div>';
 }
-function renderRes(b){
- if(!$('res')||b<0){if($('res'))$('res').style.display='none';return}
- const iso=keys[b],nums=DB[iso];
-  $('resin').innerHTML='<div class="res-h"><b>'+head(iso)+'</b></div>'+resTable(iso,HLPOS,null)+
-  '<div class="lt"><em>LOTO</em>'+nums.map(v=>'<span>'+v.slice(-2)+'</span>').join('')+'</div>';
- $('res').style.display='block';
- requestAnimationFrame(drawLink);
-}
 
 /* ===== CAU 3 CANG LOTO: 3 chu so cuoi cua moi giai co tu 3 chu so tro len (lo 3 cang, 23 so/ngay). Cau = ghep 3 vi tri (i<j<l) theo dung thu tu, KHONG dao so, ra 1 trong cac so 3 cang loto cua ngay sau ===== */
 const p3=n=>String(n).padStart(3,'0');
 const DD=D.map(s=>Uint8Array.from(s,ch=>+ch));
 const M3=keys.map(x=>{const m=new Uint8Array(1000);DB[x].forEach(v=>{if(v.length>=3)m[+v.slice(-3)]=1});return m});   /* M3[ngay][so]=1 neu so do la 3 cang loto cua ngay */
-var C3H=null,C3KEY='';
 function analyze3(b,k){
  const cnt=Array(1000).fill(0),pairs=Array.from({length:1000},()=>[]);let longest=0,total=0;
  const A=DD[b];
@@ -539,7 +462,6 @@ function run3(b,k){
  for(let n=0;n<1000;n++){const p=a.pairs[n];if(p.length){let r=0;p.forEach(x=>{if(x[2]>r)r=x[2]});best[n]=r;list.push(n);if(r>mx)mx=r}}
  list.sort((p,q)=>best[q]-best[p]||cnt[q]-cnt[p]||p-q);
  const top=list.filter(n=>best[n]===mx);
- $('c3tabs').style.display='none';$('c3tabs').innerHTML='';
  const dx=$('dx');dx.className='num'+(top.length>1?' multi':'');
  dx.innerHTML=top.length?top.slice(0,3).map(n=>'<span class="nb" style="width:44px">'+p3(n)+'</span>').join('<span class="gap"></span>')+(top.length>3?'<span class="more">…</span>':''):'Chua co cau';
  $('dxs').innerHTML=top.length?'chuoi <b>'+mx+' '+U+'</b>':'Thu giam so '+U+' cau chay';
@@ -556,14 +478,13 @@ function run3(b,k){
  $('x2list').innerHTML=h;
  $('board-t').textContent='LO 3 CANG LOTO';$('grid').style.display='none';$('x2list').style.display='block';
  $('from').textContent=U+' '+fmt(keys[b]);
- {const row=$('cp-row');if(row)row.style.display='none'}
  $('board').style.display='block';
  if(typeof renderLive==='function')renderLive();
  $('x2list').querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
  OPEN=()=>{if(top.length)detail3(top[0],null)};
 }
 function showChain3(x,b,n,sc){
- HLPOS=hlSet(x);renderRes(b);
+ 
  const hl=hlSet(x);
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'-'+(x[3]+1)+'</em> · '+x[2]+' ky</div>';
  for(let d=b;d>=Math.max(0,b-x[2]);d--){
@@ -579,7 +500,7 @@ function showChain3(x,b,n,sc){
 function detail3(n,td){
  document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
  const p=LAST.pairs[n].slice().sort((a,c)=>c[2]-a[2]),b=LAST.b,k=LAST.k;
- HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
+ 
  $('det').style.display='block';
  let h='<div class="t">So <em>'+p3(n)+'</em> · chay tu '+k+' ky tro len</div>';
  if(!p.length){h+='<small>Khong co cau nao.</small>';}
@@ -631,7 +552,6 @@ const hlSetN=arr=>new Set(arr.map(p=>{const A=posVQ(p);return A.v+':'+A.q}));
 function runX2(b,k){
  const a=analyzeX2(b,k),top=a.top;
  LAST={x2:a,k,b};
- $('c3tabs').style.display='none';
  const dx=$('dx');dx.className='num'+(top.length>1?' multi':'');
  dx.innerHTML=top.length?top.slice(0,3).map(q=>'<span class="nb">'+p2(Math.floor(q/100))+'</span><span class="nb">'+p2(q%100)+'</span>').join('<span class="gap"></span>')+(top.length>3?'<span class="more">…</span>':''):'Chua co cau';
  $('dxs').innerHTML=top.length?'chuoi <b>'+a.best[top[0]]+' '+U+'</b>':'Thu giam so '+U+' cau chay';
@@ -675,7 +595,7 @@ function detailX2(q,td){
 }
 function showChainX2(c,b,sc){
  const x=c[0],y=c[1],r=c[2],hl=hlSetN([x[0],x[1],y[0],y[1]]);
- HLPOS=hl;renderRes(b);
+ 
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> + <em>'+(y[0]+1)+'-'+(y[1]+1)+'</em> · '+r+' '+U+'</div>';
  for(let d=b;d>=Math.max(0,b-r);d--){
   const iso=keys[d],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
@@ -692,15 +612,12 @@ function showChainX2(c,b,sc){
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
  const b=keys.indexOf($('bien').value),k=Math.max(1,+$('k').value||1);
- HLPOS=null;renderRes(b);
+ 
  $('det').style.display='none';
- $('sk-k').textContent='k = '+k;
- renderStreak(k);
  if(b<1){$('hero').style.display=$('board').style.display='none';return}
  {const x=(MODE==='x2');$('board-t').textContent=x?'LO XIEN 2':'BANG CAU 00–99';$('grid').style.display=x?'none':'';$('x2list').style.display=x?'block':'none'}
  if(MODE==='x2'){runX2(b,k);return}
  if(MODE==='c3'){run3(b,k);return}
- $('c3tabs').style.display='none';
 
   const N2=(MODE==='n2'),BT=(MODE==='bt'),DBM=(MODE==='db'),a=analyze(b,k,N2?L2:(DBM?DBSET():L),BT),{cnt,total,longest}=a;
   const PL=N2?null:pick(a),S2=N2?sel2(a):null;          /* LOTO: so co cau chay dai nhat; 2 NHAY: 1 cap + 1 kep */
@@ -732,7 +649,6 @@ function run(){
 
  let h='<div class="hd" style="background:none"></div>';
  for(let c=0;c<10;c++)h+='<div class="hd" style="background:none;color:#00ff41">'+c+'</div>';
- const pairSet=new Set();top.forEach(n=>pairSet.add(rev(n)));
  for(let r=0;r<10;r++){h+='<div class="hd">'+r+'</div>';
   for(let c=0;c<10;c++){const n=r*10+c,v=cnt[n],hh=v/cmax;
    h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p2(n)+'</b>':'')+'</div>'}}
@@ -751,9 +667,9 @@ function run(){
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
   xl.querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
-  if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai, ke ca so lon */
+  if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai */
    const cpl=[];lst.forEach(e=>{cpl.push(p2(e.key));if(e.key!==rev(e.key))cpl.push(p2(rev(e.key)))});
-   const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so, ke ca so lon)';
+   const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so)';
    btn.textContent=lab;btn.disabled=!cpl.length;
    btn.onclick=()=>{copyText(cpl.join(',')).then(()=>{btn.textContent='Da sao chep ✓'}).catch(()=>{btn.textContent='Khong sao chep duoc'}).then(()=>setTimeout(()=>{btn.textContent=lab},1500))};
   }
@@ -806,8 +722,7 @@ function posVQ(p){let v=0;while(v<LENS.length-1&&OFF[v+1]<=p)v++;return {v,q:p-O
 function hlSet(x){const A=posVQ(x[0]),B=posVQ(x[1]),S=new Set([A.v+':'+A.q,B.v+':'+B.q]);if(x.length>3){const C=posVQ(x[3]);S.add(C.v+':'+C.q)}return S}
 function showChain(x,b,n,sc){
  if(MODE==='c3')return showChain3(x,b,n,sc);
- HLPOS=hlSet(x);renderRes(b);
- const dg=new Set(p2(n).split(''));
+ 
  const A=posVQ(x[0]),B=posVQ(x[1]);
  const hl=new Set([A.v+':'+A.q,B.v+':'+B.q]);
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> · '+x[2]+' ky</div>';
@@ -828,7 +743,7 @@ function detail(n,td){
  if(MODE==='c3')return detail3(n,td);
  document.querySelectorAll('.c.sel').forEach(e=>e.classList.remove('sel'));if(td){td.classList.add('sel');requestAnimationFrame(()=>{try{td.getAnimations().forEach(a=>{a.startTime=0})}catch(e){}})}
  const p=LAST.pairs[n].slice().sort((a,b)=>b[2]-a[2]),b=LAST.b,k=LAST.k;
- HLPOS=p.length?hlSet(p[0]):null;renderRes(b);
+ 
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display='none'}   /* bam so trong Bang cau 00-99 / muc CAU LOTO: an bang ket qua */
  $('det').style.display='block';
  let h='<div class="t">So <em>'+p2(n)+'</em> · chay tu '+k+' ky tro len</div>';
@@ -863,8 +778,7 @@ window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').valu
  $('hist').style.display='none';run();
  {const r=document.getElementById('dbx-row');if(r)r.style.display=(m==='db')?'':'none'}
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
-const SEL=$('bien');
-{const b0=keys.length-1;$('k').value=defK(MODE);run();}
+$('k').value=defK(MODE);run();
 /* Bam o trong Bang cau 00-99: khong tu cuon; giu o vua bam dung yen vi tri tren man hinh du bang ket qua phia tren co an/hien */
 function keepPos(el,fn){
  const y0=el.getBoundingClientRect().top;
@@ -945,7 +859,6 @@ function pull(){
  if(PULLING)return Promise.resolve();
  PULLING=true;
  return loadLive().then(res=>{
-  const el=document.getElementById('src');if(el)el.textContent=res.status;
   applyLive(res);
   if(window.hideBoot)window.hideBoot(!!(res&&res.DB));
   if(window.__netState)window.__netState(!!(res&&res.DB));   /* mat mang -> khung long tu choi */
