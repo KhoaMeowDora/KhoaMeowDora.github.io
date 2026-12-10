@@ -179,10 +179,11 @@ small{color:var(--dim)}
 .sc-g button{text-transform:uppercase}
 .x2r{display:flex;align-items:center;gap:8px;padding:5px 0}
 .x2r .c{width:46px;height:26px;flex:none}
+.x2r .c.w3{width:62px}
 .sc-g button:active{background:var(--green);color:#000}
 .sc-g button.on{color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)}
 .sc-g button:last-child:nth-child(odd){grid-column:1/-1}
-/* Cau 3 cang: chon chu so dau (tram) */
+/* Cau 3 cang loto: chon chu so dau (tram) */
 .c3t{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:1px;margin:0 0 6px;background:var(--line);border:1px solid var(--line)}
 .c3t button{font:inherit;background:#000;color:var(--fg);border:0;border-radius:0;padding:4px 0;cursor:pointer;text-align:center;min-width:0}
 .c3t button b{display:block;font-size:13px;line-height:1.2}
@@ -264,7 +265,7 @@ small{color:var(--dim)}
   <button type="button">Cầu loto bạch thủ</button>
   <button type="button">Cầu giải đặc biệt</button>
   <button type="button">Cầu ăn hai nháy</button>
-  <button type="button">Cầu 3 càng</button>
+  <button type="button">Cầu 3 càng loto</button>
   <button type="button">Lô xiên 2</button>
  </div>
 </div>
@@ -508,10 +509,10 @@ function renderRes(b){
  requestAnimationFrame(drawLink);
 }
 
-/* ===== CAU 3 CANG: 3 chu so cuoi giai dac biet, ghep tu 3 vi tri (i<j<l) theo dung thu tu, KHONG lon ===== */
+/* ===== CAU 3 CANG LOTO: 3 chu so cuoi cua moi giai co tu 3 chu so tro len (lo 3 cang, 23 so/ngay). Cau = ghep 3 vi tri (i<j<l) theo dung thu tu, KHONG lon, ra 1 trong cac so 3 cang loto cua ngay sau ===== */
 const p3=n=>String(n).padStart(3,'0');
 const DD=D.map(s=>Uint8Array.from(s,ch=>+ch));
-const T3=keys.map(x=>+DB[x][0].slice(-3));
+const M3=keys.map(x=>{const m=new Uint8Array(1000);DB[x].forEach(v=>{if(v.length>=3)m[+v.slice(-3)]=1});return m});   /* M3[ngay][so]=1 neu so do la 3 cang loto cua ngay */
 var C3H=null,C3KEY='';
 function analyze3(b,k){
  const cnt=Array(1000).fill(0),pairs=Array.from({length:1000},()=>[]);let longest=0,total=0;
@@ -519,9 +520,9 @@ function analyze3(b,k){
  for(let i=0;i<NP-2;i++)for(let j=i+1;j<NP-1;j++){
   const ij=DD[b-1][i]*100+DD[b-1][j]*10;
   for(let l=j+1;l<NP;l++){
-   if(ij+DD[b-1][l]!==T3[b])continue;
+   if(!M3[b][ij+DD[b-1][l]])continue;
    let r=1;
-   for(let d=b-2;d>=0;d--){if(DD[d][i]*100+DD[d][j]*10+DD[d][l]===T3[d+1])r++;else break}
+   for(let d=b-2;d>=0;d--){if(M3[d+1][DD[d][i]*100+DD[d][j]*10+DD[d][l]])r++;else break}
    if(r>longest)longest=r;
    if(r>=k){const n=A[i]*100+A[j]*10+A[l];cnt[n]++;total++;pairs[n].push([i,j,r,l])}
   }
@@ -531,34 +532,33 @@ function analyze3(b,k){
 function run3(b,k){
  const a=analyze3(b,k),cnt=a.cnt;
  LAST={pairs:a.pairs,k,b};
- const key=b+':'+k;if(key!==C3KEY){C3KEY=key;C3H=null}
- let mx=0,mn=-1;for(let n=0;n<1000;n++)if(cnt[n]>mx){mx=cnt[n];mn=n}
- if(C3H===null)C3H=mn>=0?Math.floor(mn/100):0;
- const H=C3H,cmax=Math.max(1,...cnt.slice(H*100,H*100+100));
- $('dx').innerHTML='';$('dxs').innerHTML='';
- $('ttl').textContent='Cau 3 Cang';
- $('ts-sub').textContent='3 so cuoi giai dac biet · khong lon';
- $('chips').innerHTML='<span class="chip">Tu ket qua ngay <b>'+fmt(keys[b])+'</b></span>'+
-  '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> ngay</span>';
+ /* moi so 3 cang: chuoi dai nhat (so ngay) trong cac cau ra so do; xep chuoi dai truoc, giong Lo xien 2 */
+ const best=new Int16Array(1000),list=[];let mx=0;
+ for(let n=0;n<1000;n++){const p=a.pairs[n];if(p.length){let r=0;p.forEach(x=>{if(x[2]>r)r=x[2]});best[n]=r;list.push(n);if(r>mx)mx=r}}
+ list.sort((p,q)=>best[q]-best[p]||cnt[q]-cnt[p]||p-q);
+ const top=list.filter(n=>best[n]===mx);
+ $('c3tabs').style.display='none';$('c3tabs').innerHTML='';
+ const dx=$('dx');dx.className='num'+(top.length>1?' multi':'');
+ dx.innerHTML=top.length?top.slice(0,3).map(n=>'<span class="nb" style="width:44px">'+p3(n)+'</span>').join('<span class="gap"></span>')+(top.length>3?'<span class="more">…</span>':''):'Chua co cau';
+ $('dxs').innerHTML=top.length?'chuoi <b>'+mx+' '+U+'</b> · khong lon':'Thu giam so '+U+' cau chay';
+ $('h-l').textContent='DE XUAT 3 CANG LOTO';
+ $('ttl').textContent='Cau 3 Cang Loto';
+ $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
+ $('chips').innerHTML='<span class="chip">Tu ket qua '+U+' <b>'+fmt(keys[b])+'</b></span>'+
+  '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> '+U+'</span>';
  $('hero').style.display='block';
- /* hang chon so dau (tram) 0-9: chon nhom theo so dau */
- let t='<div class="dim" style="margin:0 0 4px">Chon so dau cua 3 cang</div><div class="c3t">';
- for(let h=0;h<10;h++){t+='<button type="button" data-h="'+h+'"'+(h===H?' class="on"':'')+'><b>'+h+'</b></button>'}
- t+='</div>';
- const tb=$('c3tabs');tb.innerHTML=t;tb.style.display='block';
- tb.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{C3H=+bt.dataset.h;$('det').style.display='none';$('hist').style.display='none';HLPOS=null;renderRes(b);run3(b,k)});
- let h='<div class="hd" style="background:none"></div>';
- for(let c=0;c<10;c++)h+='<div class="hd" style="background:none;color:#00ff41">'+c+'</div>';
- for(let r=0;r<10;r++){h+='<div class="hd">'+H+r+'</div>';
-  for(let c=0;c<10;c++){const n=H*100+r*10+c,v=cnt[n],hh=v/cmax;
-   h+='<div class="c'+(v?' mid':'')+(v?'':' zero')+'" data-n="'+n+'" style="--h:'+hh.toFixed(3)+'">'+(v?'<b>'+p3(n)+'</b>'+'':'')+'</div>'}}
- $('grid').innerHTML=h;
- $('from').textContent='ngay '+fmt(keys[b]);
+ let h='';
+ if(!list.length)h='<div class="dim">Khong co so 3 cang nao.</div>';
+ list.slice(0,60).forEach(n=>{h+='<div class="pr2 x2r" data-n="'+n+'"><div class="c mid w3"><b>'+p3(n)+'</b></div><span>· chay '+best[n]+' '+U+'</span></div>'});
+ if(list.length>60)h+='<small>...</small>';
+ $('x2list').innerHTML=h;
+ $('board-t').textContent='LO 3 CANG LOTO';$('grid').style.display='none';$('x2list').style.display='block';
+ $('from').textContent=U+' '+fmt(keys[b]);
  {const row=$('cp-row');if(row)row.style.display='none'}
  $('board').style.display='block';
  if(typeof renderLive==='function')renderLive();
- $('grid').querySelectorAll('.c').forEach(td=>td.onclick=()=>detail(+td.dataset.n,td));
- OPEN=null;
+ $('x2list').querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
+ OPEN=()=>{if(top.length)detail3(top[0],null)};
 }
 function showChain3(x,b,n,sc){
  HLPOS=hlSet(x);renderRes(b);
@@ -567,7 +567,7 @@ function showChain3(x,b,n,sc){
  for(let d=b;d>=Math.max(0,b-x[2]);d--){
   const iso=keys[d],nums=DB[iso],hit=d>b-x[2];
   h+='<div class="dayt"><div class="res-h"><b>'+(WD[new Date(iso+'T00:00:00').getDay()]+' '+fmt(iso))+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+D[d][x[3]]+'</b></div>'+resTable(iso,hl,null)+
-   '<div class="lt"><em>3 CANG</em><span'+(hit?' class="lk"':'')+'>'+nums[0].slice(-3)+'</span></div></div>';
+   '<div class="lt"><em>3 CANG LOTO</em>'+nums.filter(v=>v.length>=3).map(v=>{const t=v.slice(-3);return'<span'+(hit&&d>0&&t===D[d-1][x[0]]+D[d-1][x[1]]+D[d-1][x[3]]?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
  }
  $('hist').innerHTML=h;
  $('hist').style.display='block';
@@ -597,7 +597,7 @@ function detail3(n,td){
  if(p.length)showChain3(p[0],b,n,false);
  if(!window.NOSCROLL)$('det').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-/* ===== HET CAU 3 CANG ===== */
+/* ===== HET CAU 3 CANG LOTO ===== */
 /* ===== LO XIEN 2: 2 so loto (KHONG lon) cung ve trong 1 ngay. Moi so tao tu 1 cap vi tri (i<j) theo dung thu tu; chuoi xien = min(chuoi 2 cap) ===== */
 const U='ngay';
 function xcands(b,k){
@@ -928,6 +928,9 @@ t();L();setInterval(function(){t();L();},1000);})();
 .tt-r{display:flex;gap:8px;margin-top:6px}
 .tt-r button,.tt-x{flex:1;font:inherit;background:#000;color:var(--gbright,#4dff7a);border:1px solid var(--green,#00d24a);border-radius:12px;padding:7px;cursor:pointer}
 .tt-x{flex:none;padding:2px 10px;font-size:12px;color:var(--dim,#7d7d7d);border-color:var(--line,#2e2e2e)}
+.tt-pw{position:relative}.tt-pw input{padding-right:44px}
+.tt-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--dim,#7d7d7d);cursor:pointer;padding:8px;line-height:0}
+.tt-eye.on{color:var(--gbright,#4dff7a)}.tt-eye svg{width:20px;height:20px}
 .tt-m{color:var(--red,#ff5c5c);font-size:12px;min-height:16px;margin-top:4px}
 .tt-bar{height:8px;border-radius:4px;background:#000;border:1px solid var(--line,#2e2e2e);margin:8px 0 4px;overflow:hidden}
 .tt-bar i{display:block;height:100%;background:var(--green,#00d24a)}
@@ -935,6 +938,7 @@ t();L();setInterval(function(){t();L();},1000);})();
 .tt-l summary{cursor:pointer;color:var(--cyan,#3fb8d8);font-weight:bold}
 .tt-l ol,.tt-l ul{margin:8px 0 0;padding-left:22px;font-size:13px}
 .tt-l li small{color:var(--dim,#7d7d7d)}
+.tt-on{color:var(--green,#00d24a);font-size:12px}.tt-off{color:var(--dim,#7d7d7d);font-size:12px}
 </style>
 <script>
 /* Đăng nhập tu tiên: dán link Worker vào API bên dưới (xem huong-dan.txt). Để trống thì phần này không hiện. */
@@ -950,13 +954,18 @@ if(an)an.after(box);else(document.querySelector('.app')||document.body).prepend(
 box.innerHTML='<div id="tt-head"></div><div class="tt-c tt-l"><details id="tt-bd"><summary>Bảng xếp hạng tu vi</summary><ol id="tt-bl"></ol></details></div>'+
  '<div class="tt-c tt-l"><details id="tt-od"><summary id="tt-os">Đạo hữu online</summary><ul id="tt-ol"></ul></details></div>';
 var head=document.getElementById('tt-head');
+var EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19C5.6 19 2 12 2 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.8 9.8 0 0 1 12 4c6.4 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
 function setTok(t){tok=t;try{t?localStorage.setItem(K,t):localStorage.removeItem(K)}catch(e){}}
 function api(p,b){return fetch(API+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{}).then(function(r){return r.json()})}
+function offTxt(sec){var m=Math.max(1,Math.floor(sec/60));if(m<60)return m+' phút';var h=Math.floor(m/60);return h<24?h+' giờ':Math.floor(h/24)+' ngày'}
 function lists(d){
  if(!d.board)return;
- document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li><b>'+esc(u.name)+'</b> · '+esc(u.label)+' <small>('+u.days+' ngày)</small></li>'}).join('')||'<li>Chưa có ai</li>';
- document.getElementById('tt-os').textContent='Đạo hữu online ('+d.count+')';
- document.getElementById('tt-ol').innerHTML=d.online.map(function(u){return'<li><b>'+esc(u.name)+'</b> <small>'+esc(u.label)+'</small></li>'}).join('')||'<li>Chưa có ai</li>';
+ document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li><b>'+esc(u.name)+'</b> · '+esc(u.label)+'</li>'}).join('')||'<li>Chưa có ai</li>';
+ document.getElementById('tt-os').textContent='Đạo hữu ('+d.count+' online)';
+ var P=d.players||d.online||[];
+ document.getElementById('tt-ol').innerHTML=P.map(function(u){var on=d.players?u.ago<90:true;
+  return'<li><b>'+esc(u.name)+'</b> <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
 }
 function drawHead(){
  var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
@@ -967,8 +976,9 @@ function drawHead(){
   document.getElementById('tt-out').onclick=function(){var t=tok;setTok('');me=null;api('/logout',{token:t}).catch(function(){});drawHead()};
  }else{
   head.innerHTML='<div class="tt-c"><div class="tt-t">Đăng nhập tu tiên</div><input id="tt-n" placeholder="Tên đạo hữu" maxlength="16" autocomplete="username">'+
-   '<input id="tt-p" type="password" placeholder="Mật khẩu (từ 6 ký tự)" autocomplete="current-password"><div class="tt-m" id="tt-m"></div>'+
+   '<div class="tt-pw"><input id="tt-p" type="password" placeholder="Mật khẩu (từ 6 ký tự)" autocomplete="current-password"><button type="button" class="tt-eye" id="tt-eye" aria-label="Hiện mật khẩu">'+EYE+'</button></div><div class="tt-m" id="tt-m"></div>'+
    '<div class="tt-r"><button type="button" id="tt-li">Đăng nhập</button><button type="button" id="tt-rg">Đăng ký</button></div></div>';
+  document.getElementById('tt-eye').onclick=function(){var i=document.getElementById('tt-p'),sh=i.type==='password';i.type=sh?'text':'password';this.innerHTML=sh?EYEOFF:EYE;this.classList.toggle('on',sh);this.setAttribute('aria-label',sh?'Ẩn mật khẩu':'Hiện mật khẩu')};
   var go=function(path){var m=document.getElementById('tt-m');m.textContent='';
    api(path,{name:document.getElementById('tt-n').value,pass:document.getElementById('tt-p').value}).then(function(d){
     if(d.error){m.textContent=d.error;return}
