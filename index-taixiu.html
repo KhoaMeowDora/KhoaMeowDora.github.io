@@ -59,7 +59,7 @@ select option{background:#000}
 .bar .bg i{display:block;height:100%;background:var(--green)}
 .bar small{color:var(--dim);text-align:right}
 
-/* o so (tong diem, mat xuc xac) */
+/* o so */
 .g{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
 .g>div{background:#000;padding:6px 2px;text-align:center;font-size:12px;min-width:0}
 .g b{display:block;font-size:15px;color:var(--fg)}
@@ -74,26 +74,29 @@ select option{background:#000}
 .kv small{display:block;color:var(--dim);font-size:11px}
 .kv b{font-size:16px;color:var(--gbright)}
 
-/* danh sach cau */
+/* danh sach cau cap */
+.clist{border:1px solid var(--line)}
 .crow{padding:7px 8px;border-top:1px solid var(--line);cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .crow:first-child{border-top:0}
 .crow:active{background:#001a00}
 .crow small{color:var(--dim)}
-.clist{border:1px solid var(--line)}
+.ck{color:var(--gbright);font-weight:bold;min-width:44px}
 
-/* chi tiet cau: giong bang lich su XSMB, cac o cau duoc noi bang duong ke */
+/* chi tiet cau: giong bang lich su XSMB, 2 xuc xac cua cap duoc noi bang duong cong */
 .t{margin-bottom:6px;color:var(--fg)}
 .t em{font-style:normal;color:var(--amber);font-weight:bold}
-.chainbox{position:relative;border:1px solid var(--line)}
-.cr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid var(--line);font-size:13px}
-.cr:first-child{border-top:0}
-.ct{width:76px;font-size:11px;color:var(--dim);flex:none}
-.dd{flex:1;display:flex;gap:4px}
-.die2{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;background:var(--amber);color:#000;font-weight:bold;font-style:normal}
-.cr .sm{width:30px;text-align:right;color:var(--gbright);font-weight:bold;flex:none}
-.cr .tg{width:90px;text-align:center;flex:none}
-.hl{display:inline-block;padding:0 6px;border:1px solid currentColor;font-weight:bold;animation:rainbow .9s steps(1,end) infinite}
-.chainbox svg.lnk{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#00ff41;animation:rainbow .9s steps(1,end) infinite}
+.prow{border-top:1px solid var(--line);padding:6px 8px}
+.prow:first-child{border-top:0}
+.ph{font-size:12px;color:var(--dim)}
+.ph b{color:var(--gbright)}
+.pbox{position:relative;display:flex;gap:8px;padding:16px 0 2px}
+.die2{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;background:var(--amber);color:#000;font-weight:bold;font-style:normal;border:1px solid transparent}
+.die2.hl{background:#000;border-color:currentColor;animation:rainbow .9s steps(1,end) infinite}
+.pbox svg.lnk{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#00ff41;animation:rainbow .9s steps(1,end) infinite}
+.pks{display:flex;gap:6px;margin-top:6px;font-size:12px;flex-wrap:wrap}
+.pks span{padding:1px 6px;border:1px solid transparent;color:var(--fg)}
+.pks span.lk{border-color:var(--green);color:var(--gbright)}
+.pks span.pm{color:var(--dim)}
 
 /* lich su */
 .hist{border:1px solid var(--line)}
@@ -121,18 +124,18 @@ select option{background:#000}
  <div class="sec">KỲ MỚI NHẤT <span id="turn"></span></div>
  <div id="latest"></div>
 
- <div class="sec">ĐỀ XUẤT CẦU <span>(cầu dài nhất trong số kỳ đã chọn)</span></div>
+ <div class="sec">ĐỀ XUẤT CẶP <span>(cặp xúc xắc có chuỗi dài nhất)</span></div>
  <div id="dx"></div>
  <div class="dxs" id="dxs"></div>
  <div class="chips" id="chips"></div>
 
- <div class="sec">DANH SÁCH CẦU</div>
+ <div class="sec">DANH SÁCH CẦU CẶP</div>
  <div class="ctl"><label for="win">số kỳ</label>
   <select id="win"><option value="30">30 kỳ</option><option value="50" selected>50 kỳ</option><option value="100">100 kỳ</option></select>
  </div>
  <div class="ctl"><label for="k">k</label>
   <div class="step"><button id="km" aria-label="Giam">−</button><input id="k" type="number" min="1" value="1" inputmode="numeric"><button id="kp" aria-label="Tang">+</button></div>
-  <small class="dim">cầu có ít nhất k kỳ liên tiếp</small>
+  <small class="dim">chuỗi ít nhất k kỳ</small>
  </div>
  <div class="clist" id="clist"></div>
 
@@ -149,7 +152,7 @@ select option{background:#000}
  <div class="sec">MẶT XÚC XẮC 1–6</div>
  <div class="g" id="faces" style="grid-template-columns:repeat(6,1fr)"></div>
 
- <div class="sec">CHUỖI</div>
+ <div class="sec">CHUỖI TÀI / XỈU</div>
  <div class="kv" id="streak"></div>
 
  <div class="sec">SAU CHUỖI HIỆN TẠI <span>(theo <span id="pat-n">100</span> kỳ đã tải)</span></div>
@@ -162,16 +165,22 @@ select option{background:#000}
 </div>
 
 <script>
-/* API kqxs88 (VN Tài Xỉu 30S) qua worker xsmb-proxy. */
+/* API kqxs88 (VN Tai Xiu 30S) qua worker xsmb-proxy. */
 const RAW='https://www.kqxs88.live/api/front/open/lottery/history/list/game?limitNum=100&gameCode=platvnk330s';
 const PROXY='https://xsmb-proxy.khoameowdora.workers.dev';
 const API=PROXY?PROXY+'/?limitNum=100&gameCode=platvnk330s':RAW;
 
 const TXT={T:'Tài',X:'Xỉu',B:'Bão'}, CLT={C:'Chẵn',L:'Lẻ'};
-let ROWS=[], W=[], CH=[], KMIN=null, LASTN=null, SEL=null;
+const P3=[[0,1],[0,2],[1,2]];          /* 3 cặp vị trí xúc xắc: (1,2), (1,3), (2,3) */
+let ROWS=[], W=[], CANDS=[], KMIN=null, LASTN=null, SEL=null;
 const $=id=>document.getElementById(id);
 const pct=(n,t)=>t?Math.round(n/t*100)+'%':'0%';
 const kyNo=r=>(r&&r.turn&&r.turn.includes('-'))?r.turn.split('-')[1]:'';
+
+/* Số ghép của một cặp xúc xắc: 2 mặt, không phân biệt thứ tự (3-5 = 5-3) */
+const kOf=(r,p)=>{const a=r.d[p[0]],b=r.d[p[1]];return Math.min(a,b)+'-'+Math.max(a,b)};
+const keysOf=r=>new Set(P3.map(p=>kOf(r,p)));
+const posName=p=>'xúc xắc '+(p[0]+1)+'–'+(p[1]+1);
 
 /* Tài = tổng 11–18, Xỉu = tổng 3–10, Bão = ba xúc xắc giống nhau */
 function parse(list){
@@ -190,7 +199,6 @@ function stats(A){
  return {c,sums,faces};
 }
 
-/* Chuoi hien tai va dai nhat (cho o thong ke) */
 function streaks(A){
  let bestT=0,bestX=0,run=0,prev=null;
  A.forEach(r=>{
@@ -203,19 +211,22 @@ function streaks(A){
  return {cur,curTx:last.tx,bestT,bestX};
 }
 
-/* CAU = chuoi lien tiep cung Tai hoac cung Xiu (Bao khong tinh) */
-function chainsOf(A){
- const out=[];let s=0;
- for(let i=1;i<=A.length;i++){
-  if(i===A.length||A[i].tx!==A[s].tx){
-   const tx=A[s].tx;
-   if(tx!=='B')out.push({tx,s,e:i-1,len:i-s,running:i===A.length});
-   s=i;
+/* CẦU CẶP, theo đúng cách XSMB tính:
+   - Với mỗi cặp vị trí p, số ghép hiện tại = kOf(kỳ mới nhất, p).
+   - r = số kỳ liên tiếp mà số ghép của kỳ trước xuất hiện trong 3 cặp của kỳ sau. */
+function cands(A){
+ const t=A.length,out=[];
+ if(t<2)return out;
+ P3.forEach((p,pi)=>{
+  let r=0;
+  for(let d=t-2;d>=0;d--){
+   if(keysOf(A[d+1]).has(kOf(A[d],p)))r++;else break;
   }
- }
- return out.sort((a,b)=>b.len-a.len||b.e-a.e);
+  out.push({pi,p,r,key:kOf(A[t-1],p),start:t-1-r,end:t-1});
+ });
+ return out.sort((a,b)=>b.r-a.r||a.pi-b.pi);
 }
-const chainKey=c=>c.tx+'|'+W[c.s].turn;
+const chainKey=c=>c.pi+'|'+W[c.start].turn;
 
 /* Thong ke mo ta: sau cap 2 ky gan nhat, ky ke tiep ra gi bao nhieu lan */
 function pattern(A){
@@ -236,45 +247,41 @@ function bar(label,n,t,cls){
  return '<div class="bar"><span class="'+cls+'">'+label+'</span><div class="bg"><i style="width:'+(p*100).toFixed(1)+'%"></i></div><small>'+n+' · '+Math.round(p*100)+'%</small></div>';
 }
 
-/* Hien thi 1 cau: cac o Tai/Xiu cua tung ky trong cau duoc noi bang duong ke (giong XSMB) */
+/* Chi tiet cau cap: moi ky la 1 dong, 2 xuc xac cua cap duoc noi bang duong cong (giong XSMB) */
 function showChain(c,scroll){
- let h='<div class="t">Cầu <em class="'+c.tx+'">'+TXT[c.tx]+'</em> · <em>'+c.len+'</em> kỳ · kỳ '+kyNo(W[c.s])+' → kỳ '+kyNo(W[c.e])+(c.running?' · đang chạy':'')+'</div>';
- h+='<div class="chainbox" id="chainbox">';
- for(let i=c.e;i>=c.s;i--){
-  const r=W[i];
-  h+='<div class="cr"><span class="ct">kỳ '+kyNo(r)+'<br>'+(r.time.slice(11,16))+'</span>'+
-   '<span class="dd">'+r.d.map(x=>'<i class="die2">'+x+'</i>').join('')+'</span>'+
-   '<span class="sm">'+r.s+'</span>'+
-   '<span class="tg"><span class="hl '+r.tx+'">'+TXT[r.tx]+'</span></span></div>';
+ let h='<div class="t">Cầu cặp <em>'+posName(c.p)+'</em> · chạy <em>'+c.r+'</em> kỳ · kỳ '+kyNo(W[c.start])+' → kỳ '+kyNo(W[c.end])+'</div>';
+ for(let d=c.end;d>=c.start;d--){
+  const r=W[d], hit=d>c.start, pk=hit?kOf(W[d-1],c.p):null;
+  h+='<div class="prow"><div class="ph">kỳ '+kyNo(r)+' · '+r.time.slice(11,16)+' · ghép <b>'+kOf(r,c.p)+'</b></div>'+
+   '<div class="pbox">'+r.d.map((x,q)=>'<i class="die2'+((q===c.p[0]||q===c.p[1])?' hl':'')+'">'+x+'</i>').join('')+'</div>'+
+   '<div class="pks">'+P3.map(p=>{const k=kOf(r,p),lk=hit&&k===pk;return '<span class="'+(lk?'lk':'')+'" title="'+posName(p)+'">'+k+'</span>'}).join('')+'</div></div>';
  }
- h+='</div><small class="dim">Các ô được nối là kỳ thuộc cầu. Bấm cầu khác trong danh sách để xem.</small>';
+ h+='<small class="dim">Ô được nối là hai xúc xắc của cặp. Ô xanh viền là số ghép của kỳ trước xuất hiện lại trong kỳ này.</small>';
  $('chain').innerHTML=h;
- requestAnimationFrame(drawChainLinks);
+ requestAnimationFrame(drawRowLinks);
  if(scroll)$('chain').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-/* Ve duong noi giua cac o .hl theo thu tu tu tren xuong (giong drawLink cua XSMB) */
-function drawChainLinks(){
- const box=$('chainbox');if(!box)return;
- box.querySelectorAll('svg.lnk').forEach(e=>e.remove());
- const hs=[...box.querySelectorAll('.hl')];
- if(hs.length<2)return;
- const bb=box.getBoundingClientRect();
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('class','lnk');svg.setAttribute('width',bb.width);svg.setAttribute('height',bb.height);
- for(let q=0;q<hs.length-1;q++){
-  const a=hs[q].getBoundingClientRect(),c=hs[q+1].getBoundingClientRect();
-  const ln=document.createElementNS(ns,'line');
-  ln.setAttribute('x1',a.left+a.width/2-bb.left);ln.setAttribute('y1',a.bottom-bb.top);
-  ln.setAttribute('x2',c.left+c.width/2-bb.left);ln.setAttribute('y2',c.top-bb.top);
-  ln.setAttribute('stroke','currentColor');ln.setAttribute('stroke-width','1');
-  svg.appendChild(ln);
- }
- box.appendChild(svg);
- box.offsetHeight;
- try{[...hs,svg].forEach(e=>e.getAnimations().forEach(a=>{a.startTime=0}))}catch(e){}
+/* Noi 2 xuc xac .hl trong cung 1 ky bang duong cong ben tren (tuong tu drawLink cua XSMB) */
+function drawRowLinks(){
+ document.querySelectorAll('#chain .pbox').forEach(box=>{
+  box.querySelectorAll('svg.lnk').forEach(e=>e.remove());
+  const hs=[...box.querySelectorAll('.hl')];
+  if(hs.length<2)return;
+  const bb=box.getBoundingClientRect();
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('class','lnk');svg.setAttribute('width',bb.width);svg.setAttribute('height',bb.height);
+  const a=hs[0].getBoundingClientRect(),c=hs[1].getBoundingClientRect();
+  const x1=a.left+a.width/2-bb.left,x2=c.left+c.width/2-bb.left,y=a.top-bb.top,ctrl=Math.max(0,y-16);
+  const pth=document.createElementNS(ns,'path');
+  pth.setAttribute('d','M'+x1+','+y+' Q'+((x1+x2)/2)+','+ctrl+' '+x2+','+y);
+  pth.setAttribute('fill','none');pth.setAttribute('stroke','currentColor');pth.setAttribute('stroke-width','1.2');
+  svg.appendChild(pth);
+  box.appendChild(svg);
+  try{[...hs,svg].forEach(e=>e.getAnimations().forEach(a=>{a.startTime=0}))}catch(e){}
+ });
 }
-window.addEventListener('resize',()=>requestAnimationFrame(drawChainLinks));
+window.addEventListener('resize',()=>requestAnimationFrame(drawRowLinks));
 
 function pick(c){
  SEL=chainKey(c);
@@ -282,11 +289,11 @@ function pick(c){
 }
 
 function renderChains(){
- const list=CH.filter(c=>c.len>=KMIN);
+ const list=CANDS.filter(c=>c.r>=KMIN);
  $('clist').innerHTML=list.length?list.map((c,i)=>
-  '<div class="crow" data-i="'+i+'"><span class="tag '+c.tx+'">'+TXT[c.tx]+'</span><b>×'+c.len+' kỳ</b>'+
-  '<small>kỳ '+kyNo(W[c.s])+' → kỳ '+kyNo(W[c.e])+(c.running?' · đang chạy':'')+'</small></div>'
- ).join(''):'<div class="crow dim" style="cursor:default">Không có cầu nào từ '+KMIN+' kỳ trở lên.</div>';
+  '<div class="crow" data-i="'+i+'"><span class="ck">'+c.key+'</span><span>'+posName(c.p)+'</span>'+
+  '<small>chạy '+c.r+' kỳ'+(c.r?' · kỳ '+kyNo(W[c.start])+' → kỳ '+kyNo(W[c.end]):'')+'</small></div>'
+ ).join(''):'<div class="crow dim" style="cursor:default">Không có cầu cặp nào từ '+KMIN+' kỳ trở lên.</div>';
  $('clist').querySelectorAll('.crow[data-i]').forEach(el=>el.onclick=()=>pick(list[+el.dataset.i]));
 }
 
@@ -296,9 +303,9 @@ function render(){
  W=ROWS.slice(-N);
  const L=ROWS[ROWS.length-1], t=W.length;
  const S=stats(W), R=streaks(W), P=pattern(ROWS);
- CH=chainsOf(W);
- const longest=CH.length?CH[0].len:1;
- if(KMIN===null||N!==LASTN){KMIN=longest;LASTN=N}
+ CANDS=cands(W);
+ const maxR=CANDS.length?CANDS[0].r:0;
+ if(KMIN===null||N!==LASTN){KMIN=Math.max(1,maxR);LASTN=N}
  $('k').value=KMIN;
 
  $('turn').textContent=L.turn.includes('-')?'kỳ '+kyNo(L):'';
@@ -308,17 +315,23 @@ function render(){
  $('latest').innerHTML='<div class="dice">'+L.d.map(x=>'<span class="die">'+x+'</span>').join('')+
   '<span class="sum">'+L.s+'</span></div><div class="tags">'+tagHtml(L)+(L.bao?'<span class="tag B">Bão</span>':'')+'</div>';
 
- /* de xuat: cau dai nhat, bam de xem chi tiet */
- const top=CH[0];
- $('dx').innerHTML=top?'<span class="dxn '+top.tx+'" id="dxn">'+TXT[top.tx]+' ×'+top.len+'</span>':'<span class="dim">Chưa có cầu</span>';
- if(top)$('dxn').onclick=()=>pick(top);
- const nTop=CH.filter(c=>top&&c.len===top.len).length;
- $('dxs').innerHTML=top?'chuỗi <b>'+top.len+' kỳ</b> · '+(top.running?'đang chạy':'đã kết thúc')+(nTop>1?' · có '+nTop+' cầu dài bằng nhau':''):'';
- $('chips').innerHTML=top?'<span class="chip">Từ kỳ <b>'+kyNo(W[top.s])+'</b> đến kỳ <b>'+kyNo(W[top.e])+'</b></span>':'';
+ /* de xuat: cap co chuoi dai nhat, bam de xem chi tiet */
+ const top=CANDS[0];
+ if(top&&t>=2){
+  $('dx').innerHTML='<span class="dxn" id="dxn">'+top.key+'</span> <span class="dim">'+posName(top.p)+'</span>';
+  $('dxn').onclick=()=>pick(top);
+  const nTop=CANDS.filter(c=>c.r===top.r).length;
+  $('dxs').innerHTML='chuỗi <b>'+top.r+' kỳ</b>'+(nTop>1?' · có '+nTop+' cặp cùng độ dài':'');
+  $('chips').innerHTML='<span class="chip">Số ghép kỳ mới nhất <b>'+top.key+'</b></span>';
+ }else{
+  $('dx').innerHTML='<span class="dim">Chưa đủ dữ liệu</span>';
+  $('dxs').innerHTML='';
+  $('chips').innerHTML='';
+ }
 
  renderChains();
  if(SEL){
-  const c=CH.find(x=>chainKey(x)===SEL);
+  const c=CANDS.find(x=>chainKey(x)===SEL);
   if(c)showChain(c,false);else{SEL=null;$('chain').innerHTML=''}
  }
 
