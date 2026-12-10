@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Thong Ke Tai Xiu 30S</title>
+<style>
+:root{color-scheme:dark;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c;--purple:#c39bff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:#000;margin:0}
+body{color:var(--fg);padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px));font:14px/1.45 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace}
+.app{max-width:760px;margin:0 auto}
+
+/* thanh chon trang */
+.xnav{display:flex;margin:0 0 12px;border:1px solid var(--line)}
+.xnav a{flex:1;text-align:center;padding:10px 4px;color:var(--fg);text-decoration:none;font:bold 12px "Courier New",monospace;letter-spacing:.04em;background:#000}
+.xnav a+a{border-left:1px solid var(--line)}
+.xnav a.on{color:var(--gbright);box-shadow:inset 0 0 0 1px var(--green)}
+
+.title{color:var(--gbright);font-weight:bold;font-size:17px;margin:6px 0 2px}
+.dim{color:var(--dim);font-size:12px}
+.st{color:var(--dim);font-size:12px;margin:6px 0}
+.sec{margin:16px 0 6px;color:var(--cyan);font-weight:bold;letter-spacing:.02em}
+.sec::before{content:"▍";color:var(--green)}
+.sec span{color:var(--dim);font-weight:normal}
+
+.ctl{display:flex;align-items:center;gap:10px;margin:6px 0}
+.ctl label{color:var(--amber)}
+select{font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);border-radius:0;padding:4px 8px;outline:none}
+select option{background:#000}
+
+/* xuc xac */
+.dice{display:flex;gap:8px;align-items:center;margin:8px 0 6px;flex-wrap:wrap}
+.die{width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;color:#000;background:var(--amber)}
+.sum{font-size:30px;font-weight:bold;color:var(--gbright);margin-left:6px;text-shadow:0 0 8px rgba(77,255,122,.45)}
+.tags{margin:4px 0}
+.tag{display:inline-block;padding:1px 8px;border:1px solid currentColor;margin:2px 6px 2px 0;font-weight:bold}
+.T{color:var(--amber)}.X{color:var(--cyan)}.B{color:var(--red)}.C{color:var(--gbright)}.L{color:var(--purple)}
+
+/* thanh % */
+.bar{display:grid;grid-template-columns:64px 1fr 96px;gap:8px;align-items:center;margin:4px 0}
+.bar .bg{height:12px;background:#111;border:1px solid var(--line)}
+.bar .bg i{display:block;height:100%;background:var(--green)}
+.bar small{color:var(--dim);text-align:right}
+
+/* o so (tong diem, mat xuc xac) */
+.g{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+.g>div{background:#000;padding:6px 2px;text-align:center;font-size:12px;min-width:0}
+.g b{display:block;font-size:15px;color:var(--fg)}
+.g small{color:var(--dim);font-size:11px}
+.g .hot b{color:var(--amber)}
+.g .hot{box-shadow:inset 0 0 0 1px var(--amber)}
+.g .cold b{color:var(--cyan)}
+
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.kv div{border:1px solid var(--line);padding:6px 4px;text-align:center}
+.kv small{display:block;color:var(--dim);font-size:11px}
+.kv b{font-size:16px;color:var(--gbright)}
+
+.pat{margin:6px 0;color:var(--fg)}
+.pat b{color:var(--amber)}
+.note{color:var(--dim);font-size:12px;margin-top:6px}
+
+/* lich su */
+.hist{border:1px solid var(--line)}
+.hr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid var(--line);font-size:13px}
+.hr:first-child{border-top:0}
+.hr .tn{color:var(--dim);width:72px;font-size:11px;flex:none}
+.hr .dd{flex:1;letter-spacing:.12em;color:var(--fg)}
+.hr .sm{width:30px;text-align:right;font-weight:bold;color:var(--gbright);flex:none}
+.hr .tg{text-align:right;flex:none;white-space:nowrap}
+.hr .tg .tag{margin:0 0 0 4px;font-size:12px}
+
+.foot{color:var(--dim);font-size:11px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav class="xnav"><a href="index.html#loto">XSMB</a><a href="index-75giay.html">XSMB SIEU TOC</a><a href="index-taixiu.html" class="on">TAI XIU SIEU TOC</a></nav>
+
+ <div class="title">Tài Xỉu 30 Giây</div>
+ <div class="dim">Chỉ là thống kê quá khứ, không đảm bảo kết quả kỳ sau.</div>
+ <div class="st" id="st">Đang tải dữ liệu…</div>
+
+ <div class="sec">KỲ MỚI NHẤT <span id="turn"></span></div>
+ <div id="latest"></div>
+
+ <div class="sec">THỐNG KÊ <span id="win-lbl"></span></div>
+ <div class="ctl"><label for="win">số kỳ</label>
+  <select id="win"><option value="30">30 kỳ</option><option value="50" selected>50 kỳ</option><option value="100">100 kỳ</option></select>
+ </div>
+ <div id="bars"></div>
+ <div class="kv" id="kv"></div>
+
+ <div class="sec">TỔNG ĐIỂM 3–18</div>
+ <div class="g" id="sums" style="grid-template-columns:repeat(4,1fr)"></div>
+ <div class="note">Ô viền vàng: tổng ra nhiều nhất · ô xanh: ra ít nhất trong số kỳ đang chọn.</div>
+
+ <div class="sec">MẶT XÚC XẮC 1–6</div>
+ <div class="g" id="faces" style="grid-template-columns:repeat(6,1fr)"></div>
+
+ <div class="sec">CHUỖI</div>
+ <div class="kv" id="streak"></div>
+
+ <div class="sec">SAU CHUỖI HIỆN TẠI <span>(theo <span id="pat-n">100</span> kỳ đã tải)</span></div>
+ <div class="pat" id="pattern"></div>
+
+ <div class="sec">LỊCH SỬ 30 KỲ GẦN NHẤT</div>
+ <div class="hist" id="hist"></div>
+
+ <div class="foot">$ exit 0</div>
+</div>
+
+<script>
+/* API kqxs88 (VN Tài Xỉu 30S). Trình duyệt có thể bị chặn CORS: nếu vậy, đặt PROXY là địa chỉ worker của bạn. */
+const RAW='https://www.kqxs88.live/api/front/open/lottery/history/list/game?limitNum=100&gameCode=platvnk330s';
+const PROXY='https://xsmb-proxy.khoameowdora.workers.dev';
+const API=PROXY?PROXY+'/?limitNum=100&gameCode=platvnk330s':RAW;
+const TXT={T:'Tài',X:'Xỉu',B:'Bão'};
+const CLT={C:'Chẵn',L:'Lẻ'};
+let ROWS=[];
+const $=id=>document.getElementById(id);
+const pct=(n,t)=>t?Math.round(n/t*100)+'%':'0%';
+
+/* Chuyển dữ liệu: Tài = tổng 11–18, Xỉu = tổng 3–10, Bão = ba xúc xắc giống nhau */
+function parse(list){
+ return list.map(it=>{
+  const d=String(it.openNum||'').split(',').map(x=>+x.trim());
+  const s=d.reduce((a,b)=>a+b,0);
+  const bao=d.length===3&&d[0]===d[1]&&d[1]===d[2];
+  return {turn:it.turnNum||'',ts:it.openTimeStamp||0,time:it.openTime||'',d,s,
+   tx:bao?'B':(s>=11?'T':'X'),cl:s%2?'L':'C',bao};
+ }).filter(r=>r.d.length===3&&r.d.every(x=>x>=1&&x<=6)).sort((a,b)=>a.ts-b.ts);
+}
+
+function stats(W){
+ const c={T:0,X:0,B:0,C:0,L:0},sums=Array(19).fill(0),faces=Array(7).fill(0);
+ W.forEach(r=>{c[r.tx]++;c[r.cl]++;sums[r.s]++;r.d.forEach(x=>faces[x]++)});
+ return {c,sums,faces};
+}
+
+/* Chuỗi: đếm các kỳ liên tiếp cùng kết quả Tài/Xỉu/Bão */
+function streaks(W){
+ let bestT=0,bestX=0,run=0,prev=null;
+ W.forEach(r=>{
+  run=(r.tx===prev)?run+1:1;prev=r.tx;
+  if(r.tx==='T'&&run>bestT)bestT=run;
+  if(r.tx==='X'&&run>bestX)bestX=run;
+ });
+ const last=W[W.length-1];let cur=0;
+ for(let i=W.length-1;i>=0&&W[i].tx===last.tx;i--)cur++;
+ return {cur,curTx:last.tx,bestT,bestX};
+}
+
+/* Thống kê mô tả: sau 2 kỳ gần nhất là cặp X, kỳ kế tiếp đã ra gì bao nhiêu lần */
+function pattern(A){
+ if(A.length<4)return null;
+ const key=A.slice(-2).map(r=>r.tx).join('');
+ const m={T:0,X:0,B:0};let n=0;
+ for(let i=2;i<=A.length-1;i++){
+  if(A[i-2].tx+A[i-1].tx===key){m[A[i].tx]++;n++}
+ }
+ return {key,m,n};
+}
+
+function tagHtml(r){
+ return '<span class="tag '+r.tx+'">'+TXT[r.tx]+'</span><span class="tag '+r.cl+'">'+CLT[r.cl]+'</span>';
+}
+
+function bar(label,n,t,cls){
+ const p=t?n/t:0;
+ return '<div class="bar"><span class="'+cls+'">'+label+'</span><div class="bg"><i style="width:'+(p*100).toFixed(1)+'%"></i></div><small>'+n+' · '+Math.round(p*100)+'%</small></div>';
+}
+
+function render(){
+ if(!ROWS.length)return;
+ const N=+$('win').value,W=ROWS.slice(-N),L=ROWS[ROWS.length-1];
+ const S=stats(W),R=streaks(W),P=pattern(ROWS);
+ const t=W.length;
+
+ $('turn').textContent=L.turn.includes('-')?'kỳ '+L.turn.split('-')[1]:'';
+ $('win-lbl').textContent='('+t+' kỳ)';
+ $('pat-n').textContent=ROWS.length;
+
+ $('latest').innerHTML='<div class="dice">'+L.d.map(x=>'<span class="die">'+x+'</span>').join('')+
+  '<span class="sum">'+L.s+'</span></div><div class="tags">'+tagHtml(L)+(L.bao?'<span class="tag B">Bão</span>':'')+'</div>';
+
+ $('bars').innerHTML=bar('Tài',S.c.T,t,'T')+bar('Xỉu',S.c.X,t,'X')+bar('Chẵn',S.c.C,t,'C')+bar('Lẻ',S.c.L,t,'L')+bar('Bão',S.c.B,t,'B');
+
+ let lastBao=-1;W.forEach((r,i)=>{if(r.bao)lastBao=i});
+ const since=lastBao<0?'chưa có':((t-1-lastBao)===0?'vừa ra':'cách '+(t-1-lastBao)+' kỳ');
+ const avg=t?(W.reduce((a,r)=>a+r.s,0)/t).toFixed(1):'—';
+ $('kv').innerHTML='<div><small>Tổng TB</small><b>'+avg+'</b></div>'+
+  '<div><small>Bão gần nhất</small><b>'+since+'</b></div>'+
+  '<div><small>Kỳ đã xét</small><b>'+t+'</b></div>';
+
+ /* tong diem: 16 o (3..18) */
+ const sMax=Math.max(...S.sums.slice(3)),sMin=Math.min(...S.sums.slice(3));
+ let sh='';
+ for(let s=3;s<=18;s++){
+  const n=S.sums[s],cls=(sMax>0&&n===sMax)?'hot':((sMax>sMin&&n===sMin)?'cold':'');
+  sh+='<div class="'+cls+'"><b>'+s+'</b><small>'+n+' lần</small></div>';
+ }
+ $('sums').innerHTML=sh;
+
+ /* mat xuc xac 1..6 */
+ const fTot=S.faces.reduce((a,b)=>a+b,0);
+ const fMax=Math.max(...S.faces.slice(1)),fMin=Math.min(...S.faces.slice(1));
+ let fh='';
+ for(let f=1;f<=6;f++){
+  const n=S.faces[f],cls=(fMax>0&&n===fMax)?'hot':((fMax>fMin&&n===fMin)?'cold':'');
+  fh+='<div class="'+cls+'"><b>'+f+'</b><small>'+pct(n,fTot)+'</small></div>';
+ }
+ $('faces').innerHTML=fh;
+
+ const curLbl=R.curTx==='B'?'Bão':(R.curTx==='T'?'Tài':'Xỉu');
+ $('streak').innerHTML='<div><small>Đang chạy</small><b>'+curLbl+' ×'+R.cur+'</b></div>'+
+  '<div><small>Tài dài nhất</small><b>'+R.bestT+' kỳ</b></div>'+
+  '<div><small>Xỉu dài nhất</small><b>'+R.bestX+' kỳ</b></div>';
+
+ if(!P){$('pattern').innerHTML='Chưa đủ dữ liệu.'}
+ else{
+  const kl=P.key.split('').map(c=>TXT[c]).join(' ');
+  const tail=P.n?'Tài <b>'+pct(P.m.T,P.n)+'</b> · Xỉu <b>'+pct(P.m.X,P.n)+'</b>'+(P.m.B?' · Bão <b>'+pct(P.m.B,P.n)+'</b>':''):'chưa từng xuất hiện';
+  $('pattern').innerHTML='Chuỗi <b>'+kl+'</b> đã xuất hiện <b>'+P.n+'</b> lần. Kỳ kế tiếp: '+tail+
+   '<div class="note">Đây chỉ là đếm lại dữ liệu quá khứ. Mỗi kỳ là ngẫu nhiên và không có công thức dự đoán chắc chắn.</div>';
+ }
+
+ $('hist').innerHTML=ROWS.slice(-30).reverse().map(r=>
+  '<div class="hr"><span class="tn">kỳ '+(r.turn.includes('-')?r.turn.split('-')[1]:'')+'<br>'+r.time.slice(11,16)+'</span>'+
+  '<span class="dd">'+r.d.join(' ')+'</span><span class="sm">'+r.s+'</span>'+
+  '<span class="tg">'+tagHtml(r)+(r.bao?'<span class="tag B">Bão</span>':'')+'</span></div>'
+ ).join('');
+}
+
+async function load(){
+ try{
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+  const r=await fetch(API,{cache:'no-store',signal:ctl.signal});
+  clearTimeout(to);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  ROWS=parse((j.t&&j.t.issueList)||[]);
+  if(!ROWS.length)throw new Error('chưa có dữ liệu');
+  $('st').textContent='Dữ liệu: '+ROWS.length+' kỳ gần nhất · cập nhật mỗi 30 giây · kỳ mới nhất lúc '+ROWS[ROWS.length-1].time;
+  render();
+ }catch(e){
+  $('st').textContent='Không lấy được dữ liệu ('+e.message+'). Sẽ thử lại sau 30 giây.';
+ }
+}
+
+$('win').onchange=render;
+load();
+setInterval(load,30000);
+</script>
+</body>
+</html>
