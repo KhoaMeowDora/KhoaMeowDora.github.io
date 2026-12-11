@@ -411,15 +411,19 @@ function dbtUpdate(){
     S.last={k:k.slice(11),res:T2[t],stake:r[0],win:!!r[1]};
     S.rows.push(S.last);
    }
-   S.rows=S.rows.reverse();   /* chi tiet: ca ngay, moi nhat o tren */
+   S.rows=S.rows.slice(-30).reverse();   /* chi tiet: 30 ky gan nhat, moi nhat o tren */
    DBS=S;
   }
  }
  dbtRender();
 }
-async function dayLoad(){   /* tai ca ngay hom nay tu API (mot lan; that bai thi lan poll sau thu lai) */
+const HIST_API='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=mbmg&date=';   /* kỳ đã lưu trong D1 (cron) */
+const vnDayStr=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);   /* ngày theo giờ Việt Nam */
+async function dayLoad(){   /* tai ca ngay hom nay: uu tien kỳ đã lưu (D1), neu khong co thi goi API (mot lan; that bai thi lan poll sau thu lai) */
  if(DAYOK||DAYBUSY)return;DAYBUSY=true;
- try{for(let t=0;t<APIS.length;t++){
+ try{
+  try{const j=parseList(await getJSON(HIST_API+vnDayStr()));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR=''}}catch(e){DAYERR='lưu trữ: '+e.message}
+  if(!DAYOK)for(let t=0;t<APIS.length;t++){
   const u=APIS[(APIX+t)%APIS.length].replace(/limitNum=\d+/,'limitNum='+DAY_LIMIT);
   try{const j=parseList(await getJSON(u));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR='';break}DAYERR=(new URL(u).host)+': không có dữ liệu'}catch(e){DAYERR=(new URL(u).host)+': '+e.message}
  }}finally{DAYBUSY=false}
@@ -449,7 +453,7 @@ function dbtRender(){
  /* ---- Chi tiet lai lo: 30 ky gan nhat, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
- let d='<div class="sec">CHI TIẾT LÃI LỖ <span>cả ngày</span></div>';
+ let d='<div class="sec">CHI TIẾT LÃI LỖ <span>30 kỳ gần nhất</span></div>';
  T.rows.forEach(r=>{
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
   if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
