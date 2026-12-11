@@ -125,9 +125,15 @@ small{color:var(--dim)}
 @keyframes blinkd{0%{color:#ffe600;text-shadow:0 0 8px #ffe600}50%{color:#4dff7a;text-shadow:none}100%{color:#ffe600;text-shadow:0 0 8px #ffe600}}
 .pr2:active{background:#001a00}
 #top-sug{position:sticky;top:0;z-index:20;background:#000;text-align:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
-#top-sug .arw{font-weight:bold;font-size:20px;animation:rainbow 1.2s steps(1,end) infinite}
-#top-sug .sug{font-size:26px;font-weight:bold;letter-spacing:.04em;animation:rainbow .9s steps(1,end) infinite}
-#top-sug .sub2{display:block;font-size:11px;color:var(--dim)}
+#top-sug .logo{position:relative;display:inline-block;margin:6px 0 4px;font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:0}
+#top-sug .lw{position:relative;display:inline-block;padding-top:10px}
+#top-sug .hat{position:absolute;left:-10px;top:-2px;width:40px;height:24px}
+#top-sug .lg-meow{color:#e5384a}
+#top-sug .lg-dora{color:#2fb34a}
+#top-sug .sp{position:absolute;color:#cfd8dc;font-size:12px;font-weight:normal}
+#top-sug .sp1{left:-30px;top:4px}
+#top-sug .sp2{left:-14px;top:-8px}
+#top-sug .sp3{right:-22px;top:2px}
 @keyframes rainbow{0%{color:#ff3b3b}16%{color:#ffd600}33%{color:#39ff14}50%{color:#00e5ff}66%{color:#3d5afe}83%{color:#ff4df0}100%{color:#ff3b3b}}
 
 /* Đề xuất: cỡ chữ và ô như bảng cầu, màu cố định (không nhấp nháy) */
@@ -138,7 +144,6 @@ small{color:var(--dim)}
 .flash{animation:ttlblink .5s steps(1,end) 4}
 @keyframes ttlblink{0%,100%{opacity:1}50%{opacity:.1}}
 #dx .more{color:var(--dim);padding:0 4px}
-#top-sug .arw,#top-sug .sug{animation:none !important;color:#4fe3ff !important;text-shadow:none}
 
 /* Bảng cầu: số đề xuất cùng màu tiêu đề, đứng yên */
 .c.top,.c.pair{animation:none !important;background-color:#000 !important;background-image:none !important;color:#4fe3ff !important;border:1px solid #4fe3ff !important;text-shadow:none !important}
@@ -211,6 +216,9 @@ small{color:var(--dim)}
 .gc .c{width:40px;height:26px;flex:none}
 .gc:active{background:#001a00}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
 <style>
@@ -244,11 +252,12 @@ small{color:var(--dim)}
 </script>
 <div class="app">
  
- <div class="nv">
+ 
+<div id="top-sug"><div class="logo" id="ts-num"><span class="sp sp1">*</span><span class="sp sp2">*</span><span class="lw"><svg class="hat" viewBox="0 0 44 26" aria-hidden="true"><path d="M4 20 Q18 14 34 4 Q30 14 36 20 Z" fill="#e5384a"/><circle cx="34" cy="4" r="4" fill="#fff"/><rect x="2" y="18" width="36" height="6" rx="3" fill="#fff"/></svg><span class="lg-meow">Meow</span><span class="lg-dora">Dora</span></span><span class="sp sp3">*</span></div></div>
+<div class="nv">
   <a href="./#loto">XSMB</a>
   <a href="./index-75giay.html" class="on">XSMB SIEU TOC</a>
  </div>
- <div id="top-sug"><div class="sub2">XSMB SIEU TOC</div><span class="arw">▶</span> <span class="sug" id="ts-num">Meowdora ᓚᘏᗢ</span> <span class="arw">◀</span><span class="sub2" id="ts-sub"></span></div>
  
  <div class="title" id="ttl">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
@@ -584,7 +593,6 @@ function run3(b,k){
  $('dxs').innerHTML=top.length?'chuoi <b>'+mx+' '+U+'</b>':'Thu giam so '+U+' cau chay';
  $('h-l').textContent='DE XUAT 3 CANG LOTO';
  $('ttl').textContent='Cau 3 Cang Loto';
- $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
  $('chips').innerHTML='<span class="chip">Tu ket qua '+U+' <b>'+fmt(keys[b])+'</b></span>'+
   '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> '+U+'</span>';
  $('hero').style.display='block';
@@ -675,7 +683,6 @@ function runX2(b,k){
  $('dxs').innerHTML=top.length?'chuoi <b>'+a.best[top[0]]+' '+U+'</b>':'Thu giam so '+U+' cau chay';
  $('h-l').textContent='DE XUAT LO XIEN 2';
  $('ttl').textContent='Lo Xien 2';
- $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
  $('chips').innerHTML='<span class="chip">Tu ket qua '+U+' <b>'+fmt(keys[b])+'</b></span>'+
   '<span class="chip">Cau dai nhat <b>'+a.longest+'</b> '+U+'</span>';
  $('hero').style.display='block';
@@ -759,7 +766,6 @@ function run(){
   }
   $('h-l').textContent=N2?'DE XUAT 2 NHAY':'DE XUAT LOTO';
   $('ttl').textContent=N2?'Cau 2 Nhay':(BT?'Cau Loto Bach Thu':(DBM?'Cau Giai Dac Biet':'Cau Loto Truyen Thong'));
-  $('ts-sub').textContent=$('dxs').textContent.replace(/\s+/g,' ');
   $('chips').innerHTML='<span class="chip">Tu ket qua ky <b>'+fmt(keys[b])+'</b></span>'+
    '<span class="chip">Cau dai nhat <b>'+longest+'</b> ky</span>';
   $('hero').style.display='block';
