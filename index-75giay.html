@@ -223,6 +223,8 @@ small{color:var(--dim)}
 .wkt th:first-child,.wkt td:first-child{text-align:left}
 .wkt .up{color:var(--gbright)}
 .wkt .dn{color:var(--red)}
+.wkd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.wkd .cpb.on{background:var(--green);color:#000}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -439,7 +441,7 @@ async function dayLoad(){   /* tai ca ngay hom nay: uu tien kỳ đã lưu (D1),
  dbtUpdate();
 }
 function dbtRender(){
- {const wk=document.getElementById('wkstat');if(wk)wk.style.display=(MODE==='db')?'':'none'}   /* Thống kê theo giờ: chỉ hiện ở mục Đặc biệt */
+ {['wkstat','wkdays'].forEach(i=>{const w=document.getElementById(i);if(w)w.style.display=(MODE==='db')?'':'none'})}   /* Thống kê theo giờ: chỉ hiện ở mục Đặc biệt */
  const el=document.getElementById('dbstat');if(!el)return;
  if(MODE!=='db'){el.style.display='none';const x=document.getElementById('dbdetail');if(x)x.style.display='none';return}
  const T=DBS,pr=T.ret-T.stake;
@@ -1021,12 +1023,13 @@ async function weekLoad(){   /* tai lai moi 10 phut; loi thi thu lai sau 1 phut 
  catch(e){LASTWEEK=Date.now()-540000}
  finally{WEEKBUSY=false}
 }
-/* Tinh thang/thua cho tung ky theo cung quy tac nhu chi tiet lai lo, roi gom theo gio quay */
+/* Tinh thang/thua cho tung ky theo cung quy tac nhu chi tiet lai lo, roi gom theo gio quay (tong 7 ngay + rieng tung ngay) */
 function weekCalc(DBW){
  const ks=Object.keys(DBW).sort();
  const D=ks.map(k=>Uint8Array.from(DBW[k].join(''),ch=>+ch)),T2=ks.map(k=>DBW[k][0].slice(-2));
  const num=k=>+k.slice(11),day=k=>k.slice(0,10);
- const H=Array.from({length:24},()=>({n:0,w:0,l:0,net:0}));
+ const mk=()=>Array.from({length:24},()=>({n:0,w:0,l:0,net:0}));
+ const H=mk(),DAYS={};
  for(let t=3;t<ks.length;t++){
   const k=ks[t];
   if(day(ks[t-1])===day(k)&&num(k)!==num(ks[t-1])+1)continue;   /* mat ky: bo qua */
@@ -1036,27 +1039,56 @@ function weekCalc(DBW){
   if(!META[k])continue;
   const hr=+META[k].slice(11,13);
   if(isNaN(hr))continue;
-  const b=H[hr];b.n++;
-  if(win){b.w++;b.net+=DB_PAYOUT-stake}else{b.l++;b.net-=stake}
+  const HD=DAYS[day(k)]||(DAYS[day(k)]=mk());
+  [H[hr],HD[hr]].forEach(b=>{b.n++;if(win){b.w++;b.net+=DB_PAYOUT-stake}else{b.l++;b.net-=stake}});
  }
- return H;
+ return {H,DAYS};
 }
+/* Bang theo gio: luon du 24 dong, 23h o tren cung xuong 00h; gio chua co du lieu hien dau gach */
+function hourTable(H){
+ let h='<table class="wkt"><tr><th>Giờ</th><th>Kỳ</th><th>Thắng</th><th>Thua</th><th>% thua</th><th>Lãi/Lỗ</th></tr>';
+ for(let i=H.length-1;i>=0;i--){const b=H[i];
+  const hh=String(i).padStart(2,'0')+'h';
+  if(!b.n){h+='<tr style="color:var(--dim)"><td>'+hh+'</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>';continue}
+  h+='<tr><td>'+hh+'</td><td>'+b.n+'</td><td class="up">'+b.w+'</td><td class="dn">'+b.l+'</td><td>'+Math.round(b.l/b.n*100)+'%</td><td class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</td></tr>'}
+ return h+'</table>';
+}
+let WKSEL=null;   /* ngay dang mo trong "Thong ke theo N ngay" (null = dong) */
 function weekRender(){
  if(!WEEKDB)return;
+ const anchor=document.getElementById('dbdetail');if(!anchor)return;
+ const show=(MODE==='db')?'':'none';
  let el=document.getElementById('wkstat');
- if(!el){el=document.createElement('div');el.id='wkstat';document.getElementById('dbdetail').insertAdjacentElement('afterend',el)}
- el.style.display=(MODE==='db')?'':'none';
- const rows=weekCalc(WEEKDB).map((b,h)=>Object.assign({h},b)).filter(b=>b.n>0);
- if(!rows.length){el.innerHTML='';return}
- const top=key=>[...rows].sort((a,b)=>b[key]-a[key]||a.h-b.h).slice(0,3).map(b=>String(b.h).padStart(2,'0')+'h').join(', ');
- let h='<div class="sec">THỐNG KÊ THEO GIỜ <span>7 ngày gần nhất</span></div>';
- h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
- h+='<div style="margin-top:6px">Thua nhiều nhất: <b class="dn">'+top('l')+'</b></div>';
- h+='<div>Thắng nhiều nhất: <b class="up">'+top('w')+'</b></div>';
- h+='<table class="wkt"><tr><th>Giờ</th><th>Kỳ</th><th>Thắng</th><th>Thua</th><th>% thua</th><th>Lãi/Lỗ</th></tr>';
- rows.forEach(b=>{h+='<tr><td>'+String(b.h).padStart(2,'0')+'h</td><td>'+b.n+'</td><td class="up">'+b.w+'</td><td class="dn">'+b.l+'</td><td>'+Math.round(b.l/b.n*100)+'%</td><td class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</td></tr>'});
- h+='</table>';
- el.innerHTML=h;
+ if(!el){el=document.createElement('div');el.id='wkstat';anchor.insertAdjacentElement('afterend',el)}
+ el.style.display=show;
+ let nd=document.getElementById('wkdays');
+ if(!nd){nd=document.createElement('div');nd.id='wkdays';el.insertAdjacentElement('afterend',nd)}
+ nd.style.display=show;
+ const R=weekCalc(WEEKDB);
+ /* ---- Thong ke theo gio (tong 7 ngay) ---- */
+ const rows=R.H.map((b,h)=>Object.assign({h},b)).filter(b=>b.n>0);
+ if(!rows.length){el.innerHTML=''}
+ else{
+  const top=key=>[...rows].sort((a,b)=>b[key]-a[key]||a.h-b.h).slice(0,3).map(b=>String(b.h).padStart(2,'0')+'h').join(', ');
+  let h='<div class="sec">THỐNG KÊ THEO GIỜ <span>7 ngày gần nhất</span></div>';
+  h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
+  h+='<div style="margin-top:6px">Thua nhiều nhất: <b class="dn">'+top('l')+'</b></div>';
+  h+='<div>Thắng nhiều nhất: <b class="up">'+top('w')+'</b></div>';
+  el.innerHTML=h+hourTable(R.H);
+ }
+ /* ---- Thong ke theo N ngay: moi ngay 1 muc [dd/mm], toi da 7 ngay gan nhat, ngay xa nhat tu bi bo ---- */
+ const days=Object.keys(R.DAYS).sort().slice(-7);
+ if(!days.length){nd.innerHTML='';return}
+ if(WKSEL&&days.indexOf(WKSEL)<0)WKSEL=null;
+ let d='<div class="sec">THỐNG KÊ THEO '+days.length+' NGÀY</div><div class="wkd">';
+ days.forEach(x=>{d+='<button type="button" class="cpb'+(x===WKSEL?' on':'')+'" data-d="'+x+'">[ '+x.slice(8,10)+'/'+x.slice(5,7)+' ]</button>'});
+ d+='</div>';
+ if(WKSEL){
+  const H=R.DAYS[WKSEL],tot=H.reduce((a,b)=>({n:a.n+b.n,w:a.w+b.w,l:a.l+b.l,net:a.net+b.net}),{n:0,w:0,l:0,net:0});
+  d+='<div style="margin-top:8px">Ngày <b>'+WKSEL.slice(8,10)+'/'+WKSEL.slice(5,7)+'</b>: '+tot.n+' kỳ · thắng <b class="up">'+tot.w+'</b> · thua <b class="dn">'+tot.l+'</b> · lãi/lỗ <b class="'+(tot.net>=0?'up':'dn')+'">'+(tot.net>=0?'+':'')+tot.net.toFixed(1)+'</b></div>'+hourTable(H);
+ }
+ nd.innerHTML=d;
+ nd.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{WKSEL=(WKSEL===bt.dataset.d)?null:bt.dataset.d;weekRender()});
 }
 function pull(){
  if(PULLING)return Promise.resolve();
