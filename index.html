@@ -916,6 +916,7 @@ t();L();setInterval(function(){t();L();},1000);})();
 .tt-lvl{margin-left:auto}
 .tt-c b.tt-nm{color:var(--amber,#e5c07b)}
 .tt-l li b.tt-nm{color:var(--amber,#e5c07b)}
+.tt-title{color:var(--purple,#c39bff);font-weight:bold;font-size:12px;margin-left:4px}
 .tt-adm{font-size:11px;font-weight:bold;padding:0 6px;border:1px solid currentColor;margin-left:4px;animation:admblink 1s steps(1,end) infinite}
 @keyframes admblink{0%{color:#ffffff}33%{color:#ffd600}66%{color:#ff3b3b}100%{color:#ffffff}}
 .tt-on{color:var(--green,#00d24a);font-size:12px}.tt-off{color:var(--dim,#7d7d7d);font-size:12px}
@@ -928,7 +929,8 @@ if(!API)return;
 var K='tt_token',tok='',me=null,cur='',F={};
 try{tok=localStorage.getItem(K)||''}catch(e){}
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var nm=function(n){return '<b class="tt-nm">'+esc(n)+'</b>'+(n==='MeowThienDe'?' <span class="tt-adm">Admin</span>':'')};
+var ALIAS={kingtobis:{n:'HoangThieuGia',t:'SátThủMàngTrinh'},HoangThieuGia:{n:'HoangThieuGia',t:'SátThủMàngTrinh'}};   /* ten hien thi + danh hieu tim (khong nhap nhay) */
+var nm=function(n){var a=ALIAS[n],dn=a?a.n:n;return '<b class="tt-nm">'+esc(dn)+'</b>'+(n==='MeowThienDe'?' <span class="tt-adm">Admin</span>':'')+(a?' <span class="tt-title">'+esc(a.t)+'</span>':'')};
 var box=document.createElement('div');box.id='tt-box';
 var an=document.querySelector('.xnav,.nv');
 if(an)an.after(box);else(document.querySelector('.app')||document.body).prepend(box);
@@ -951,9 +953,10 @@ function lists(d){
 function drawHead(){
  var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
  if(me){
-  head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button></div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
+  head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button>'+(me.name.toLowerCase()==='meowthiende'?' <button type="button" class="tt-x" id="tt-rn">Đổi tên</button>':'')+'</div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
    '<div class="tt-d">Đã tu luyện '+me.days+' ngày'+(me.next?' · còn '+me.next+' ngày nữa để đột phá':' · đã đạt đỉnh')+'</div></div>';
   document.getElementById('tt-out').onclick=function(){var t=tok;setTok('');me=null;api('/logout',{token:t}).catch(function(){});drawHead()};
+  var rn=document.getElementById('tt-rn');if(rn)rn.onclick=function(){var from=prompt('Tên cũ cần đổi:','kingtobis');if(!from)return;var to=prompt('Tên mới:','HoangThieuGia');if(!to)return;api('/admin/rename',{token:tok,from:from,to:to}).then(function(d){alert(d.error?d.error:'Đã đổi tên thành '+d.name)}).catch(function(){alert('Không kết nối được máy chủ')})};
  }else{
   head.innerHTML='<div class="tt-c"><div class="tt-t">Đăng nhập tu tiên</div><input id="tt-n" placeholder="Tên đạo hữu" maxlength="16" autocomplete="username">'+
    '<div class="tt-pw"><input id="tt-p" type="password" placeholder="Mật khẩu (từ 6 ký tự)" autocomplete="current-password"><button type="button" class="tt-eye" id="tt-eye" aria-label="Hiện mật khẩu">'+EYE+'</button></div><div class="tt-m" id="tt-m"></div>'+

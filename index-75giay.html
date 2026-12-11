@@ -411,7 +411,7 @@ function dbtUpdate(){
     S.last={k:k.slice(11),res:T2[t],stake:r[0],win:!!r[1]};
     S.rows.push(S.last);
    }
-   S.rows=S.rows.slice(-30).reverse();   /* chi tiet: chi 30 ky gan nhat, moi nhat o tren */
+   S.rows=S.rows.reverse();   /* chi tiet: ca ngay, moi nhat o tren */
    DBS=S;
   }
  }
@@ -449,7 +449,7 @@ function dbtRender(){
  /* ---- Chi tiet lai lo: 30 ky gan nhat, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
- let d='<div class="sec">CHI TIẾT LÃI LỖ <span>30 kỳ gần nhất</span></div>';
+ let d='<div class="sec">CHI TIẾT LÃI LỖ <span>cả ngày</span></div>';
  T.rows.forEach(r=>{
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
   if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
@@ -460,7 +460,7 @@ function dbtRender(){
  dt.innerHTML=d;dt.style.display='block';
 }
 function init(DB){
-const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 kỳ gần nhất */
+const keys=Object.keys(DB).sort();   /* toàn bộ kỳ trong ngày (bien) */
 const D=keys.map(x=>DB[x].join('')),L=keys.map(x=>new Set(DB[x].map(s=>s.slice(-2))));
 const L2=keys.map(x=>{const m={};DB[x].forEach(v=>{const t=v.slice(-2);m[t]=(m[t]||0)+1});return new Set(Object.keys(m).filter(t=>m[t]>=2))}); /* số về >=2 lần trong kỳ */
 const LDB=keys.map(x=>new Set([DB[x][0].slice(-2)]));   /* Cau giai dac biet: dung 2 so cuoi DB */
@@ -989,7 +989,7 @@ function applyLive2(res,ks){
  const bienEl=document.getElementById('bien'),kEl=document.getElementById('k');
  const savedBien=bienEl?bienEl.value:'',savedK=kEl?kEl.value:'';
  const wasDefault=!bienEl||!savedBien||savedBien===PREV_LATEST;
- init(res.DB);
+ init(Object.keys(DAYDB).length?DAYDB:res.DB);   /* bien: lấy cả ngày nếu đã tải đủ */
  const b=document.getElementById('bien'),k=document.getElementById('k');
  if(!wasDefault&&b&&[...b.options].some(o=>o.value===savedBien)){
   b.value=savedBien;k.value=savedK;b.dispatchEvent(new Event('change'));   /* giữ lựa chọn của bạn */
@@ -1105,6 +1105,7 @@ t();L();setInterval(function(){t();L();},1000);})();
 .tt-lvl{margin-left:auto}
 .tt-c b.tt-nm{color:var(--amber,#e5c07b)}
 .tt-l li b.tt-nm{color:var(--amber,#e5c07b)}
+.tt-title{color:var(--purple,#c39bff);font-weight:bold;font-size:12px;margin-left:4px}
 .tt-adm{font-size:11px;font-weight:bold;padding:0 6px;border:1px solid currentColor;margin-left:4px;animation:admblink 1s steps(1,end) infinite}
 @keyframes admblink{0%{color:#ffffff}33%{color:#ffd600}66%{color:#ff3b3b}100%{color:#ffffff}}
 .tt-on{color:var(--green,#00d24a);font-size:12px}.tt-off{color:var(--dim,#7d7d7d);font-size:12px}
@@ -1117,7 +1118,8 @@ if(!API)return;
 var K='tt_token',tok='',me=null,cur='',F={};
 try{tok=localStorage.getItem(K)||''}catch(e){}
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var nm=function(n){return '<b class="tt-nm">'+esc(n)+'</b>'+(n==='MeowThienDe'?' <span class="tt-adm">Admin</span>':'')};
+var ALIAS={kingtobis:{n:'HoangThieuGia',t:'SátThủMàngTrinh'},HoangThieuGia:{n:'HoangThieuGia',t:'SátThủMàngTrinh'}};   /* ten hien thi + danh hieu tim (khong nhap nhay) */
+var nm=function(n){var a=ALIAS[n],dn=a?a.n:n;return '<b class="tt-nm">'+esc(dn)+'</b>'+(n==='MeowThienDe'?' <span class="tt-adm">Admin</span>':'')+(a?' <span class="tt-title">'+esc(a.t)+'</span>':'')};
 var box=document.createElement('div');box.id='tt-box';
 var an=document.querySelector('.xnav,.nv');
 if(an)an.after(box);else(document.querySelector('.app')||document.body).prepend(box);
@@ -1140,9 +1142,10 @@ function lists(d){
 function drawHead(){
  var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
  if(me){
-  head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button></div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
+  head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button>'+(me.name.toLowerCase()==='meowthiende'?' <button type="button" class="tt-x" id="tt-rn">Đổi tên</button>':'')+'</div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
    '<div class="tt-d">Đã tu luyện '+me.days+' ngày'+(me.next?' · còn '+me.next+' ngày nữa để đột phá':' · đã đạt đỉnh')+'</div></div>';
   document.getElementById('tt-out').onclick=function(){var t=tok;setTok('');me=null;api('/logout',{token:t}).catch(function(){});drawHead()};
+  var rn=document.getElementById('tt-rn');if(rn)rn.onclick=function(){var from=prompt('Tên cũ cần đổi:','kingtobis');if(!from)return;var to=prompt('Tên mới:','HoangThieuGia');if(!to)return;api('/admin/rename',{token:tok,from:from,to:to}).then(function(d){alert(d.error?d.error:'Đã đổi tên thành '+d.name)}).catch(function(){alert('Không kết nối được máy chủ')})};
  }else{
   head.innerHTML='<div class="tt-c"><div class="tt-t">Đăng nhập tu tiên</div><input id="tt-n" placeholder="Tên đạo hữu" maxlength="16" autocomplete="username">'+
    '<div class="tt-pw"><input id="tt-p" type="password" placeholder="Mật khẩu (từ 6 ký tự)" autocomplete="current-password"><button type="button" class="tt-eye" id="tt-eye" aria-label="Hiện mật khẩu">'+EYE+'</button></div><div class="tt-m" id="tt-m"></div>'+
