@@ -198,15 +198,16 @@ small{color:var(--dim)}
 .dbt .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dotted var(--line)}
 .dbt .r span:first-child{color:var(--dim)}
 .dbt .r span.n{color:inherit}
-#dbdetail .dr{display:grid;grid-template-columns:120px 1fr 118px;align-items:center;column-gap:8px;padding:5px 0;border-bottom:1px dotted var(--line);font-size:13px}
+#dbdetail .dr{display:grid;grid-template-columns:158px 1fr 118px;align-items:center;column-gap:8px;padding:5px 0;border-bottom:1px dotted var(--line);font-size:13px}
 #dbdetail .dr .ks{color:var(--amber)}
+#dbdetail .dr .lf{white-space:nowrap}
 #dbdetail .dr .kn{color:var(--dim)}
-#dbdetail .dr .kq{font-weight:bold}
+#dbdetail .dr .kq{color:#fff;font-weight:normal}
+#dbdetail .dr .kq b.up{color:var(--gbright)}
+#dbdetail .dr .kq b.dn{color:var(--red)}
 #dbdetail .dr .lr{display:grid;grid-template-columns:40px 1fr;text-align:left}
 #dbdetail .dr .lr>span:first-child{color:var(--dim)}
 #dbdetail .dr .lr>span:last-child{text-align:right;font-weight:bold}
-#dbdetail .dr .kq.up{color:var(--gbright)}
-#dbdetail .dr .kq.dn{color:var(--red)}
 #dbdetail .dr.skip{opacity:.4}
 #dbdetail .dr.skip .kq{grid-column:2 / 4;color:var(--dim);font-weight:normal}
 .dbt .up{color:var(--gbright);font-weight:bold}
@@ -461,7 +462,7 @@ function dbtRender(){
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
   if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
   d+='<div class="dr"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span>'+
-   '<span class="kq '+(r.win?'up':'dn')+'">KQ: '+(r.win?'Win':'Lose')+'</span>'+
+   '<span class="kq">KQ: <b class="'+(r.win?'up':'dn')+'">'+(r.win?'Win':'Lose')+'</b></span>'+
    '<span class="lr"><span>'+(r.win?'Lãi:':'Lỗ:')+'</span><span class="'+c+'">'+(r.win?'+':'-')+pf.toFixed(1)+'</span></span></div>';
  });
  dt.innerHTML=d;dt.style.display='block';
