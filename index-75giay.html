@@ -343,8 +343,9 @@ RealData.trim().split('\n').forEach(l=>{
 var DBX=true;   /* Gan giai dac biet hon: true=On (khop 2 so cuoi DB, tinh ca so dao), false=Off (chi can dung 1 chu so) */
 var MODE='loto',KS={loto:null,n2:null,bt:null,db:null};   /* chi con trang LOTO */   /* trang hien tai va gia tri k rieng cua tung trang */
 /* ===== THONG KE LAI/LO cau giai dac biet: moi ky dat 1 diem vao tung so cua chuoi 1 (so sao chep), chi tinh khi dang o muc nay va bat On ===== */
+const DB_MAXN=79;   /* toi da 79 so: nhieu hon thi khong sao chep va khong tinh lai/lo */
 const DB_PAYOUT=99.7;   /* 1 an 99.7: trung 1 so thu ve 99.7 tren 1 diem von */
-const DBT={day:'',last:null,n:0,w:0,stake:0,ret:0,lastRes:null};
+const DBT={day:'',last:null,n:0,w:0,stake:0,ret:0,skip:0,lastRes:null};
 try{const o=JSON.parse(localStorage.getItem('dbt_v1')||'null');if(o&&typeof o==='object')Object.assign(DBT,o)}catch(e){}
 function dbtSave(){try{localStorage.setItem('dbt_v1',JSON.stringify(DBT))}catch(e){}}
 function dbtRender(){
@@ -359,10 +360,11 @@ function dbtRender(){
    '<div class="r"><span>Trúng / Trượt</span><span>'+T.w+' / '+(T.n-T.w)+'</span></div>'+
    '<div class="r"><span>Tổng vốn</span><span>'+T.stake+'</span></div>'+
    '<div class="r"><span>Tổng thu</span><span>'+T.ret.toFixed(1)+'</span></div>'+
+   (T.skip?'<div class="r"><span>Bỏ qua (quá '+DB_MAXN+' số)</span><span>'+T.skip+' kỳ</span></div>':'')+
    '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+(pr>=0?'+':'')+pr.toFixed(1)+'</span></div>';
   if(T.lastRes){const r=T.lastRes;h+='<div class="dim" style="margin-top:6px">Kỳ #'+r.k+': ra '+r.res+' · '+(r.win?'trúng':'trượt')+' · vốn '+r.stake+(r.win?' · thu '+DB_PAYOUT:'')+'</div>'}
  }
- h+='<div class="dim" style="margin-top:6px">Mỗi kỳ đặt 1 điểm cho mỗi số chuỗi 1, trúng thu '+DB_PAYOUT+'. Về kỳ 0000 thì reset.</div>';
+ h+='<div class="dim" style="margin-top:6px">Mỗi kỳ đặt 1 điểm cho mỗi số chuỗi 1, trúng thu '+DB_PAYOUT+'. Tối đa '+DB_MAXN+' số mỗi kỳ. Về kỳ 0000 thì reset.</div>';
  el.innerHTML=h;el.style.display='block';
 }
 function init(DB){
@@ -702,7 +704,8 @@ function run(){
   if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai */
    const cpl=dbChain1(b,DBSET());   /* chi chuoi 1 (chay 1 ky); chuoi 2, 3... it so nen bo */
    const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so)';
-   btn.textContent=lab;btn.disabled=!cpl.length;
+   const over=cpl.length>DB_MAXN;
+   btn.textContent=over?'Qua '+DB_MAXN+' so, khong sao chep ('+cpl.length+' so)':lab;btn.disabled=!cpl.length||over;
    btn.onclick=()=>{copyText(cpl.join(',')).then(()=>{btn.textContent='Da sao chep ✓'}).catch(()=>{btn.textContent='Khong sao chep duoc'}).then(()=>setTimeout(()=>{btn.textContent=lab},1500))};
   }
  }
@@ -823,10 +826,11 @@ function dbChain1(b,S){
  if(T.last==null){T.last=keys[keys.length-1];T.day=T.last.slice(0,10)}
  else keys.forEach((k,t)=>{
   if(k<=T.last)return;
-  if(k.slice(0,10)!==T.day||num(k)===0){T.day=k.slice(0,10);T.n=T.w=T.stake=T.ret=0;T.lastRes=null}   /* ngay moi (ky 0000): reset thong ke */
+  if(k.slice(0,10)!==T.day||num(k)===0){T.day=k.slice(0,10);T.n=T.w=T.stake=T.ret=T.skip=0;T.lastRes=null}   /* ngay moi (ky 0000): reset thong ke */
   else if(track&&t>=2&&k.slice(0,10)===keys[t-1].slice(0,10)&&num(k)===num(keys[t-1])+1){
    const list=dbChain1(t-1,LDB);
-   if(list.length){const res=DB[k][0].slice(-2),win=list.includes(res);
+   if(list.length>DB_MAXN)T.skip++;   /* qua 79 so: khong choi */
+   else if(list.length){const res=DB[k][0].slice(-2),win=list.includes(res);
     T.n++;T.stake+=list.length;if(win){T.w++;T.ret+=DB_PAYOUT}
     T.lastRes={k:kNo(k),res,stake:list.length,win}}
   }
