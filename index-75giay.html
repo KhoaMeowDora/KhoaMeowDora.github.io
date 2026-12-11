@@ -196,6 +196,9 @@ small{color:var(--dim)}
 .dbt .r span.n{color:inherit}
 #dbdetail .r{font-size:13px}
 #dbdetail .up,#dbdetail .dn{font-weight:normal}
+#dbdetail .w{color:#fff}
+#dbdetail .w .up{color:var(--gbright)}
+#dbdetail .w .dn{color:var(--red)}
 .dbt .up{color:var(--gbright);font-weight:bold}
 .dbt .dn{color:var(--red);font-weight:bold}
 </style>
@@ -431,7 +434,7 @@ function dbtRender(){
  let d='<div class="sec">CHI TIẾT LÃI LỖ <span>30 kỳ gần nhất</span></div>';
  T.rows.forEach(r=>{
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
-  d+='<div class="r"><span class="n">'+r.stake+' số</span><span class="'+c+'">Kết Quả: '+(r.win?'Trúng ':'Trượt ')+r.res+'</span><span class="'+c+'">'+(r.win?'Lãi: +':'Lỗ: -')+pf.toFixed(1)+'</span></div>';
+  d+='<div class="r"><span class="w">'+r.stake+' số</span><span class="w">Kết Quả: '+(r.win?'Trúng':'Trượt')+' số '+r.res+'</span><span class="w">'+(r.win?'Lãi: ':'Lỗ: ')+'<span class="'+c+'">'+(r.win?'+':'-')+pf.toFixed(1)+'</span></span></div>';
  });
  dt.innerHTML=d;dt.style.display='block';
 }
