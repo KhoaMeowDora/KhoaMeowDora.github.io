@@ -468,8 +468,8 @@ function dbtRender(){
  /* ---- Chi tiet lai lo: 30 ky gan nhat, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
- let d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+Math.min(30,T.rows.length)+' kỳ gần nhất</span></div>';
- T.rows.slice(0,30).forEach(r=>{
+ let d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+Math.min(48,T.rows.length)+' kỳ gần nhất</span></div>';
+ T.rows.slice(0,48).forEach(r=>{
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
   if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
   d+='<div class="dr"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span>'+
