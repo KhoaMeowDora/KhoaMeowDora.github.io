@@ -439,6 +439,7 @@ async function dayLoad(){   /* tai ca ngay hom nay: uu tien kỳ đã lưu (D1),
  dbtUpdate();
 }
 function dbtRender(){
+ {const wk=document.getElementById('wkstat');if(wk)wk.style.display=(MODE==='db')?'':'none'}   /* Thống kê theo giờ: chỉ hiện ở mục Đặc biệt */
  const el=document.getElementById('dbstat');if(!el)return;
  if(MODE!=='db'){el.style.display='none';const x=document.getElementById('dbdetail');if(x)x.style.display='none';return}
  const T=DBS,pr=T.ret-T.stake;
@@ -462,8 +463,8 @@ function dbtRender(){
  /* ---- Chi tiet lai lo: 30 ky gan nhat, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
- let d='<div class="sec">CHI TIẾT LÃI LỖ <span>cả ngày</span></div>';
- T.rows.forEach(r=>{
+ let d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+Math.min(48,T.rows.length)+' kỳ gần nhất</span></div>';
+ T.rows.slice(0,48).forEach(r=>{
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
   if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
   d+='<div class="dr"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span>'+
@@ -1044,6 +1045,7 @@ function weekRender(){
  if(!WEEKDB)return;
  let el=document.getElementById('wkstat');
  if(!el){el=document.createElement('div');el.id='wkstat';document.getElementById('dbdetail').insertAdjacentElement('afterend',el)}
+ el.style.display=(MODE==='db')?'':'none';
  const rows=weekCalc(WEEKDB).map((b,h)=>Object.assign({h},b)).filter(b=>b.n>0);
  if(!rows.length){el.innerHTML='';return}
  const top=key=>[...rows].sort((a,b)=>b[key]-a[key]||a.h-b.h).slice(0,3).map(b=>String(b.h).padStart(2,'0')+'h').join(', ');
