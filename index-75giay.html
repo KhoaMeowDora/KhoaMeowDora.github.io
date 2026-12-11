@@ -218,12 +218,13 @@ small{color:var(--dim)}
 .gc>span{color:var(--dim)}
 .gc .c{width:40px;height:26px;flex:none}
 .gc:active{background:#001a00}
-.wkt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.wkt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.wkt th{color:var(--dim);font-weight:normal}
 .wkt th,.wkt td{padding:4px 2px;border-bottom:1px dotted var(--line);text-align:right}
 .wkt th:first-child,.wkt td:first-child{text-align:left}
 .wkt td:first-child{color:var(--amber)}
-.wkt .up{color:var(--gbright)}
-.wkt .dn{color:var(--red)}
+.wkt .up,#wkdays .up{color:var(--gbright);font-weight:bold}
+.wkt .dn,#wkdays .dn{color:var(--red);font-weight:bold}
 .wkd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .wkd .cpb.on{background:var(--green);color:#000}
 </style>
@@ -1039,7 +1040,7 @@ function weekCalc(DBW){
   if(day(ks[t-1])===day(k)&&num(k)!==num(ks[t-1])+1){close();continue}   /* mat ky: bo qua */
   const list=dbtChain1(D,T2,t-1);
   const stake=list.length,win=list.includes(T2[t]);
-  if(!stake||stake>DB_MAXN){close();continue}                      /* khong co so hoac qua 79 so */
+  if(!stake||stake>DB_MAXN)continue;                               /* ky khong dat cuoc: bo qua, KHONG ngat chuoi */
   if(!META[k]){close();continue}
   const hr=+META[k].slice(11,13);
   if(isNaN(hr)){close();continue}
@@ -1062,14 +1063,6 @@ function hourTable(H){
    (b.sw?'<td class="up">'+b.sw+' lần · '+b.mw+'</td>':'<td style="color:var(--dim)">–</td>')+'</tr>'}
  return h+'</table>';
 }
-/* Tom tat: nhung gio co chuoi thua >=3 tay va chuoi thang >=3 tay (mau giong chi tiet lai lo: thua do, thang xanh) */
-function streakSummary(H){
- const rows=H.map((b,h)=>Object.assign({h},b));
- const fmt=(arr,cnt,mx)=>arr.length?arr.sort((a,b)=>b[cnt]-a[cnt]||b[mx]-a[mx]||a.h-b.h).map(b=>'<b>'+String(b.h).padStart(2,'0')+'h</b> ('+b[cnt]+' lần, dài nhất '+b[mx]+') <b style="color:var(--'+(b.net>=0?'gbright':'red')+')">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</b>').join(' · '):'<span style="color:var(--dim)">không có</span>';
- const L=rows.filter(b=>b.sl>0),W=rows.filter(b=>b.sw>0);
- return '<div style="margin-top:6px;color:var(--red)"><b>Giờ thua dài (từ 3 tay):</b> '+fmt(L,'sl','ml')+'</div>'+
-        '<div style="margin-top:4px;color:var(--gbright)"><b>Giờ thắng dài (từ 3 tay):</b> '+fmt(W,'sw','mw')+'</div>';
-}
 let WKSEL=null;   /* ngay dang mo trong "Thong ke theo N ngay" (null = dong) */
 function weekRender(){
  if(!WEEKDB)return;
@@ -1087,8 +1080,7 @@ function weekRender(){
  if(!rows.length){el.innerHTML=''}
  else{
   let h='<div class="sec">THỐNG KÊ THEO GIỜ <span>7 ngày gần nhất</span></div>';
-  h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chuỗi dài = từ 3 tay thắng/thua liên tiếp trong cùng một giờ (cột “lần · dài nhất”). Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
-  h+=streakSummary(R.H);
+  h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chuỗi dài = từ 3 tay thắng/thua liên tiếp trong cùng một giờ, kỳ không đặt cược không làm ngắt chuỗi (cột “lần · dài nhất”). Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
   el.innerHTML=h+hourTable(R.H);
  }
  /* ---- Thong ke theo N ngay: moi ngay 1 muc [dd/mm], toi da 7 ngay gan nhat, ngay xa nhat tu bi bo ---- */
@@ -1100,7 +1092,7 @@ function weekRender(){
  d+='</div>';
  if(WKSEL){
   const H=R.DAYS[WKSEL],tot=H.reduce((a,b)=>({n:a.n+b.n,w:a.w+b.w,l:a.l+b.l,net:a.net+b.net}),{n:0,w:0,l:0,net:0});
-  d+='<div style="margin-top:8px">Ngày <b>'+WKSEL.slice(8,10)+'/'+WKSEL.slice(5,7)+'</b>: '+tot.n+' kỳ · thắng <b class="up">'+tot.w+'</b> · thua <b class="dn">'+tot.l+'</b> · lãi/lỗ <b class="'+(tot.net>=0?'up':'dn')+'">'+(tot.net>=0?'+':'')+tot.net.toFixed(1)+'</b></div>'+streakSummary(H)+hourTable(H);
+  d+='<div style="margin-top:8px">Ngày <b>'+WKSEL.slice(8,10)+'/'+WKSEL.slice(5,7)+'</b>: '+tot.n+' kỳ · thắng <b class="up">'+tot.w+'</b> · thua <b class="dn">'+tot.l+'</b> · lãi/lỗ <b class="'+(tot.net>=0?'up':'dn')+'">'+(tot.net>=0?'+':'')+tot.net.toFixed(1)+'</b></div>'+hourTable(H);
  }
  nd.innerHTML=d;
  nd.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{WKSEL=(WKSEL===bt.dataset.d)?null:bt.dataset.d;weekRender()});
