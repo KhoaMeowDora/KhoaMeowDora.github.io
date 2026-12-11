@@ -1072,8 +1072,8 @@ function weekRender(){
   const top=key=>[...rows].sort((a,b)=>b[key]-a[key]||a.h-b.h).slice(0,3).map(b=>String(b.h).padStart(2,'0')+'h').join(', ');
   let h='<div class="sec">THỐNG KÊ THEO GIỜ <span>7 ngày gần nhất</span></div>';
   h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
-  h+='<div style="margin-top:6px">Thua nhiều nhất: <b class="dn">'+top('l')+'</b></div>';
-  h+='<div>Thắng nhiều nhất: <b class="up">'+top('w')+'</b></div>';
+  h+='<div style="margin-top:6px"><b style="color:var(--red)">Thua</b> nhiều nhất: <b style="color:var(--amber)">'+top('l')+'</b></div>';
+  h+='<div><b style="color:var(--gbright)">Thắng</b> nhiều nhất: <b style="color:var(--amber)">'+top('w')+'</b></div>';
   el.innerHTML=h+hourTable(R.H);
  }
  /* ---- Thong ke theo N ngay: moi ngay 1 muc [dd/mm], toi da 7 ngay gan nhat, ngay xa nhat tu bi bo ---- */
