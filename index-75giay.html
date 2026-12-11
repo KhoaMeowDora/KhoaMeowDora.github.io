@@ -695,13 +695,13 @@ function run(){
   const lst=[...G.values()].sort((p,q)=>q.run-p.run||q.c-p.c||p.key-q.key);
   let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO')))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
-  if(DBM)lh+='<div class="cp-row"><button type="button" id="cp-btn" class="cpb"></button></div>';
+  if(DBM&&k===1)lh+='<div class="cp-row"><button type="button" id="cp-btn" class="cpb"></button></div>';
   lst.slice(0,60).forEach(e=>{const bx=v=>'<div class="c mid"><b>'+p2(v)+'</b></div>';
    lh+='<div class="pr2 x2r" data-n="'+e.n+'">'+bx(e.key)+((BT||e.key===rev(e.key))?'':'<span>/</span>'+bx(rev(e.key)))+'<span>· chay '+e.run+' '+U+'</span></div>'});
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
   xl.querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
-  if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai */
+  if(DBM&&k===1){   /* Cau giai dac biet chuoi 1 (k=1): sao chep tat ca so cua chuoi k hien tai */
    const cpl=dbChain1(b,DBSET());   /* chi chuoi 1 (chay 1 ky); chuoi 2, 3... it so nen bo */
    const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so)';
    const over=cpl.length>DB_MAXN;
