@@ -218,6 +218,11 @@ small{color:var(--dim)}
 .gc>span{color:var(--dim)}
 .gc .c{width:40px;height:26px;flex:none}
 .gc:active{background:#001a00}
+.wkt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.wkt th,.wkt td{padding:4px 2px;border-bottom:1px dotted var(--line);text-align:right}
+.wkt th:first-child,.wkt td:first-child{text-align:left}
+.wkt .up{color:var(--gbright)}
+.wkt .dn{color:var(--red)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1005,12 +1010,58 @@ function applyLive2(res,ks){
  if(MODE==='db'&&DBX&&k&&k.value!=='1'){k.value='1';k.dispatchEvent(new Event('change'))}   /* Giai DB (On): luon ve chuoi 1 de sao chep so */
  PREV_LATEST=ks[ks.length-1]||null;
 }
+const HIST_RANGE='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=mbmg&from=';   /* kỳ đã lưu 7 ngày gần nhất */
+const vnDayOff=n=>new Date(Date.now()+7*3600e3+n*864e5).toISOString().slice(0,10);
+let WEEKDB=null,LASTWEEK=0,WEEKBUSY=false;
+async function weekLoad(){   /* tai lai moi 10 phut; loi thi thu lai sau 1 phut */
+ if(WEEKBUSY||Date.now()-LASTWEEK<600000)return;
+ WEEKBUSY=true;LASTWEEK=Date.now();
+ try{const j=parseList(await getJSON(HIST_RANGE+vnDayOff(-6)));if(Object.keys(j).length){WEEKDB=j;weekRender()}}
+ catch(e){LASTWEEK=Date.now()-540000}
+ finally{WEEKBUSY=false}
+}
+/* Tinh thang/thua cho tung ky theo cung quy tac nhu chi tiet lai lo, roi gom theo gio quay */
+function weekCalc(DBW){
+ const ks=Object.keys(DBW).sort();
+ const D=ks.map(k=>Uint8Array.from(DBW[k].join(''),ch=>+ch)),T2=ks.map(k=>DBW[k][0].slice(-2));
+ const num=k=>+k.slice(11),day=k=>k.slice(0,10);
+ const H=Array.from({length:24},()=>({n:0,w:0,l:0,net:0}));
+ for(let t=3;t<ks.length;t++){
+  const k=ks[t];
+  if(day(ks[t-1])===day(k)&&num(k)!==num(ks[t-1])+1)continue;   /* mat ky: bo qua */
+  const list=dbtChain1(D,T2,t-1);
+  const stake=list.length,win=list.includes(T2[t]);
+  if(!stake||stake>DB_MAXN)continue;                              /* khong co so hoac qua 79 so */
+  if(!META[k])continue;
+  const hr=+META[k].slice(11,13);
+  if(isNaN(hr))continue;
+  const b=H[hr];b.n++;
+  if(win){b.w++;b.net+=DB_PAYOUT-stake}else{b.l++;b.net-=stake}
+ }
+ return H;
+}
+function weekRender(){
+ if(!WEEKDB)return;
+ let el=document.getElementById('wkstat');
+ if(!el){el=document.createElement('div');el.id='wkstat';document.getElementById('dbdetail').insertAdjacentElement('afterend',el)}
+ const rows=weekCalc(WEEKDB).map((b,h)=>Object.assign({h},b)).filter(b=>b.n>0);
+ if(!rows.length){el.innerHTML='';return}
+ const top=key=>[...rows].sort((a,b)=>b[key]-a[key]||a.h-b.h).slice(0,3).map(b=>String(b.h).padStart(2,'0')+'h').join(', ');
+ let h='<div class="sec">THỐNG KÊ THEO GIỜ <span>7 ngày gần nhất</span></div>';
+ h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
+ h+='<div style="margin-top:6px">Thua nhiều nhất: <b class="dn">'+top('l')+'</b></div>';
+ h+='<div>Thắng nhiều nhất: <b class="up">'+top('w')+'</b></div>';
+ h+='<table class="wkt"><tr><th>Giờ</th><th>Kỳ</th><th>Thắng</th><th>Thua</th><th>% thua</th><th>Lãi/Lỗ</th></tr>';
+ rows.forEach(b=>{h+='<tr><td>'+String(b.h).padStart(2,'0')+'h</td><td>'+b.n+'</td><td class="up">'+b.w+'</td><td class="dn">'+b.l+'</td><td>'+Math.round(b.l/b.n*100)+'%</td><td class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</td></tr>'});
+ h+='</table>';
+ el.innerHTML=h;
+}
 function pull(){
  if(PULLING)return Promise.resolve();
  PULLING=true;
  return loadLive().then(res=>{
   applyLive(res);
-  if(res&&res.DB){dayLoad();dbtUpdate()}
+  if(res&&res.DB){dayLoad();dbtUpdate();weekLoad()}
   if(window.hideBoot)window.hideBoot(!!(res&&res.DB));
   if(window.__netState)window.__netState(!!(res&&res.DB));   /* mat mang -> khung long tu choi */
  }).finally(()=>{PULLING=false});
