@@ -124,7 +124,7 @@ small{color:var(--dim)}
 .blk{color:var(--amber);font-weight:bold;animation:blinkd .8s steps(1,end) infinite}
 @keyframes blinkd{0%{color:#ffe600;text-shadow:0 0 8px #ffe600}50%{color:#4dff7a;text-shadow:none}100%{color:#ffe600;text-shadow:0 0 8px #ffe600}}
 .pr2:active{background:#001a00}
-#top-sug{position:sticky;top:0;z-index:20;background:#000;text-align:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+#top-sug{position:sticky;top:0;z-index:20;background:#000;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
 #top-sug .logo{position:relative;display:inline-block;margin:6px 0 4px;font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:0}
 #top-sug .lw{position:relative;display:inline-block;padding-top:10px}
 #top-sug .hat{position:absolute;left:-10px;top:-2px;width:40px;height:24px}
@@ -1100,6 +1100,13 @@ t();L();setInterval(function(){t();L();},1000);})();
 .tt-l summary{cursor:pointer;color:var(--cyan,#3fb8d8);font-weight:bold}
 .tt-l ol,.tt-l ul{margin:8px 0 0;padding-left:22px;font-size:13px}
 .tt-l li small{color:var(--dim,#7d7d7d)}
+.tt-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+.tt-top>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+.tt-lvl{margin-left:auto}
+.tt-c b.tt-nm{color:var(--amber,#e5c07b)}
+.tt-l li b.tt-nm{color:var(--amber,#e5c07b)}
+.tt-adm{font-size:11px;font-weight:bold;padding:0 6px;border:1px solid currentColor;margin-left:4px;animation:admblink 1s steps(1,end) infinite}
+@keyframes admblink{0%{color:#ffffff}33%{color:#ffd600}66%{color:#ff3b3b}100%{color:#ffffff}}
 .tt-on{color:var(--green,#00d24a);font-size:12px}.tt-off{color:var(--dim,#7d7d7d);font-size:12px}
 </style>
 <script>
@@ -1110,6 +1117,7 @@ if(!API)return;
 var K='tt_token',tok='',me=null,cur='',F={};
 try{tok=localStorage.getItem(K)||''}catch(e){}
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var nm=function(n){return '<b class="tt-nm">'+esc(n)+'</b>'+(n==='MeowThienDe'?' <span class="tt-adm">Admin</span>':'')};
 var box=document.createElement('div');box.id='tt-box';
 var an=document.querySelector('.xnav,.nv');
 if(an)an.after(box);else(document.querySelector('.app')||document.body).prepend(box);
@@ -1123,17 +1131,16 @@ function api(p,b){return fetch(API+p,b?{method:'POST',headers:{'content-type':'a
 function offTxt(sec){var m=Math.max(1,Math.floor(sec/60));if(m<60)return m+' phút';var h=Math.floor(m/60);return h<24?h+' giờ':Math.floor(h/24)+' ngày'}
 function lists(d){
  if(!d.board)return;
- document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li><b>'+esc(u.name)+'</b> · '+esc(u.label)+'</li>'}).join('')||'<li>Chưa có ai</li>';
+ document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li>'+nm(u.name)+' · '+esc(u.label)+'</li>'}).join('')||'<li>Chưa có ai</li>';
  document.getElementById('tt-os').textContent='Đạo hữu ('+d.count+' online)';
  var P=d.players||d.online||[];
  document.getElementById('tt-ol').innerHTML=P.map(function(u){var on=d.players?u.ago<90:true;
-  return'<li><b>'+esc(u.name)+'</b> <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
+  return'<li>'+nm(u.name)+' <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
 }
 function drawHead(){
  var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
  if(me){
-  head.innerHTML='<div class="tt-c"><div>Xin chào, <b>'+esc(me.name)+'</b> <button type="button" class="tt-x" id="tt-out">Đăng xuất</button></div>'+
-   '<div>Cấp độ hiện tại của bạn là <b>'+esc(me.label)+'</b></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
+  head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button></div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
    '<div class="tt-d">Đã tu luyện '+me.days+' ngày'+(me.next?' · còn '+me.next+' ngày nữa để đột phá':' · đã đạt đỉnh')+'</div></div>';
   document.getElementById('tt-out').onclick=function(){var t=tok;setTok('');me=null;api('/logout',{token:t}).catch(function(){});drawHead()};
  }else{
