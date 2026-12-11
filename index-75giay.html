@@ -418,11 +418,12 @@ function dbtUpdate(){
  dbtRender();
 }
 const HIST_API='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=mbmg&date=';   /* kỳ đã lưu trong D1 (cron) */
+let LASTHIST=0;   /* lần cuối tải kỳ đã lưu: tải lại mỗi 60 giây để thống kê theo kịp cron */
 const vnDayStr=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);   /* ngày theo giờ Việt Nam */
 async function dayLoad(){   /* tai ca ngay hom nay: uu tien kỳ đã lưu (D1), neu khong co thi goi API (mot lan; that bai thi lan poll sau thu lai) */
- if(DAYOK||DAYBUSY)return;DAYBUSY=true;
+ if(DAYBUSY)return;DAYBUSY=true;
  try{
-  try{const j=parseList(await getJSON(HIST_API+vnDayStr()));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR=''}}catch(e){DAYERR='lưu trữ: '+e.message}
+  if(Date.now()-LASTHIST>=60000){LASTHIST=Date.now();try{const j=parseList(await getJSON(HIST_API+vnDayStr()));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR=''}}catch(e){DAYERR='lưu trữ: '+e.message}}
   if(!DAYOK)for(let t=0;t<APIS.length;t++){
   const u=APIS[(APIX+t)%APIS.length].replace(/limitNum=\d+/,'limitNum='+DAY_LIMIT);
   try{const j=parseList(await getJSON(u));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR='';break}DAYERR=(new URL(u).host)+': không có dữ liệu'}catch(e){DAYERR=(new URL(u).host)+': '+e.message}
