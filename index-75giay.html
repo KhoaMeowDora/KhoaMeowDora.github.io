@@ -372,7 +372,7 @@ const DB_MAXN=79;      /* toi da 79 so: nhieu hon thi khong sao chep va khong ti
 const DB_PAYOUT=99.7;  /* 1 an 99.7: trung 1 so thu ve 99.7 tren 1 diem von */
 const DAY_LIMIT=1300;  /* so ky xin API khi tai ca ngay (toi da 1152 ky/ngay + phan cuoi hom qua) */
 const DAYDB={},RES={};  /* DAYDB: ky -> 27 so (ca ngay); RES: ky -> [so so da dat, trung?] */
-let DBS={n:0,w:0,stake:0,ret:0,skip:0,last:null,rows:[]},RES_DAY='',DAYOK=false,DAYBUSY=false;
+let DBS={n:0,w:0,stake:0,ret:0,skip:0,last:null,rows:[]},RES_DAY='',DAYOK=false,DAYBUSY=false,DAYERR='';
 function dbtMerge(DBx){Object.keys(DBx).forEach(k=>{DAYDB[k]=DBx[k]})}
 /* Chuoi 1 tai ky b: cac so co cau chay dung 1 ky (so va so dao); D = mang ma chu so tung ky, T2 = 2 so cuoi giai DB tung ky */
 function dbtChain1(D,T2,b){
@@ -421,7 +421,7 @@ async function dayLoad(){   /* tai ca ngay hom nay tu API (mot lan; that bai thi
  if(DAYOK||DAYBUSY)return;DAYBUSY=true;
  try{for(let t=0;t<APIS.length;t++){
   const u=APIS[(APIX+t)%APIS.length].replace(/limitNum=\d+/,'limitNum='+DAY_LIMIT);
-  try{const j=parseList(await getJSON(u));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;break}}catch(e){}
+  try{const j=parseList(await getJSON(u));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR='';break}DAYERR=(new URL(u).host)+': không có dữ liệu'}catch(e){DAYERR=(new URL(u).host)+': '+e.message}
  }}finally{DAYBUSY=false}
  dbtUpdate();
 }
@@ -432,7 +432,7 @@ function dbtRender(){
  let h='<div class="sec">THỐNG KÊ LÃI/LỖ <span>hôm nay</span></div>';
  if(!DBX)h+='<div class="dim">Đang Off: thống kê chỉ tính khi bật On.</div>';
  else{
-  if(!DAYOK)h+='<div class="dim">Đang tải dữ liệu cả ngày từ API…</div>';
+  if(!DAYOK)h+='<div class="dim">'+(DAYERR?'Chưa tải được cả ngày ('+DAYERR+'). Sẽ thử lại…':'Đang tải dữ liệu cả ngày từ API…')+'</div>';
   if(!T.n)h+='<div class="dim">Chưa có kỳ nào được tính.</div>';
   else{
    h+='<div class="r"><span>Số kỳ đã chơi</span><span>'+T.n+'</span></div>'+
