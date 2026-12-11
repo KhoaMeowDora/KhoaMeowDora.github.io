@@ -898,9 +898,9 @@ $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
 run();
 
-const defK=m=>m==='x2'?(analyzeX2(keys.length-1,1).longest||1):m==='c3'?(analyze3(keys.length-1,1).longest||1):m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(analyze(keys.length-1,1,DBSET()).longest||1):(analyze(keys.length-1,1,L,m==='bt').longest||1));
+const defK=m=>m==='x2'?(analyzeX2(keys.length-1,1).longest||1):m==='c3'?(analyze3(keys.length-1,1).longest||1):m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(m==='db'?(DBX?1:(analyze(keys.length-1,1,DBSET()).longest||1)):(analyze(keys.length-1,1,L,m==='bt').longest||1));
 window.__setDbx=v=>{DBX=v;if(MODE!=='db')return;$('k').value=defK('db');$('hist').style.display='none';run();dbtUpdate()};
-window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=KS[m]!=null?KS[m]:defK(m);
+window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=(m==='db'&&DBX)?defK(m):(KS[m]!=null?KS[m]:defK(m));
  $('hist').style.display='none';run();dbtRender();
  {const r=document.getElementById('dbx-row');if(r)r.style.display=(m==='db')?'':'none'}
  const t=$('ttl');t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2000)};   /* chu tieu de nhap nhay 2 giay */
@@ -988,6 +988,7 @@ function applyLive2(res,ks){
  if(!wasDefault&&b&&[...b.options].some(o=>o.value===savedBien)){
   b.value=savedBien;k.value=savedK;b.dispatchEvent(new Event('change'));   /* giữ lựa chọn của bạn */
  }
+ if(MODE==='db'&&DBX&&k&&k.value!=='1'){k.value='1';k.dispatchEvent(new Event('change'))}   /* Giai DB (On): luon ve chuoi 1 de sao chep so */
  PREV_LATEST=ks[ks.length-1]||null;
 }
 function pull(){
