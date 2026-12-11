@@ -186,7 +186,7 @@ small{color:var(--dim)}
 .mus{margin-left:auto;background:#000;color:var(--gbright,#4dff7a);border:1px solid var(--line,#2e2e2e);border-radius:12px;padding:4px 12px;cursor:pointer;line-height:0}
 .mus svg{width:18px;height:18px}
 .mus.off{color:var(--dim,#7d7d7d)}
-.cpb{font:inherit;background:#000;color:var(--gbright);border:1px solid var(--green);padding:6px 12px;cursor:pointer}
+.cpb{font:inherit;background:#000;color:var(--amber);border:1px solid var(--amber);padding:6px 12px;cursor:pointer}
 .cpb:active{background:var(--green);color:#000}
 .cpb:disabled{color:var(--dim);border-color:var(--line)}
 .cp-row{margin:6px 0}
@@ -687,7 +687,7 @@ function run(){
   xl.querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
   if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai */
    const cpl=[];lst.forEach(e=>{cpl.push(p2(e.key));if(e.key!==rev(e.key))cpl.push(p2(rev(e.key)))});
-   const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so)';
+   const btn=$('cp-btn'),lab='Copy All ('+cpl.length+' Số)';
    btn.textContent=lab;btn.disabled=!cpl.length;
    btn.onclick=()=>{copyText(cpl.join(',')).then(()=>{btn.textContent='Da sao chep ✓'}).catch(()=>{btn.textContent='Khong sao chep duoc'}).then(()=>setTimeout(()=>{btn.textContent=lab},1500))};
   }
