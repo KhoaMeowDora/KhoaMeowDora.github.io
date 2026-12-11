@@ -408,12 +408,12 @@ function dbtUpdate(){
      const list=dbtChain1(D,T2,t-1);r=RES[k]=[list.length,list.includes(T2[t])?1:0];
     }
     if(!r[0])continue;                                           /* khong co so de dat */
-    if(r[0]>DB_MAXN){S.skip++;S.rows.push({k:k.slice(11),stake:r[0],skip:true});continue}   /* qua 79 so: khong choi, van hien thi trong chi tiet */
+    if(r[0]>DB_MAXN){S.skip++;S.rows.push({k:k.slice(11),t:(META[k]||'').slice(11,16),stake:r[0],skip:true});continue}   /* qua 79 so: khong choi, van hien thi trong chi tiet */
     S.n++;S.stake+=r[0];if(r[1]){S.w++;S.ret+=DB_PAYOUT}
-    S.last={k:k.slice(11),res:T2[t],stake:r[0],win:!!r[1]};
+    S.last={k:k.slice(11),t:(META[k]||'').slice(11,16),res:T2[t],stake:r[0],win:!!r[1]};
     S.rows.push(S.last);
    }
-   S.rows=S.rows.slice(-30).reverse();   /* chi tiet: 30 ky gan nhat, moi nhat o tren */
+   S.rows=S.rows.reverse();   /* chi tiet: tat ca ky trong ngay hien tai, moi nhat o tren */
    DBS=S;
   }
  }
@@ -456,11 +456,11 @@ function dbtRender(){
  /* ---- Chi tiet lai lo: 30 ky gan nhat, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
- let d='<div class="sec">CHI TIẾT LÃI LỖ <span>30 kỳ gần nhất</span></div>';
+ let d='<div class="sec">CHI TIẾT LÃI LỖ <span>cả ngày</span></div>';
  T.rows.forEach(r=>{
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
-  if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
-  d+='<div class="dr"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+'</span></span>'+
+  if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
+  d+='<div class="dr"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span>'+
    '<span class="kq '+(r.win?'up':'dn')+'">KQ: '+(r.win?'Win':'Lose')+'</span>'+
    '<span class="lr"><span>'+(r.win?'Lãi:':'Lỗ:')+'</span><span class="'+c+'">'+(r.win?'+':'-')+pf.toFixed(1)+'</span></span></div>';
  });
