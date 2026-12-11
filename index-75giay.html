@@ -199,7 +199,7 @@ small{color:var(--dim)}
 .dbt .r span:first-child{color:var(--dim)}
 .dbt .r span.n{color:inherit}
 #dbdetail .dr{display:grid;grid-template-columns:158px 1fr 118px;align-items:center;column-gap:8px;padding:5px 0;border-bottom:1px dotted var(--line);font-size:13px}
-#dbdetail .dr .ks{color:var(--amber)}
+#dbdetail .dr .ks{color:var(--amber);display:inline-block;min-width:6ch;font-variant-numeric:tabular-nums}
 #dbdetail .dr .lf{white-space:nowrap}
 #dbdetail .dr .kn{color:var(--dim)}
 #dbdetail .dr .kq{color:#fff;font-weight:normal}
@@ -207,7 +207,7 @@ small{color:var(--dim)}
 #dbdetail .dr .kq b.dn{color:var(--red)}
 #dbdetail .dr .lr{display:grid;grid-template-columns:40px 1fr;text-align:left}
 #dbdetail .dr .lr>span:first-child{color:var(--dim)}
-#dbdetail .dr .lr>span:last-child{text-align:right;font-weight:bold}
+#dbdetail .dr .lr>span:last-child{text-align:right;font-weight:bold;font-variant-numeric:tabular-nums}
 #dbdetail .dr.skip{opacity:.4}
 #dbdetail .dr.skip .kq{grid-column:2 / 4;color:var(--dim);font-weight:normal}
 .dbt .up{color:var(--gbright);font-weight:bold}
@@ -220,7 +220,8 @@ small{color:var(--dim)}
 .gc:active{background:#001a00}
 .wkt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
 .wkt th{color:var(--dim);font-weight:normal}
-.wkt th,.wkt td{padding:4px 2px;border-bottom:1px dotted var(--line);text-align:right}
+.wkt th,.wkt td{padding:4px 3px;border-bottom:1px dotted var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wkt .sn{display:inline-block;min-width:2ch;text-align:right}
 .wkt th:first-child,.wkt td:first-child{text-align:left}
 .wkt td:first-child{color:var(--amber)}
 .wkt .up,#wkdays .up{color:var(--gbright);font-weight:bold}
@@ -467,8 +468,8 @@ function dbtRender(){
  /* ---- Chi tiet lai lo: 30 ky gan nhat, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
- let d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+Math.min(48,T.rows.length)+' kỳ gần nhất</span></div>';
- T.rows.slice(0,48).forEach(r=>{
+ let d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+Math.min(30,T.rows.length)+' kỳ gần nhất</span></div>';
+ T.rows.slice(0,30).forEach(r=>{
   const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
   if(r.skip){d+='<div class="dr skip"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span><span class="kq">Không Đặt Cược!</span></div>';return}
   d+='<div class="dr"><span class="lf"><span class="ks">'+r.stake+' số</span> <span class="kn">#'+r.k+(r.t?' ('+r.t+')':'')+'</span></span>'+
@@ -1059,8 +1060,8 @@ function hourTable(H){
   const hh=String(i).padStart(2,'0')+'h';
   if(!b.n){h+='<tr style="color:var(--dim)"><td>'+hh+'</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>';continue}
   h+='<tr><td>'+hh+'</td><td class="up">'+b.w+'</td><td class="dn">'+b.l+'</td><td class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</td>'+
-   (b.sl?'<td class="dn">'+b.sl+' lần · '+b.ml+'</td>':'<td style="color:var(--dim)">–</td>')+
-   (b.sw?'<td class="up">'+b.sw+' lần · '+b.mw+'</td>':'<td style="color:var(--dim)">–</td>')+'</tr>'}
+   (b.sl?'<td class="dn"><span class="sn">'+b.sl+'</span> lần·<span class="sn">'+b.ml+'</span></td>':'<td style="color:var(--dim)">–</td>')+
+   (b.sw?'<td class="up"><span class="sn">'+b.sw+'</span> lần·<span class="sn">'+b.mw+'</span></td>':'<td style="color:var(--dim)">–</td>')+'</tr>'}
  return h+'</table>';
 }
 let WKSEL=null;   /* ngay dang mo trong "Thong ke theo N ngay" (null = dong) */
@@ -1076,11 +1077,10 @@ function weekRender(){
  nd.style.display=show;
  const R=weekCalc(WEEKDB);
  /* ---- Thong ke theo gio (tong 7 ngay) ---- */
- const rows=R.H.map((b,h)=>Object.assign({h},b)).filter(b=>b.n>0);
- if(!rows.length){el.innerHTML=''}
+ if(!R.H.some(b=>b.n>0)){el.innerHTML=''}
  else{
   let h='<div class="sec">THỐNG KÊ THEO GIỜ <span>7 ngày gần nhất</span></div>';
-  h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chuỗi dài = từ 3 tay thắng/thua liên tiếp trong cùng một giờ, kỳ không đặt cược không làm ngắt chuỗi (cột “lần · dài nhất”). Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
+  h+='<div style="color:var(--dim);font-size:12px">Mỗi giờ gộp các kỳ quay trong giờ đó trong 7 ngày. Chuỗi dài = từ 3 tay thắng/thua liên tiếp trong cùng một giờ, kỳ không đặt cược không làm ngắt chuỗi (cột “số lần · chuỗi dài nhất”). Chỉ là thống kê quá khứ, không dự đoán kỳ sau.</div>';
   el.innerHTML=h+hourTable(R.H);
  }
  /* ---- Thong ke theo N ngay: moi ngay 1 muc [dd/mm], toi da 7 ngay gan nhat, ngay xa nhat tu bi bo ---- */
