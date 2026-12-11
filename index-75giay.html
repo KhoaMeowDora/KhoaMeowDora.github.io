@@ -193,6 +193,9 @@ small{color:var(--dim)}
 .dbt{margin:14px 0}
 .dbt .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dotted var(--line)}
 .dbt .r span:first-child{color:var(--dim)}
+.dbt .r span.n{color:inherit}
+#dbdetail .r{font-size:13px}
+#dbdetail .up,#dbdetail .dn{font-weight:normal}
 .dbt .up{color:var(--gbright);font-weight:bold}
 .dbt .dn{color:var(--red);font-weight:bold}
 </style>
@@ -289,6 +292,7 @@ small{color:var(--dim)}
  
 
 <div id="dbstat" class="dbt" style="display:none"></div>
+<div id="dbdetail" class="dbt" style="display:none"></div>
 
 <details class="dim" style="margin:10px 0;text-align:center;font-size:12px">
   <summary style="cursor:pointer">Điều khoản sử dụng</summary>
@@ -347,7 +351,7 @@ const DB_MAXN=79;      /* toi da 79 so: nhieu hon thi khong sao chep va khong ti
 const DB_PAYOUT=99.7;  /* 1 an 99.7: trung 1 so thu ve 99.7 tren 1 diem von */
 const DAY_LIMIT=1300;  /* so ky xin API khi tai ca ngay (toi da 1152 ky/ngay + phan cuoi hom qua) */
 const DAYDB={},RES={};  /* DAYDB: ky -> 27 so (ca ngay); RES: ky -> [so so da dat, trung?] */
-let DBS={n:0,w:0,stake:0,ret:0,skip:0,last:null,note:''},RES_DAY='',DAYOK=false,DAYBUSY=false;
+let DBS={n:0,w:0,stake:0,ret:0,skip:0,last:null,rows:[]},RES_DAY='',DAYOK=false,DAYBUSY=false;
 function dbtMerge(DBx){Object.keys(DBx).forEach(k=>{DAYDB[k]=DBx[k]})}
 /* Chuoi 1 tai ky b: cac so co cau chay dung 1 ky (so va so dao); D = mang ma chu so tung ky, T2 = 2 so cuoi giai DB tung ky */
 function dbtChain1(D,T2,b){
@@ -367,14 +371,13 @@ function dbtUpdate(){
   let ks=Object.keys(DAYDB).sort();const L=ks.length;
   if(L>=3){
    const num=k=>+k.slice(11),day=ks[L-1].slice(0,10);
-   let s=L-1;while(s>0&&ks[s-1].slice(0,10)===day)s--;           /* ky dau tien cua ngay hom nay */
-   for(let t=s;t<L;t++)if(num(ks[t])===0)s=t;                     /* ky 0000 = ngay moi, reset */
+   let s=L-1;   /* ky dau cua ngay hien tai theo API: doi ngay hoac so ky bi reset (nho hon ky truoc) thi la ngay moi */
+   while(s>0&&ks[s-1].slice(0,10)===day&&num(ks[s])>num(ks[s-1]))s--;
    const o=Math.max(0,s-40);
    ks.slice(0,o).forEach(k=>{delete DAYDB[k]});ks=ks.slice(o);
    if(RES_DAY!==day){Object.keys(RES).forEach(k=>{delete RES[k]});RES_DAY=day}
    const D=ks.map(k=>Uint8Array.from(DAYDB[k].join(''),ch=>+ch)),T2=ks.map(k=>DAYDB[k][0].slice(-2));
-   const st=(num(ks[s-o])===0)?s-o+1:s-o,S={n:0,w:0,stake:0,ret:0,skip:0,last:null,note:''};
-   if(num(ks[s-o])>1)S.note='Dữ liệu API chỉ có từ kỳ #'+String(num(ks[s-o])).padStart(4,'0')+', chưa đủ từ kỳ 0001.';
+   const st=s-o,S={n:0,w:0,stake:0,ret:0,skip:0,last:null,rows:[]};
    for(let t=st;t<ks.length;t++){
     const k=ks[t];let r=RES[k];
     if(!r){
@@ -385,7 +388,9 @@ function dbtUpdate(){
     if(r[0]>DB_MAXN){S.skip++;continue}                          /* qua 79 so: khong choi */
     S.n++;S.stake+=r[0];if(r[1]){S.w++;S.ret+=DB_PAYOUT}
     S.last={k:k.slice(11),res:T2[t],stake:r[0],win:!!r[1]};
+    S.rows.push(S.last);
    }
+   S.rows=S.rows.slice(-30).reverse();   /* chi tiet: chi 30 ky gan nhat, moi nhat o tren */
    DBS=S;
   }
  }
@@ -401,13 +406,12 @@ async function dayLoad(){   /* tai ca ngay hom nay tu API (mot lan; that bai thi
 }
 function dbtRender(){
  const el=document.getElementById('dbstat');if(!el)return;
- if(MODE!=='db'){el.style.display='none';return}
+ if(MODE!=='db'){el.style.display='none';const x=document.getElementById('dbdetail');if(x)x.style.display='none';return}
  const T=DBS,pr=T.ret-T.stake;
  let h='<div class="sec">THỐNG KÊ LÃI/LỖ <span>hôm nay</span></div>';
  if(!DBX)h+='<div class="dim">Đang Off: thống kê chỉ tính khi bật On.</div>';
  else{
   if(!DAYOK)h+='<div class="dim">Đang tải dữ liệu cả ngày từ API…</div>';
-  if(T.note)h+='<div class="dim">'+T.note+'</div>';
   if(!T.n)h+='<div class="dim">Chưa có kỳ nào được tính.</div>';
   else{
    h+='<div class="r"><span>Số kỳ đã chơi</span><span>'+T.n+'</span></div>'+
@@ -419,8 +423,17 @@ function dbtRender(){
    if(T.last){const r=T.last;h+='<div class="dim" style="margin-top:6px">Kỳ #'+r.k+': ra '+r.res+' · '+(r.win?'trúng':'trượt')+' · vốn '+r.stake+(r.win?' · thu '+DB_PAYOUT:'')+'</div>'}
   }
  }
- h+='<div class="dim" style="margin-top:6px">Mỗi kỳ đặt 1 điểm cho mỗi số chuỗi 1, trúng thu '+DB_PAYOUT+'. Tối đa '+DB_MAXN+' số mỗi kỳ. Tính từ kỳ 0001, về kỳ 0000 thì reset.</div>';
+ h+='<div class="dim" style="margin-top:6px">Mỗi kỳ đặt 1 điểm cho mỗi số chuỗi 1, trúng thu '+DB_PAYOUT+'. Tối đa '+DB_MAXN+' số mỗi kỳ. Tính theo dữ liệu API, API sang ngày mới thì reset.</div>';
  el.innerHTML=h;el.style.display='block';
+ /* ---- Chi tiet lai lo: 30 ky gan nhat, chi khi bat On ---- */
+ const dt=document.getElementById('dbdetail');if(!dt)return;
+ if(!DBX||!T.rows.length){dt.style.display='none';return}
+ let d='<div class="sec">CHI TIẾT LÃI LỖ <span>30 kỳ gần nhất</span></div>';
+ T.rows.forEach(r=>{
+  const c=r.win?'up':'dn',pf=r.win?DB_PAYOUT-r.stake:r.stake;
+  d+='<div class="r"><span class="n">'+r.stake+' số</span><span class="'+c+'">Kết Quả: '+(r.win?'Trúng ':'Trượt ')+r.res+'</span><span class="'+c+'">'+(r.win?'Lãi: +':'Lỗ: -')+pf.toFixed(1)+'</span></div>';
+ });
+ dt.innerHTML=d;dt.style.display='block';
 }
 function init(DB){
 const keys=Object.keys(DB).sort().slice(-30);   /* chỉ giữ 30 kỳ gần nhất */
