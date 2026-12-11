@@ -430,13 +430,20 @@ function dbtUpdate(){
  }
  dbtRender();
 }
-const HIST_API='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=mbmg&date=';   /* kỳ đã lưu trong D1 (cron) */
+/* Dung chung 1 lan tai 7 ngay tu D1 cho ca thong ke hom nay (dayLoad) va thong ke tuan (weekLoad): 1 truy van thay vi 2 */
+let HISTP=null,HISTT=0;
+function histRange(){
+ if(HISTP&&Date.now()-HISTT<30000)return HISTP;
+ HISTT=Date.now();
+ HISTP=getJSON(HIST_RANGE+vnDayOff(-6)).then(parseList).catch(e=>{HISTP=null;HISTT=0;throw e});
+ return HISTP;
+}
 let LASTHIST=0;   /* lần cuối tải kỳ đã lưu: tải lại mỗi 60 giây để thống kê theo kịp cron */
 const vnDayStr=()=>new Date().toISOString().slice(0,10);   /* ngày của kỳ quay = ngày UTC (đổi ngày lúc 07:00 giờ VN), khớp ngày trong turnNum */
 async function dayLoad(){   /* tai ca ngay hom nay: uu tien kỳ đã lưu (D1), neu khong co thi goi API (mot lan; that bai thi lan poll sau thu lai) */
  if(DAYBUSY)return;DAYBUSY=true;
  try{
-  if(Date.now()-LASTHIST>=60000){LASTHIST=Date.now();try{const j=parseList(await getJSON(HIST_API+vnDayStr()));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR=''}}catch(e){DAYERR='lưu trữ: '+e.message}}
+  if(Date.now()-LASTHIST>=60000){LASTHIST=Date.now();try{const all=await histRange(),td=vnDayStr(),j={};Object.keys(all).forEach(k=>{if(k.startsWith(td))j[k]=all[k]});if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR=''}}catch(e){DAYERR='lưu trữ: '+e.message}}
   if(!DAYOK)for(let t=0;t<APIS.length;t++){
   const u=APIS[(APIX+t)%APIS.length].replace(/limitNum=\d+/,'limitNum='+DAY_LIMIT);
   try{const j=parseList(await getJSON(u));if(Object.keys(j).length){dbtMerge(j);DAYOK=true;DAYERR='';break}DAYERR=(new URL(u).host)+': không có dữ liệu'}catch(e){DAYERR=(new URL(u).host)+': '+e.message}
@@ -1022,7 +1029,7 @@ let WEEKDB=null,LASTWEEK=0,WEEKBUSY=false;
 async function weekLoad(){   /* tai lai moi 60 giay (cron luu moi phut); loi thi thu lai sau 15 giay */
  if(WEEKBUSY||Date.now()-LASTWEEK<60000)return;
  WEEKBUSY=true;LASTWEEK=Date.now();
- try{const j=parseList(await getJSON(HIST_RANGE+vnDayOff(-6)));if(Object.keys(j).length){WEEKDB=j;weekRender()}}
+ try{const j=await histRange();if(Object.keys(j).length){WEEKDB=j;weekRender()}}
  catch(e){LASTWEEK=Date.now()-45000}
  finally{WEEKBUSY=false}
 }
