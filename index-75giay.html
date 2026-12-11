@@ -221,6 +221,7 @@ small{color:var(--dim)}
 .wkt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
 .wkt th,.wkt td{padding:4px 2px;border-bottom:1px dotted var(--line);text-align:right}
 .wkt th:first-child,.wkt td:first-child{text-align:left}
+.wkt td:first-child{color:var(--amber)}
 .wkt .up{color:var(--gbright)}
 .wkt .dn{color:var(--red)}
 .wkd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -1016,11 +1017,11 @@ function applyLive2(res,ks){
 const HIST_RANGE='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=mbmg&from=';   /* kỳ đã lưu 7 ngày gần nhất */
 const vnDayOff=n=>new Date(Date.now()+7*3600e3+n*864e5).toISOString().slice(0,10);
 let WEEKDB=null,LASTWEEK=0,WEEKBUSY=false;
-async function weekLoad(){   /* tai lai moi 10 phut; loi thi thu lai sau 1 phut */
- if(WEEKBUSY||Date.now()-LASTWEEK<600000)return;
+async function weekLoad(){   /* tai lai moi 60 giay (cron luu moi phut); loi thi thu lai sau 15 giay */
+ if(WEEKBUSY||Date.now()-LASTWEEK<60000)return;
  WEEKBUSY=true;LASTWEEK=Date.now();
  try{const j=parseList(await getJSON(HIST_RANGE+vnDayOff(-6)));if(Object.keys(j).length){WEEKDB=j;weekRender()}}
- catch(e){LASTWEEK=Date.now()-540000}
+ catch(e){LASTWEEK=Date.now()-45000}
  finally{WEEKBUSY=false}
 }
 /* Tinh thang/thua cho tung ky theo cung quy tac nhu chi tiet lai lo, roi gom theo gio quay (tong 7 ngay + rieng tung ngay) */
@@ -1046,11 +1047,11 @@ function weekCalc(DBW){
 }
 /* Bang theo gio: luon du 24 dong, 23h o tren cung xuong 00h; gio chua co du lieu hien dau gach */
 function hourTable(H){
- let h='<table class="wkt"><tr><th>Giờ</th><th>Kỳ</th><th>Thắng</th><th>Thua</th><th>% thua</th><th>Lãi/Lỗ</th></tr>';
+ let h='<table class="wkt"><tr><th>Giờ</th><th>Thắng</th><th>Thua</th><th>Lãi/Lỗ</th></tr>';
  for(let i=H.length-1;i>=0;i--){const b=H[i];
   const hh=String(i).padStart(2,'0')+'h';
-  if(!b.n){h+='<tr style="color:var(--dim)"><td>'+hh+'</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>';continue}
-  h+='<tr><td>'+hh+'</td><td>'+b.n+'</td><td class="up">'+b.w+'</td><td class="dn">'+b.l+'</td><td>'+Math.round(b.l/b.n*100)+'%</td><td class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</td></tr>'}
+  if(!b.n){h+='<tr style="color:var(--dim)"><td>'+hh+'</td><td>–</td><td>–</td><td>–</td></tr>';continue}
+  h+='<tr><td>'+hh+'</td><td class="up">'+b.w+'</td><td class="dn">'+b.l+'</td><td class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</td></tr>'}
  return h+'</table>';
 }
 let WKSEL=null;   /* ngay dang mo trong "Thong ke theo N ngay" (null = dong) */
