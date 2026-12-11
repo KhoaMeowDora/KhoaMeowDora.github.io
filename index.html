@@ -149,9 +149,12 @@ small{color:var(--dim)}
 .sc-g{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--line);border-top:1px solid var(--line)}
 .sc-g button{background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}
 .sc-g button{text-transform:uppercase}
-.x2r{display:flex;align-items:center;gap:8px;padding:5px 0}
-.x2r .c{width:46px;height:26px;flex:none}
-.x2r .c.w3{width:62px}
+.gh{color:var(--dim);font-size:12px;padding:8px 0 2px}
+.gwrap{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.gc{display:flex;align-items:center;gap:2px;cursor:pointer}
+.gc>span{color:var(--dim)}
+.gc .c{width:40px;height:26px;flex:none}
+.gc:active{background:#001a00}
 .sc-g button:active{background:var(--green);color:#000}
 .sc-g button.on{color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)}
 .sc-g button:last-child:nth-child(odd){grid-column:1/-1}
@@ -480,14 +483,15 @@ function run3(b,k){
  $('hero').style.display='block';
  let h='';
  if(!list.length)h='<div class="dim">Khong co so 3 cang nao.</div>';
- list.slice(0,60).forEach(n=>{h+='<div class="pr2 x2r" data-n="'+n+'"><div class="c mid w3"><b>'+p3(n)+'</b></div><span>· chay '+best[n]+' '+U+'</span></div>'});
+ {const gm=new Map();list.slice(0,60).forEach(n=>{if(!gm.has(best[n]))gm.set(best[n],[]);gm.get(best[n]).push(n)});
+ [...gm.keys()].sort((p,q)=>q-p).forEach(r=>{h+='<div class="gh">chay '+r+' '+U+' · '+gm.get(r).length+' so</div><div class="gwrap">'+gm.get(r).map(n=>'<div class="gc" data-n="'+n+'"><div class="c mid w3"><b>'+p3(n)+'</b></div></div>').join('')+'</div>'})}
  if(list.length>60)h+='<small>...</small>';
  $('x2list').innerHTML=h;
  $('board-t').textContent='LO 3 CANG LOTO';$('grid').style.display='none';$('x2list').style.display='block';
  $('from').textContent=U+' '+fmt(keys[b]);
  $('board').style.display='block';
  if(typeof renderLive==='function')renderLive();
- $('x2list').querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
+ $('x2list').querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
  OPEN=()=>{if(top.length)detail3(top[0],null)};
 }
 function showChain3(x,b,n,sc){
@@ -570,13 +574,14 @@ function runX2(b,k){
  $('hero').style.display='block';
  let h='';
  if(!a.list.length)h='<div class="dim">Khong co cap xien nao.</div>';
- a.list.slice(0,60).forEach(q=>{h+='<div class="pr2 x2r" data-n="'+q+'"><div class="c mid"><b>'+p2(Math.floor(q/100))+'</b></div><span>-</span><div class="c mid"><b>'+p2(q%100)+'</b></div><span>· chay '+a.best[q]+' '+U+'</span></div>'});
+ {const gm=new Map();a.list.slice(0,60).forEach(q=>{if(!gm.has(a.best[q]))gm.set(a.best[q],[]);gm.get(a.best[q]).push(q)});
+ [...gm.keys()].sort((p,q)=>q-p).forEach(r=>{h+='<div class="gh">chay '+r+' '+U+' · '+gm.get(r).length+' cap</div><div class="gwrap">'+gm.get(r).map(q=>'<div class="gc" data-n="'+q+'"><div class="c mid"><b>'+p2(Math.floor(q/100))+'</b></div><span>-</span><div class="c mid"><b>'+p2(q%100)+'</b></div></div>').join('')+'</div>'})}
  if(a.list.length>60)h+='<small>...</small>';
  $('x2list').innerHTML=h;
  $('from').textContent=U+' '+fmt(keys[b]);
  $('board').style.display='block';
  if(typeof renderLive==='function')renderLive();
- $('x2list').querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detailX2(+el.dataset.n,el));
+ $('x2list').querySelectorAll('.gc').forEach(el=>el.onclick=()=>detailX2(+el.dataset.n,el));
  OPEN=()=>{if(top.length)detailX2(top[0],null)};
 }
 function detailX2(q,td){
@@ -669,11 +674,17 @@ function run(){
   let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO')))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
   if(DBM)lh+='<div class="cp-row"><button type="button" id="cp-btn" class="cpb"></button></div>';
-  lst.slice(0,60).forEach(e=>{const bx=v=>'<div class="c mid"><b>'+p2(v)+'</b></div>';
-   lh+='<div class="pr2 x2r" data-n="'+e.n+'">'+bx(e.key)+((BT||e.key===rev(e.key))?'':'<span>/</span>'+bx(rev(e.key)))+'<span>· chay '+e.run+' '+U+'</span></div>'});
+  {   /* cac so cung so ky chay gom vao 1 khoi, xep ngang, tu xuong dong (moi tab) */
+   const gm=new Map();lst.slice(0,60).forEach(e=>{if(!gm.has(e.run))gm.set(e.run,[]);gm.get(e.run).push(e)});
+   [...gm.keys()].sort((p,q)=>q-p).forEach(run=>{
+    const arr=gm.get(run);
+    lh+='<div class="gh">chay '+run+' '+U+' · '+arr.length+' so</div><div class="gwrap">'+
+     arr.map(e=>'<div class="gc" data-n="'+e.n+'"><div class="c mid"><b>'+p2(e.key)+'</b></div>'+((BT||e.key===rev(e.key))?'':'<span>/</span><div class="c mid"><b>'+p2(rev(e.key))+'</b></div>')+'</div>').join('')+'</div>';
+   });
+  }
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
-  xl.querySelectorAll('.x2r').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
+  xl.querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
   if(DBM){   /* Cau giai dac biet: sao chep tat ca so cua chuoi k hien tai */
    const cpl=[];lst.forEach(e=>{cpl.push(p2(e.key));if(e.key!==rev(e.key))cpl.push(p2(rev(e.key)))});
    const btn=$('cp-btn'),lab='Sao chep tat ca ('+cpl.length+' so)';
