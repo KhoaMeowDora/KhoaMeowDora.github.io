@@ -227,6 +227,12 @@ small{color:var(--dim)}
 .wkh .cpb{padding:6px 0;text-align:center}
 .wkh .cpb.on{background:var(--green);color:#000}
 .wkh .cpb:disabled{opacity:.35}
+.gtabs{display:flex;border:1px solid var(--line);margin:8px 0 4px}
+.gtabs button{flex:1;min-width:0;font:inherit;background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);padding:9px 4px;cursor:pointer;letter-spacing:.03em;white-space:nowrap}
+.gtabs button:last-child{border-right:0}
+.gtabs button::after{content:" ✓";color:var(--green)}
+.gtabs button.on{color:var(--gbright);box-shadow:inset 0 0 0 1px var(--green)}
+#gnote{margin:0 0 6px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -273,7 +279,9 @@ small{color:var(--dim)}
   <a href="./index-75giay.html" class="on">SIEU TOC</a>
  </div>
  
- <div class="title" id="ttl">Cau Loto Truyen Thong</div>
+ <div class="gtabs" id="gtabs"><button type="button" data-g="mbmg">XSMB 75 GIÂY</button><button type="button" data-g="miba45">XSMB 45 GIÂY</button></div>
+<div class="dim" id="gnote"></div>
+<div class="title" id="ttl">Cau Loto Truyen Thong</div>
  <div class="dim">Chi la thong ke qua khu, khong dam bao ket qua ky sau.</div>
 
 <div class="sc" id="soicau">
@@ -305,7 +313,7 @@ small{color:var(--dim)}
   <div class="chips" id="chips"></div>
  </div>
 
- <div class="sec" id="live-sec">XSMB 75 GIAY <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div>
+ <div class="sec" id="live-sec"><span id="live-title">XSMB 75 GIÂY</span> <span id="clk" style="color:var(--amber);font-variant-numeric:tabular-nums"></span></div>
    <div id="dino-box" style="display:none">
    <canvas id="dino" width="600" height="150" style="display:block;width:100%;max-width:600px;margin:6px auto;background:#000;border:1px solid var(--line);image-rendering:pixelated"></canvas>
   </div>
@@ -383,6 +391,14 @@ RealData.trim().split('\n').forEach(l=>{
 var DBX=true;   /* Gan giai dac biet hon: true=On (khop 2 so cuoi DB, tinh ca so dao), false=Off (chi can dung 1 chu so) */
 var MODE='loto',KS={loto:null,n2:null,bt:null,db:null};   /* chi con trang LOTO */   /* trang hien tai va gia tri k rieng cua tung trang */
 /* ===== THONG KE LAI/LO cau giai dac biet: tinh TRUC TIEP tu du lieu API cua ca ngay hom nay (tu ky 0001), moi ky dat 1 diem vao tung so chuoi 1 ===== */
+/* ===== Chon game: XSMB 75 giay (mbmg) / XSMB 45 giay (miba45). Chi KET QUA TRUC TIEP doi theo game; thong ke, soi cau van tinh theo mbmg ===== */
+const GAMES={
+ mbmg:{sec:75,label:'XSMB 75 GIÂY',apis:null},
+ miba45:{sec:45,label:'XSMB 45 GIÂY',apis:['https://www.kqxs88.live/api/front/open/lottery/history/list/game?limitNum=30&gameCode=miba45','https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba45']}
+};
+let GAMEKEY='mbmg';try{const s=localStorage.getItem('gm_game');if(s&&GAMES[s])GAMEKEY=s}catch(e){}
+const META45={};   /* gio quay cua XSMB 45 giay (rieng, tranh ghi de META cua 75 giay) */
+const liveApis=()=>GAMEKEY==='mbmg'?APIS:GAMES.miba45.apis;
 const DB_MAXN=79;      /* toi da 79 so: nhieu hon thi khong sao chep va khong tinh lai/lo */
 const DB_PAYOUT=99.7;  /* 1 an 99.7: trung 1 so thu ve 99.7 tren 1 diem von */
 const DAY_LIMIT=199;  /* nguon API chi cho toi da 199 ky moi lan goi (ca ngay lay tu D1 qua /history) */
@@ -1010,7 +1026,7 @@ function keepPos(el,fn){
 }
 const openNoScroll=()=>{window.NOSCROLL=true;try{if(OPEN)OPEN()}finally{window.NOSCROLL=false}};   /* bam de xuat: mo chi tiet nhung khong tu cuon */
 /* Bang ket qua ky moi nhat, nam ngay duoi dong XSMB 75 GIAY TRUC TIEP */
-{const el=$('live-res'),last=keys[keys.length-1];
+if(GAMEKEY==='mbmg'){const el=$('live-res'),last=keys[keys.length-1];
  if(last&&META[last])LAST_OPEN=Date.parse(META[last].replace(' ','T')+'+07:00')||0;
  if(!last){el.innerHTML=''}
  else if(last!==LIVE_KEY){LIVE_KEY=last;el.innerHTML=resTable(last,null,null);rollDigits(el)}   /* ky moi -> quay so */
@@ -1026,26 +1042,27 @@ const APIS=[
 ];
 var APIX=0;   /* nho nguon dang chay duoc */
 function getJSON(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('het thoi gian')),8000))])}
-function parseList(j){
+function parseList(j,game='mbmg'){
+ const M=game==='mbmg'?META:META45;
  const out={},list=(j&&j.t&&j.t.issueList)||[];
  list.forEach(it=>{
   const m=String(it.turnNum).match(/(\d{2})\/(\d{2})\/(\d{4})-(\d+)/);if(!m)return;
   const key=m[3]+'-'+m[2]+'-'+m[1]+'-'+m[4].padStart(4,'0');
   const vals=[];try{JSON.parse(it.detail).forEach(g=>String(g).split(',').forEach(x=>vals.push(x.trim())))}catch(e){return}
-  if(vals.length===27&&vals.every((x,q)=>x.length===LENS[q])){out[key]=vals;if(it.openTime)META[key]=it.openTime}
+  if(vals.length===27&&vals.every((x,q)=>x.length===LENS[q])){out[key]=vals;if(it.openTime)M[key]=it.openTime}
  });
   try{const t=j&&j.t;if(t&&t.openTime&&t.serverTime){
    const nx=Date.parse(String(t.openTime).replace(' ','T')+'+07:00'),st=Date.parse(String(t.serverTime).replace(' ','T')+'+07:00');
-   if(nx&&st&&nx-st>-5000&&nx-st<=90000){SRV.off=st-Date.now();SRV.next=nx;SRV.ok=true}   /* chi dung khi hop le, neu khong quay lai cach cu */
+   if(game===GAMEKEY&&nx&&st&&nx-st>-5000&&nx-st<=GAMES[game].sec*1000+15000){SRV.off=st-Date.now();SRV.next=nx;SRV.ok=true}   /* chi dung khi hop le, neu khong quay lai cach cu */
   }}catch(e){}
  return out;
 }
 async function loadLive(){
  let lastErr='';
- for(let t=0;t<APIS.length;t++){
-  const i=(APIX+t)%APIS.length;
+ for(let t=0;t<liveApis().length;t++){
+  const i=(APIX+t)%liveApis().length;
   try{
-   const DBx=parseList(await getJSON(APIS[i]));
+   const DBx=parseList(await getJSON(liveApis()[i]),GAMEKEY);
    const n=Object.keys(DBx).length;
    if(!n)throw new Error('khong co du lieu');
    APIX=i;
@@ -1177,14 +1194,53 @@ function weekRender(){
 function pull(){
  if(PULLING)return Promise.resolve();
  PULLING=true;
+ const G0=GAMEKEY;
  return loadLive().then(res=>{
-  applyLive(res);
+  if(G0!==GAMEKEY)return;
+  if(GAMEKEY==='mbmg')applyLive(res);else render45(res);
   if(res&&res.DB){dayLoad();dbtUpdate();weekLoad()}
   if(window.hideBoot)window.hideBoot(!!(res&&res.DB));
   if(window.__netState)window.__netState(!!(res&&res.DB));   /* mat mang -> khung long tu choi */
  }).finally(()=>{PULLING=false});
 }
 pull();
+const PRIZES45=[['Dac biet',[1],'db'],['Giai nhat',[1]],['Giai nhi',[2]],['Giai ba',[3,3]],['Giai tu',[4]],['Giai nam',[3,3]],['Giai sau',[3]],['Giai bay',[4]]];
+function table45(nums){
+ let idx=0,h='';
+ PRIZES45.forEach(([name,rows,cls])=>{
+  h+='<div class="pr '+(cls||'')+'"><div class="pl">'+name+'</div><div class="pv">';
+  rows.forEach(c=>{h+='<div class="vr">';for(let q=0;q<c;q++){const v=nums[idx];let t2='';
+   for(let t=0;t<v.length;t++){const ch=v[t];t2+=(t>=v.length-2?'<u>'+ch+'</u>':ch)}
+   idx++;h+='<span>'+t2+'</span>'}h+='</div>'});
+  h+='</div></div>';
+ });
+ return '<div class="tb">'+h+'</div>';
+}
+/* Bang ket qua ky moi nhat cua XSMB 45 giay */
+function render45(res){
+ if(!res||!res.DB||!Object.keys(res.DB).length)return;
+ const el=document.getElementById('live-res');
+ const keys=Object.keys(res.DB).sort(),last=keys[keys.length-1];
+ if(META45[last])LAST_OPEN=Date.parse(META45[last].replace(' ','T')+'+07:00')||0;
+ if(last!==LIVE_KEY){LIVE_KEY=last;el.innerHTML=table45(res.DB[last]);rollDigits(el)}
+ else if(!ROLLING){el.innerHTML=table45(res.DB[last])}
+}
+function paintGame(){
+ document.querySelectorAll('#gtabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===GAMEKEY));
+ const t=document.getElementById('live-title');if(t)t.textContent=GAMES[GAMEKEY].label;
+ const n=document.getElementById('gnote');
+ if(n)n.textContent=GAMEKEY==='mbmg'?'':'Thống kê, soi cầu và lãi/lỗ vẫn tính theo XSMB 75 giây. Kết quả trực tiếp và lịch sử trong ngày là của XSMB 45 giây (chỉ có các kỳ đã được lưu).';
+}
+function setGame(k){
+ if(k===GAMEKEY||!GAMES[k])return;
+ GAMEKEY=k;try{localStorage.setItem('gm_game',k)}catch(e){}
+ SRV={ok:false,off:0,next:0};LAST_OPEN=0;APIX=0;LIVE_KEY=null;PREV_SIG=null;
+ document.getElementById('live-res').innerHTML='';
+ paintGame();
+ pull();
+}
+document.querySelectorAll('#gtabs button').forEach(b=>b.addEventListener('click',()=>setGame(b.dataset.g)));
+paintGame();
 /* XSMB 75 giay: quay lien tuc, moi ky cach nhau 75 giay -> lam moi moi 5 giay */
 function inDrawWindow(){return true}
 var LASTPULL=Date.now();
@@ -1192,7 +1248,7 @@ window.addEventListener('online',function(){LASTPULL=Date.now();pull();});   /* 
 setInterval(function(){
  var near=false;   /* sap toi gio quay hoac dang cho ket qua: lay du lieu moi 0,7 giay */
  try{if(SRV.ok){var ms=SRV.next-(Date.now()+SRV.off);near=ms<=3000&&ms>=-30000}
-  else if(LAST_OPEN){var e=(((Date.now()-LAST_OPEN)/1000)%75+75)%75;near=e>=72||e<4}}catch(x){}
+  else if(LAST_OPEN){var S=GAMES[GAMEKEY].sec,e=(((Date.now()-LAST_OPEN)/1000)%S+S)%S;near=e>=S-3||e<4}}catch(x){}
  var gap=near?700:5000;
  if(Date.now()-LASTPULL>=gap){LASTPULL=Date.now();pull();}
 },300);
