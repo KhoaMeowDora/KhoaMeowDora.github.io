@@ -220,9 +220,11 @@ small{color:var(--dim)}
 .road{--rc:20px;box-sizing:border-box;height:124px;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);background:#000;-webkit-overflow-scrolling:touch;scrollbar-width:thin;margin:6px 0}
 .road .rg{display:grid;grid-template-rows:repeat(6,var(--rc));width:max-content}
 .road .rg i{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:var(--rc);height:var(--rc);border-right:1px solid #1c1c1c;border-bottom:1px solid #1c1c1c}
-.road .rg u{display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:3px solid}
+.road .rg u{display:block;box-sizing:border-box;width:calc(var(--rc)*.7);height:calc(var(--rc)*.7);border-radius:50%;border:calc(var(--rc)*.15) solid}
+.road.fix{overflow:hidden;touch-action:pan-y}   /* cau co dinh: khong vuot ngang */
 .road .rg u.w{border-color:#00d24a}
 .road .rg u.l{border-color:#ff3b3b}
+.road .rg u.sk{border-color:#8c8c8c}   /* khong cuoc (Tai = Xiu) */
 .road .rg u.xiu{border-color:#3b9eff}
 .road .rg u.tai{border-color:#ff3b3b}
 .wkh{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
@@ -437,7 +439,17 @@ function roadHTML(seq,id,yes='w',no='l'){
  const L=roadLayout(seq),cols=Math.max(ROAD_MIN_COLS,L.cols),g=new Map();
  L.cells.forEach(x=>g.set(x[0]+','+x[1],x[2]));
  let h='<div class="road" data-id="'+id+'"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)?yes:no)+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)===null?'sk':(g.get(k)?yes:no))+'"></u>':'')+'</i>'}
+ return h+'</div></div>';
+}
+/* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 10px), van thua thi bo cot cu nhat */
+function roadFixedHTML(seq,id,W){
+ const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
+ let rc=Math.min(20,Math.floor(avail/Math.max(2*fc,24)));if(rc<10)rc=10;
+ const cols=Math.max(1,Math.floor(avail/rc)),off=Math.max(0,fc-cols),g=new Map();
+ L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
+ let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc+'px;height:'+(rc*ROAD_ROWS+4)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?'w':'l'))+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 /* gan HTML vao root: cung bang cau thi giu vi tri cuon (neu dang o cuoi thi bam theo cuoi), bang khac thi cuon ve cuoi */
@@ -445,14 +457,14 @@ function roadKeep(root,html){
  const o=root.querySelector('.road'),keep=o?{id:o.dataset.id,l:o.scrollLeft,end:o.scrollLeft+o.clientWidth>=o.scrollWidth-4}:null;
  root.innerHTML=html;
  const n=root.querySelector('.road');
- if(n)n.scrollLeft=(keep&&keep.id===n.dataset.id&&!keep.end)?keep.l:n.scrollWidth;
+ if(n&&!n.classList.contains('fix'))n.scrollLeft=(keep&&keep.id===n.dataset.id&&!keep.end)?keep.l:n.scrollWidth;
 }
 /* Bang cau Tai Xiu: bo cuc cau nhu cu (roadLayout) + them cot trong ben phai de luon con ~50% o chua fill */
 function beadHTML(seq,id,yes='w',no='l'){
  const L=roadLayout(seq),fc=L.cols,vis=Math.ceil((window.innerWidth||360)/20)+2,cols=fc+vis,g=new Map();
  L.cells.forEach(x=>g.set(x[0]+','+x[1],x[2]));
  let h='<div class="road" data-id="'+id+'" data-fc="'+fc+'"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)?yes:no)+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)===null?'sk':(g.get(k)?yes:no))+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 function beadScroll(rd){
@@ -480,14 +492,14 @@ function dbtUpdate(){
      const list=dbtChain1(D,T2,t-1),sd=txSide(list);
      r=RES[k]=[list.length,list.includes(T2[t])?1:0,sd,sd?(txWin(sd,T2[t])?1:0):0];   /* [so luong so, trung?, ben Tai/Xiu dat, Tai Xiu trung?] */
     }
-    if(!r[0])continue;                                           /* khong co so de dat */
+    if(!r[0]){if(!r[2]){const tm0=(META[k]||'').slice(11,16);ST.skip++;ST.rows.push({k:k.slice(11),t:tm0,res:T2[t],stake:0,skip:true})}continue}   /* Tai Xiu: khong co so de dat cung la ky khong cuoc */                                           /* khong co so de dat */
     const tm=(META[k]||'').slice(11,16);
     /* --- Dac biet: moi so 1 diem, quá 79 số thi khong choi --- */
     if(r[0]>DB_MAXN){S.skip++;S.rows.push({k:k.slice(11),t:tm,stake:r[0],skip:true})}
     else{S.n++;S.stake+=r[0];if(r[1]){S.w++;S.ret+=DB_PAYOUT}
      S.last={k:k.slice(11),t:tm,res:T2[t],stake:r[0],win:!!r[1]};S.rows.push(S.last)}
     /* --- Tai Xiu: dat 50 so ben nhieu hon, bang nhau thi khong dat --- */
-    if(!r[2])ST.skip++;
+    if(!r[2]){ST.skip++;ST.rows.push({k:k.slice(11),t:tm,res:T2[t],stake:0,skip:true})}   /* Tai = Xiu: khong cuoc, van ghi vao cau (xam) */
     else{ST.n++;ST.stake+=TX_STAKE;if(r[3]){ST.w++;ST.ret+=DB_PAYOUT}
      ST.last={k:k.slice(11),t:tm,res:T2[t],stake:TX_STAKE,win:!!r[3],side:r[2]};ST.rows.push(ST.last)}
    }
@@ -543,15 +555,17 @@ function dbtRender(){
  /* ---- Chi tiet lai lo: bang cau (Big Road) cua GIO hien tai = toi da 48 ky, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
- let hr=null;for(const r of T.rows){if(!r.skip&&r.t){hr=r.t.slice(0,2);break}}   /* gio cua ky moi nhat */
- let use=T.rows.filter(r=>!r.skip&&(hr===null||(r.t&&r.t.slice(0,2)===hr))).reverse();   /* cu -> moi */
+ dt.style.display='block';const W=dt.clientWidth||(window.innerWidth-16);   /* be rong that de chia o */
+ const keepSk=TXM;   /* Tai Xiu: ky khong cuoc van vao cau (xam) */
+ let hr=null;for(const r of T.rows){if((keepSk||!r.skip)&&r.t){hr=r.t.slice(0,2);break}}   /* gio cua ky moi nhat */
+ let use=T.rows.filter(r=>(keepSk||!r.skip)&&(hr===null||(r.t&&r.t.slice(0,2)===hr))).reverse();   /* cu -> moi */
  if(hr===null)use=use.slice(-48);
  if(!use.length){dt.style.display='none';return}
- let w=0,net=0;use.forEach(r=>{if(r.win){w++;net+=DB_PAYOUT-r.stake}else net-=r.stake});
+ let w=0,net=0,sk=0;use.forEach(r=>{if(r.skip){sk++}else if(r.win){w++;net+=DB_PAYOUT-r.stake}else net-=r.stake});
  const d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+(TXM?'Tài Xỉu · ':'')+(hr!==null?hr+'h · ':'')+use.length+' kỳ</span></div>'+
-  '<div>Thắng <b class="up">'+w+'</b> · Thua <b class="dn">'+(use.length-w)+'</b> · Lãi/Lỗ <b class="'+(net>=0?'up':'dn')+'">'+(net>=0?'+':'')+net.toFixed(1)+'</b></div>'+
-  roadHTML(use.map(r=>r.win),GAME()+'-live'+hr)+
-  '<div class="dim">Xanh = thắng, đỏ = thua. '+(TXM?'Kỳ Tài = Xỉu':'Kỳ quá '+DB_MAXN+' số')+' (không đặt cược) không vẽ.</div>';
+  '<div>Thắng <b class="up">'+w+'</b> · Thua <b class="dn">'+(use.length-w-sk)+'</b>'+(sk?' · Không cược <b style="color:#8c8c8c">'+sk+'</b>':'')+' · Lãi/Lỗ <b class="'+(net>=0?'up':'dn')+'">'+(net>=0?'+':'')+net.toFixed(1)+'</b></div>'+
+  roadFixedHTML(use.map(r=>r.skip?null:r.win),GAME()+'-live'+hr,W)+
+  '<div class="dim">Xanh = thắng, đỏ = thua. '+(TXM?'Xám = không cược (Tài = Xỉu).':'Kỳ quá '+DB_MAXN+' số (không đặt cược) không vẽ.')+'</div>';
  roadKeep(dt,d);dt.style.display='block';
 }
 function init(DB){
@@ -1171,7 +1185,9 @@ function weekCalc(DBW){
   const bets=[['db',(list.length&&list.length<=DB_MAXN)?[list.length,list.includes(T2[t])]:null],['tx',sd?[TX_STAKE,txWin(sd,T2[t])]:null]];
   bets.forEach(bt=>{
    const g=G[bt[0]],b=bt[1];
-   if(!b)return;                                                   /* ky khong dat cuoc: bo qua, KHONG ngat chuoi */
+    if(!b){   /* ky khong dat cuoc: KHONG ngat chuoi; Tai Xiu thi ghi them 1 o xam vao cau cua gio */
+     if(bt[0]==='tx'&&META[k]){const h2=+META[k].slice(11,13);if(!isNaN(h2)){const HD2=g.DAYS[day(k)]||(g.DAYS[day(k)]=mk());HD2[h2].seq.push(null)}}
+     return}
    if(!META[k]){close(g);return}
    const hr=+META[k].slice(11,13);
    if(isNaN(hr)){close(g);return}
@@ -1233,7 +1249,7 @@ function weekRender(){
   if(WKHR!==null){
    const b=H[WKHR];
    d+='<div>Ngày <b>'+dd+'</b> · <b>'+String(WKHR).padStart(2,'0')+'h</b>: '+b.n+' kỳ · thắng <b class="up">'+b.w+'</b> · thua <b class="dn">'+b.l+'</b> · lãi/lỗ <b class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</b></div>'+
-    roadHTML(b.seq,GAME()+'-'+WKSEL+'-'+WKHR)+'<div style="color:var(--dim);font-size:12px">Xanh = thắng, đỏ = thua. '+(TXM?'Kỳ Tài = Xỉu':'Kỳ quá '+DB_MAXN+' số')+' (không đặt cược) không vẽ.</div>';
+    roadHTML(b.seq,GAME()+'-'+WKSEL+'-'+WKHR)+'<div style="color:var(--dim);font-size:12px">Xanh = thắng, đỏ = thua. '+(TXM?'Xám = không cược (Tài = Xỉu)':'Kỳ quá '+DB_MAXN+' số (không đặt cược) không vẽ')+'.</div>';
    if(TXM){   /* Bang cau Tai Xiu cua gio nay: ket qua Tai/Xiu tung ky trong gio da chon (nguon: ky luu 7 ngay) */
     const hk=Object.keys(WEEKDB).filter(k=>k.slice(0,10)===WKSEL&&META[k]&&+META[k].slice(11,13)===WKHR).sort();
     if(hk.length){
