@@ -223,8 +223,8 @@ small{color:var(--dim)}
 .road .rg u{display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:3px solid}
 .road .rg u.w{border-color:#00d24a}
 .road .rg u.l{border-color:#ff3b3b}
-.road .rg u.x{border-color:#3b9eff}
-.road .rg u.t{border-color:#ff3b3b}
+.road .rg u.xiu{border-color:#3b9eff}
+.road .rg u.tai{border-color:#ff3b3b}
 .wkh{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
 .wkh .cpb{padding:6px 0;text-align:center}
 .wkh .cpb.on{background:var(--green);color:#000}
@@ -447,11 +447,12 @@ function roadKeep(root,html){
  const n=root.querySelector('.road');
  if(n)n.scrollLeft=(keep&&keep.id===n.dataset.id&&!keep.end)?keep.l:n.scrollWidth;
 }
-/* Bang cau dang "bead plate": xep lan luot tung cot 6 o tu tren xuong (moi cot deu cao bang nhau), them cot trong ben phai de luon con ~50% o chua fill */
+/* Bang cau Tai Xiu: bo cuc cau nhu cu (roadLayout) + them cot trong ben phai de luon con ~50% o chua fill */
 function beadHTML(seq,id,yes='w',no='l'){
- const R=ROAD_ROWS,fc=Math.max(1,Math.ceil(seq.length/R)),vis=Math.ceil((window.innerWidth||360)/20)+2,cols=fc+vis;
+ const L=roadLayout(seq),fc=L.cols,vis=Math.ceil((window.innerWidth||360)/20)+2,cols=fc+vis,g=new Map();
+ L.cells.forEach(x=>g.set(x[0]+','+x[1],x[2]));
  let h='<div class="road" data-id="'+id+'" data-fc="'+fc+'"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<R;r++)for(let c=0;c<cols;c++){const i=c*R+r;h+='<i>'+(i<seq.length?'<u class="'+(seq[i]?yes:no)+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)?yes:no)+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 function beadScroll(rd){
@@ -842,7 +843,7 @@ function txBoard(){
  const nX=isX.filter(Boolean).length,nT=ks.length-nX;
  return '<div class="sec">BẢNG CẦU TÀI XỈU <span>1 giờ gần nhất · '+ks.length+' kỳ</span></div>'+
   '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Đây là kết quả giải đặc biệt, không phải kết quả đặt cược.</div>'+
-  beadHTML(isX,'txb-'+GAMEKEY+'-1h','x','t');
+  beadHTML(isX,'txb-'+GAMEKEY+'-1h','xiu','tai');
 }
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
