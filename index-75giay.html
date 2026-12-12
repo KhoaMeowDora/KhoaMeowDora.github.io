@@ -442,14 +442,14 @@ function roadHTML(seq,id,yes='w',no='l'){
  for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)===null?'sk':(g.get(k)?yes:no))+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
-/* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 10px), van thua thi bo cot cu nhat */
-function roadFixedHTML(seq,id,W){
+/* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 8px), van thua thi bo cot cu nhat */
+function roadFixedHTML(seq,id,W,yes='w',no='l'){
  const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
- let rc=Math.min(20,Math.floor(avail/Math.max(2*fc,24)));if(rc<10)rc=10;
+ let rc=Math.min(20,Math.floor(avail/Math.max(2*fc,24)));if(rc<8)rc=8;
  const cols=Math.max(1,Math.floor(avail/rc)),off=Math.max(0,fc-cols),g=new Map();
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
  let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc+'px;height:'+(rc*ROAD_ROWS+4)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?'w':'l'))+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 /* gan HTML vao root: cung bang cau thi giu vi tri cuon (neu dang o cuoi thi bam theo cuoi), bang khac thi cuon ve cuoi */
@@ -458,20 +458,6 @@ function roadKeep(root,html){
  root.innerHTML=html;
  const n=root.querySelector('.road');
  if(n&&!n.classList.contains('fix'))n.scrollLeft=(keep&&keep.id===n.dataset.id&&!keep.end)?keep.l:n.scrollWidth;
-}
-/* Bang cau Tai Xiu: bo cuc cau nhu cu (roadLayout) + them cot trong ben phai de luon con ~50% o chua fill */
-function beadHTML(seq,id,yes='w',no='l'){
- const L=roadLayout(seq),fc=L.cols,vis=Math.ceil((window.innerWidth||360)/20)+2,cols=fc+vis,g=new Map();
- L.cells.forEach(x=>g.set(x[0]+','+x[1],x[2]));
- let h='<div class="road" data-id="'+id+'" data-fc="'+fc+'"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)===null?'sk':(g.get(k)?yes:no))+'"></u>':'')+'</i>'}
- return h+'</div></div>';
-}
-function beadScroll(rd){
- if(!rd)return;
- const go=()=>{const w=(rd.querySelector('i')||{}).offsetWidth||20,fc=+rd.dataset.fc||1;
-  rd.scrollLeft=Math.max(0,fc*w-rd.clientWidth/2)};   /* cau moi nhat nam giua man hinh, nua ben phai de trong */
- go();requestAnimationFrame(go);
 }
 function dbtUpdate(){
  if(DBX){
@@ -875,7 +861,7 @@ function txBoard(){
  const nX=isX.filter(Boolean).length,nT=ks.length-nX;
  return '<div class="sec">BẢNG CẦU TÀI XỈU <span>1 giờ gần nhất · '+ks.length+' kỳ</span></div>'+
   '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Đây là kết quả giải đặc biệt, không phải kết quả đặt cược.</div>'+
-  beadHTML(isX,'txb-'+GAMEKEY+'-1h','xiu','tai');
+  roadFixedHTML(isX,'txb-'+GAMEKEY+'-1h',(($('x2list')||{}).clientWidth)||(window.innerWidth-16),'xiu','tai');
 }
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
@@ -941,7 +927,6 @@ function run(){
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
   if(TXM)txHead();
-  if(TXM)beadScroll(xl.querySelector('.road'));   /* Bang cau Tai Xiu: luon dung o cau moi nhat */
   xl.querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
   if(DBM&&TXM&&k===1&&DBX){   /* Tai Xiu: dem Tai (50-99) / Xiu (00-49) trong chuoi 1, chep du 50 so cua ben nhieu hon (bang nhau: khong dat) */
    const cpl=dbChain1(b,DBSET()),nT=cpl.filter(n=>+n>=50).length,nX=cpl.length-nT,tot=cpl.length||1;
@@ -1249,14 +1234,14 @@ function weekRender(){
   if(WKHR!==null){
    const b=H[WKHR];
    d+='<div>Ngày <b>'+dd+'</b> · <b>'+String(WKHR).padStart(2,'0')+'h</b>: '+b.n+' kỳ · thắng <b class="up">'+b.w+'</b> · thua <b class="dn">'+b.l+'</b> · lãi/lỗ <b class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</b></div>'+
-    roadHTML(b.seq,GAME()+'-'+WKSEL+'-'+WKHR)+'<div style="color:var(--dim);font-size:12px">Xanh = thắng, đỏ = thua. '+(TXM?'Xám = không cược (Tài = Xỉu)':'Kỳ quá '+DB_MAXN+' số (không đặt cược) không vẽ')+'.</div>';
+    roadFixedHTML(b.seq,GAME()+'-'+WKSEL+'-'+WKHR,nd.clientWidth||(window.innerWidth-16))+'<div style="color:var(--dim);font-size:12px">Xanh = thắng, đỏ = thua. '+(TXM?'Xám = không cược (Tài = Xỉu)':'Kỳ quá '+DB_MAXN+' số (không đặt cược) không vẽ')+'.</div>';
    if(TXM){   /* Bang cau Tai Xiu cua gio nay: ket qua Tai/Xiu tung ky trong gio da chon (nguon: ky luu 7 ngay) */
     const hk=Object.keys(WEEKDB).filter(k=>k.slice(0,10)===WKSEL&&META[k]&&+META[k].slice(11,13)===WKHR).sort();
     if(hk.length){
      const ix=hk.map(k=>+WEEKDB[k][0].slice(-2)<=49),nx=ix.filter(Boolean).length;
      d+='<div class="sec">BẢNG CẦU TÀI XỈU <span>'+dd+' · '+String(WKHR).padStart(2,'0')+'h · '+hk.length+' kỳ</span></div>'+
       '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+(hk.length-nx)+'</b> · Xỉu <b style="color:#3b9eff">'+nx+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Cầu đã chạy trong giờ này.</div>'+
-      beadHTML(ix,'txh-'+GAMEKEY+'-'+WKSEL+'-'+WKHR,'xiu','tai');
+      roadFixedHTML(ix,'txh-'+GAMEKEY+'-'+WKSEL+'-'+WKHR,nd.clientWidth||(window.innerWidth-16),'xiu','tai');
     }
    }
   }else d+='<div style="color:var(--dim);font-size:12px">Chọn một giờ để xem bảng cầu và lãi/lỗ của giờ đó.</div>';
