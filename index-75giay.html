@@ -849,19 +849,20 @@ function txHead(){
 window.__txHead=txHead;
 /* BANG CAU TAI XIU: ket qua giai dac biet trong ngay (2 so cuoi). Xiu 00-49 = xanh duong, Tai 50-99 = do. Day la KET QUA cua giai, khong phai cau dat cuoc (khac Chi tiet lai lo) */
 function txBoard(){
- let W={};try{W=WEEKDB||{}}catch(e){}   /* cung nguon du lieu voi Thong ke theo gio/ngay (7 ngay luu tru) + ky moi tu API; khong cat theo ngay nen qua nua dem van du 1 gio */
+ let W={};try{W=WEEKDB||{}}catch(e){}   /* cung nguon du lieu voi Thong ke theo ngay (7 ngay luu tru) + ky moi tu API */
  const td=vnDayStr(),SRC=Object.assign({},W,DAYDB);let ks=Object.keys(SRC).sort();
  if(!ks.length)return '';
- {   /* chi lay 1 gio gan nhat: theo gio cua ky moi nhat (neu co META), khong co thi 48 ky (75 giay/ky) */
-  const tmOf=k=>{const m=META[k];return m?Date.parse(m.slice(0,19).replace(' ','T')):NaN},lt=tmOf(ks[ks.length-1]);
-  const rc=isNaN(lt)?null:ks.filter(k=>{const t=tmOf(k);return !isNaN(t)&&t>lt-3600000});
-  ks=(rc&&rc.length>=2)?rc:ks.slice(-48);
+ let hl='';
+ {   /* GIO HIEN TAI (gio VN cua ky moi nhat): sang gio moi thi bang cau lam moi theo, chay song song voi Chi tiet lai lo; khong co META thi lay 48 ky cuoi */
+  const hh=k=>META[k]?META[k].slice(0,13):'',cur=hh(ks[ks.length-1]);
+  if(cur){ks=ks.filter(k=>hh(k)===cur);hl=cur.slice(11,13)+'h · '}
+  else ks=ks.slice(-48);
  }
  const isX=ks.map(k=>+SRC[k][0].slice(-2)<=49);
  const nX=isX.filter(Boolean).length,nT=ks.length-nX;
- return '<div class="sec">BẢNG CẦU TÀI XỈU <span>1 giờ gần nhất · '+ks.length+' kỳ</span></div>'+
+ return '<div class="sec">BẢNG CẦU TÀI XỈU <span>giờ '+hl+ks.length+' kỳ</span></div>'+
   '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Đây là kết quả giải đặc biệt, không phải kết quả đặt cược.</div>'+
-  roadFixedHTML(isX,'txb-'+GAMEKEY+'-1h',(($('x2list')||{}).clientWidth)||(window.innerWidth-16),'xiu','tai');
+  roadFixedHTML(isX,'txb-'+GAMEKEY+'-'+hl,(($('x2list')||{}).clientWidth)||(window.innerWidth-16),'xiu','tai');
 }
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
