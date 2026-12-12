@@ -146,9 +146,8 @@ small{color:var(--dim)}
 .rbig{text-align:center;margin:2px 0 6px}
 .rbig .rb-l{color:var(--dim);font-size:12px;font-weight:normal;letter-spacing:.04em}
 .rbig .rb-n{display:block;font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:0;margin:4px 0 0}
-.rbig .rb-n.win{color:#2fb34a;text-shadow:0 0 18px rgba(47,179,74,.55)}
-.rbig .rb-n.lose{color:#e5384a;text-shadow:0 0 18px rgba(229,56,74,.55)}
-.rbig .rb-n.none{color:#e4e4e4}
+.rbig .rb-n.tai{color:#e5384a;text-shadow:0 0 18px rgba(229,56,74,.55)}
+.rbig .rb-n.xiu{color:#3b9eff;text-shadow:0 0 18px rgba(59,158,255,.55)}
 .rbig .rb-n.flash3{animation:rbblink .5s steps(1,end) 6}
 @keyframes rbblink{0%,100%{opacity:1}50%{opacity:.08}}
 .flash{animation:ttlblink .5s steps(1,end) 4}
@@ -451,12 +450,15 @@ function roadHTML(seq,id,yes='w',no='l'){
  return h+'</div></div>';
 }
 /* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 8px), van thua thi bo cot cu nhat */
+const TX_RC=15;   /* Tai Xiu: o to co dinh ~15px, khong thu nho theo so cot; nhieu cot qua thi bo cot cu nhat */
 function roadFixedHTML(seq,id,W,yes='w',no='l'){
  const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
- let rc=Math.min(20,Math.floor(avail/Math.max(2*fc,24)));if(rc<8)rc=8;
- const cols=Math.max(1,Math.floor(avail/rc)),off=Math.max(0,fc-cols),g=new Map();
+ let rc,cols;
+ if(MODE==='tx'){cols=Math.max(1,Math.floor(avail/TX_RC));rc=avail/cols}   /* chia deu cho vua khit be rong */
+ else{rc=Math.min(20,Math.floor(avail/Math.max(2*fc,24)));if(rc<8)rc=8;cols=Math.max(1,Math.floor(avail/rc))}
+ const off=Math.max(0,fc-cols),g=new Map();
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
- let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc+'px;height:'+(rc*ROAD_ROWS+4)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
+ let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc.toFixed(2)+'px;height:'+(rc*ROAD_ROWS+4).toFixed(1)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
  for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
@@ -846,8 +848,7 @@ function txHead(){
  el.classList.remove('sec');el.className='';
  if(!row){el.innerHTML='<div class="sec">KẾT QUẢ <span>'+(k?'kỳ #'+kNo(k):'')+'</span></div>';return}
  const res=row[0].slice(-2),r=RES[k],tm=META[k]?' '+META[k].slice(11,19):'';
- let cls='none';
- if(r&&r[2])cls=r[3]?'win':'lose';
+ const cls=(+res>=50)?'tai':'xiu';   /* Tai 50-99 = do, Xiu 00-49 = xanh duong */
  if(WLK!==k){WLK=k;WLT=Date.now()}
  const el2=Date.now()-WLT,fl=el2<3000;   /* nhap nhay lien tuc 3 giay khi ket qua vua xuat hien */
  el.innerHTML='<div class="rbig"><div class="rb-l">KẾT QUẢ · kỳ #'+kNo(k)+tm+'</div>'+
