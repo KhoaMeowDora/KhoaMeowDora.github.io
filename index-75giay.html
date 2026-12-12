@@ -495,7 +495,7 @@ function dbtUpdate(){
    DBS={db:S,tx:ST};
   }
  }
- dbtRender();txHead();
+ dbtRender();try{if(window.__txHead)window.__txHead()}catch(e){}
 }
 /* Dung chung 1 lan tai 7 ngay tu D1 cho ca thong ke hom nay (dayLoad) va thong ke tuan (weekLoad): 1 truy van thay vi 2 */
 let HISTP=null,HISTT=0;
@@ -846,6 +846,7 @@ function txHead(){
  }
  el.innerHTML='KẾT QUẢ: <b style="color:var(--gbright)">'+res+'</b> <b style="color:'+(tai?'var(--red)':'#3b9eff')+'">'+(tai?'Tài':'Xỉu')+'</b>'+wl+' <span>kỳ #'+kNo(k)+tm+'</span>';
 }
+window.__txHead=txHead;
 /* BANG CAU TAI XIU: ket qua giai dac biet trong ngay (2 so cuoi). Xiu 00-49 = xanh duong, Tai 50-99 = do. Day la KET QUA cua giai, khong phai cau dat cuoc (khac Chi tiet lai lo) */
 function txBoard(){
  const td=vnDayStr();let ks=Object.keys(DAYDB).filter(k=>k.startsWith(td)).sort();
