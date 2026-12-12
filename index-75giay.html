@@ -143,6 +143,14 @@ small{color:var(--dim)}
 #dx .nb{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;font-size:15px;line-height:1;font-weight:bold;color:#000;border:0;background:#e5c07b;animation:none}
 #dx .gap{display:inline-block;width:6px}
 .dxb{cursor:pointer}
+.rbig{text-align:center;margin:2px 0 6px}
+.rbig .rb-l{color:var(--dim);font-size:12px;font-weight:normal;letter-spacing:.04em}
+.rbig .rb-n{display:block;font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:0;margin:4px 0 0}
+.rbig .rb-n.win{color:#2fb34a;text-shadow:0 0 18px rgba(47,179,74,.55)}
+.rbig .rb-n.lose{color:#e5384a;text-shadow:0 0 18px rgba(229,56,74,.55)}
+.rbig .rb-n.none{color:#e4e4e4}
+.rbig .rb-n.flash3{animation:rbblink .5s steps(1,end) 6}
+@keyframes rbblink{0%,100%{opacity:1}50%{opacity:.08}}
 .flash{animation:ttlblink .5s steps(1,end) 4}
 @keyframes ttlblink{0%,100%{opacity:1}50%{opacity:.1}}
 #dx .more{color:var(--dim);padding:0 4px}
@@ -835,16 +843,15 @@ var WLK=null,WLT=0;
 function txHead(){
  const el=document.getElementById('tx-head');if(!el||MODE!=='tx')return;
  const b=keys.indexOf($('bien').value),k=keys[b],row=DAYDB[k];
- if(!row){el.innerHTML='KẾT QUẢ <span>'+(k?'kỳ #'+kNo(k):'')+'</span>';return}
- const res=row[0].slice(-2),tai=+res>=50,r=RES[k],tm=META[k]?' '+META[k].slice(11,19):'';
- let wl='';
- if(r&&r[2]){
-  const win=!!r[3];
-  if(WLK!==k){WLK=k;WLT=Date.now()}
-  const el2=Date.now()-WLT,fl=el2<2000;
-  wl=' <b class="'+(fl?'flash':'')+'" style="color:'+(win?'var(--gbright)':'var(--red)')+(fl?';animation-delay:-'+el2+'ms':'')+'">'+(win?'Win':'Lose')+'</b>';
- }
- el.innerHTML='KẾT QUẢ: <b style="color:var(--gbright)">'+res+'</b> <b style="color:'+(tai?'var(--red)':'#3b9eff')+'">'+(tai?'Tài':'Xỉu')+'</b>'+wl+' <span>kỳ #'+kNo(k)+tm+'</span>';
+ el.classList.remove('sec');el.className='';
+ if(!row){el.innerHTML='<div class="sec">KẾT QUẢ <span>'+(k?'kỳ #'+kNo(k):'')+'</span></div>';return}
+ const res=row[0].slice(-2),r=RES[k],tm=META[k]?' '+META[k].slice(11,19):'';
+ let cls='none';
+ if(r&&r[2])cls=r[3]?'win':'lose';
+ if(WLK!==k){WLK=k;WLT=Date.now()}
+ const el2=Date.now()-WLT,fl=el2<3000;   /* nhap nhay lien tuc 3 giay khi ket qua vua xuat hien */
+ el.innerHTML='<div class="rbig"><div class="rb-l">KẾT QUẢ · kỳ #'+kNo(k)+tm+'</div>'+
+  '<span class="rb-n '+cls+(fl?' flash3':'')+'"'+(fl?' style="animation-delay:-'+el2+'ms"':'')+'>'+res+'</span></div>';
 }
 window.__txHead=txHead;
 /* BANG CAU TAI XIU: ket qua giai dac biet trong ngay (2 so cuoi). Xiu 00-49 = xanh duong, Tai 50-99 = do. Day la KET QUA cua giai, khong phai cau dat cuoc (khac Chi tiet lai lo) */
