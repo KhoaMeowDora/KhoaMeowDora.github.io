@@ -818,13 +818,18 @@ function showChainX2(c,b,sc){
 /* ===== HET LO XIEN 2 ===== */
 /* BANG CAU TAI XIU: ket qua giai dac biet trong ngay (2 so cuoi). Xiu 00-49 = xanh duong, Tai 50-99 = do. Day la KET QUA cua giai, khong phai cau dat cuoc (khac Chi tiet lai lo) */
 function txBoard(){
- const td=vnDayStr(),ks=Object.keys(DAYDB).filter(k=>k.startsWith(td)).sort();
+ const td=vnDayStr();let ks=Object.keys(DAYDB).filter(k=>k.startsWith(td)).sort();
  if(!ks.length)return '';
+ {   /* chi lay 1 gio gan nhat: theo gio cua ky moi nhat (neu co META), khong co thi 48 ky (75 giay/ky) */
+  const tmOf=k=>{const m=META[k];return m?Date.parse(m.slice(0,19).replace(' ','T')):NaN},lt=tmOf(ks[ks.length-1]);
+  const rc=isNaN(lt)?null:ks.filter(k=>{const t=tmOf(k);return !isNaN(t)&&t>lt-3600000});
+  ks=(rc&&rc.length>=2)?rc:ks.slice(-48);
+ }
  const isX=ks.map(k=>+DAYDB[k][0].slice(-2)<=49);
  const nX=isX.filter(Boolean).length,nT=ks.length-nX;
- return '<div class="sec">BẢNG CẦU TÀI XỈU <span>hôm nay · '+ks.length+' kỳ</span></div>'+
+ return '<div class="sec">BẢNG CẦU TÀI XỈU <span>1 giờ gần nhất · '+ks.length+' kỳ</span></div>'+
   '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Đây là kết quả giải đặc biệt, không phải kết quả đặt cược.</div>'+
-  roadHTML(isX,'txb-'+GAMEKEY+'-'+td,'x','t');
+  roadHTML(isX,'txb-'+GAMEKEY+'-1h','x','t');
 }
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
@@ -889,6 +894,7 @@ function run(){
   }
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
+  if(TXM){const rd=xl.querySelector('.road');if(rd){rd.scrollLeft=rd.scrollWidth;requestAnimationFrame(()=>{rd.scrollLeft=rd.scrollWidth})}}   /* Bang cau Tai Xiu: luon dung o cau moi nhat (ben phai) */
   xl.querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
   if(DBM&&TXM&&k===1&&DBX){   /* Tai Xiu: dem Tai (50-99) / Xiu (00-49) trong chuoi 1, chep du 50 so cua ben nhieu hon (bang nhau: khong dat) */
    const cpl=dbChain1(b,DBSET()),nT=cpl.filter(n=>+n>=50).length,nX=cpl.length-nT,tot=cpl.length||1;
