@@ -1234,6 +1234,15 @@ function weekRender(){
    const b=H[WKHR];
    d+='<div>Ngày <b>'+dd+'</b> · <b>'+String(WKHR).padStart(2,'0')+'h</b>: '+b.n+' kỳ · thắng <b class="up">'+b.w+'</b> · thua <b class="dn">'+b.l+'</b> · lãi/lỗ <b class="'+(b.net>=0?'up':'dn')+'">'+(b.net>=0?'+':'')+b.net.toFixed(1)+'</b></div>'+
     roadHTML(b.seq,GAME()+'-'+WKSEL+'-'+WKHR)+'<div style="color:var(--dim);font-size:12px">Xanh = thắng, đỏ = thua. '+(TXM?'Kỳ Tài = Xỉu':'Kỳ quá '+DB_MAXN+' số')+' (không đặt cược) không vẽ.</div>';
+   if(TXM){   /* Bang cau Tai Xiu cua gio nay: ket qua Tai/Xiu tung ky trong gio da chon (nguon: ky luu 7 ngay) */
+    const hk=Object.keys(WEEKDB).filter(k=>k.slice(0,10)===WKSEL&&META[k]&&+META[k].slice(11,13)===WKHR).sort();
+    if(hk.length){
+     const ix=hk.map(k=>+WEEKDB[k][0].slice(-2)<=49),nx=ix.filter(Boolean).length;
+     d+='<div class="sec">BẢNG CẦU TÀI XỈU <span>'+dd+' · '+String(WKHR).padStart(2,'0')+'h · '+hk.length+' kỳ</span></div>'+
+      '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+(hk.length-nx)+'</b> · Xỉu <b style="color:#3b9eff">'+nx+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Cầu đã chạy trong giờ này.</div>'+
+      beadHTML(ix,'txh-'+GAMEKEY+'-'+WKSEL+'-'+WKHR,'xiu','tai');
+    }
+   }
   }else d+='<div style="color:var(--dim);font-size:12px">Chọn một giờ để xem bảng cầu và lãi/lỗ của giờ đó.</div>';
  }
  roadKeep(nd,d);
