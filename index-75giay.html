@@ -223,6 +223,8 @@ small{color:var(--dim)}
 .road .rg u{display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:3px solid}
 .road .rg u.w{border-color:#00d24a}
 .road .rg u.l{border-color:#ff3b3b}
+.road .rg u.x{border-color:#3b9eff}
+.road .rg u.t{border-color:#ff3b3b}
 .wkh{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
 .wkh .cpb{padding:6px 0;text-align:center}
 .wkh .cpb.on{background:var(--green);color:#000}
@@ -431,11 +433,11 @@ function roadLayout(seq){
  });
  return {cells,cols:maxC+1};
 }
-function roadHTML(seq,id){
+function roadHTML(seq,id,yes='w',no='l'){
  const L=roadLayout(seq),cols=Math.max(ROAD_MIN_COLS,L.cols),g=new Map();
  L.cells.forEach(x=>g.set(x[0]+','+x[1],x[2]));
  let h='<div class="road" data-id="'+id+'"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)?'w':'l')+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)?yes:no)+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 /* gan HTML vao root: cung bang cau thi giu vi tri cuon (neu dang o cuoi thi bam theo cuoi), bang khac thi cuon ve cuoi */
@@ -814,6 +816,16 @@ function showChainX2(c,b,sc){
  if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
 }
 /* ===== HET LO XIEN 2 ===== */
+/* BANG CAU TAI XIU: ket qua giai dac biet trong ngay (2 so cuoi). Xiu 00-49 = xanh duong, Tai 50-99 = do. Day la KET QUA cua giai, khong phai cau dat cuoc (khac Chi tiet lai lo) */
+function txBoard(){
+ const td=vnDayStr(),ks=Object.keys(DAYDB).filter(k=>k.startsWith(td)).sort();
+ if(!ks.length)return '';
+ const isX=ks.map(k=>+DAYDB[k][0].slice(-2)<=49);
+ const nX=isX.filter(Boolean).length,nT=ks.length-nX;
+ return '<div class="sec">BẢNG CẦU TÀI XỈU <span>hôm nay · '+ks.length+' kỳ</span></div>'+
+  '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Đây là kết quả giải đặc biệt, không phải kết quả đặt cược.</div>'+
+  roadHTML(isX,'txb-'+GAMEKEY+'-'+td,'x','t');
+}
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
  const b=keys.indexOf($('bien').value),k=Math.max(1,+$('k').value||1);
@@ -864,6 +876,7 @@ function run(){
    e.c+=cnt[n];if(r>e.run){e.run=r;e.n=n}}
   const lst=[...G.values()].sort((p,q)=>q.run-p.run||q.c-p.c||p.key-q.key);
   let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(TXM?'CAU TAI XIU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO'))))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
+  if(TXM)lh+=txBoard();
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
   if(DBM&&k===1&&(!TXM||DBX))lh+='<div class="cp-row">'+(TXM?'<div class="dim" id="tx-info"></div>':'')+'<button type="button" id="cp-btn" class="cpb"></button></div>';
   {   /* cac so cung so ky chay gom vao 1 khoi, xep ngang, tu xuong dong (moi tab) */
