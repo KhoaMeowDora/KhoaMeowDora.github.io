@@ -450,12 +450,11 @@ function roadHTML(seq,id,yes='w',no='l'){
  return h+'</div></div>';
 }
 /* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 8px), van thua thi bo cot cu nhat */
-const TX_RC=15;   /* Tai Xiu: o to co dinh ~15px, khong thu nho theo so cot; nhieu cot qua thi bo cot cu nhat */
+const TX_RC=15;   /* Tai Xiu va Cau dac biet: o to co dinh ~15px, khong thu nho theo so cot; nhieu cot qua thi bo cot cu nhat */
 function roadFixedHTML(seq,id,W,yes='w',no='l'){
  const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
  let rc,cols;
- if(MODE==='tx'){cols=Math.max(1,Math.floor(avail/TX_RC));rc=avail/cols}   /* chia deu cho vua khit be rong */
- else{rc=Math.min(20,Math.floor(avail/Math.max(2*fc,24)));if(rc<8)rc=8;cols=Math.max(1,Math.floor(avail/rc))}
+ cols=Math.max(1,Math.floor(avail/TX_RC));rc=avail/cols;   /* Tai Xiu + Cau dac biet: o to co dinh, chia deu cho vua khit be rong */
  const off=Math.max(0,fc-cols),g=new Map();
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
  let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc.toFixed(2)+'px;height:'+(rc*ROAD_ROWS+4).toFixed(1)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
