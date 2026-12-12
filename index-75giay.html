@@ -447,6 +447,19 @@ function roadKeep(root,html){
  const n=root.querySelector('.road');
  if(n)n.scrollLeft=(keep&&keep.id===n.dataset.id&&!keep.end)?keep.l:n.scrollWidth;
 }
+/* Bang cau dang "bead plate": xep lan luot tung cot 6 o tu tren xuong (moi cot deu cao bang nhau), them cot trong ben phai de luon con ~50% o chua fill */
+function beadHTML(seq,id,yes='w',no='l'){
+ const R=ROAD_ROWS,fc=Math.max(1,Math.ceil(seq.length/R)),vis=Math.ceil((window.innerWidth||360)/20)+2,cols=fc+vis;
+ let h='<div class="road" data-id="'+id+'" data-fc="'+fc+'"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
+ for(let r=0;r<R;r++)for(let c=0;c<cols;c++){const i=c*R+r;h+='<i>'+(i<seq.length?'<u class="'+(seq[i]?yes:no)+'"></u>':'')+'</i>'}
+ return h+'</div></div>';
+}
+function beadScroll(rd){
+ if(!rd)return;
+ const go=()=>{const w=(rd.querySelector('i')||{}).offsetWidth||20,fc=+rd.dataset.fc||1;
+  rd.scrollLeft=Math.max(0,fc*w-rd.clientWidth/2)};   /* cau moi nhat nam giua man hinh, nua ben phai de trong */
+ go();requestAnimationFrame(go);
+}
 function dbtUpdate(){
  if(DBX){
   let ks=Object.keys(DAYDB).sort();const L=ks.length;
@@ -829,7 +842,7 @@ function txBoard(){
  const nX=isX.filter(Boolean).length,nT=ks.length-nX;
  return '<div class="sec">BẢNG CẦU TÀI XỈU <span>1 giờ gần nhất · '+ks.length+' kỳ</span></div>'+
   '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Đây là kết quả giải đặc biệt, không phải kết quả đặt cược.</div>'+
-  roadHTML(isX,'txb-'+GAMEKEY+'-1h','x','t');
+  beadHTML(isX,'txb-'+GAMEKEY+'-1h','x','t');
 }
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
@@ -894,7 +907,7 @@ function run(){
   }
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
-  if(TXM){const rd=xl.querySelector('.road');if(rd){rd.scrollLeft=rd.scrollWidth;requestAnimationFrame(()=>{rd.scrollLeft=rd.scrollWidth})}}   /* Bang cau Tai Xiu: luon dung o cau moi nhat (ben phai) */
+  if(TXM)beadScroll(xl.querySelector('.road'));   /* Bang cau Tai Xiu: luon dung o cau moi nhat */
   xl.querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
   if(DBM&&TXM&&k===1&&DBX){   /* Tai Xiu: dem Tai (50-99) / Xiu (00-49) trong chuoi 1, chep du 50 so cua ben nhieu hon (bang nhau: khong dat) */
    const cpl=dbChain1(b,DBSET()),nT=cpl.filter(n=>+n>=50).length,nX=cpl.length-nT,tot=cpl.length||1;
