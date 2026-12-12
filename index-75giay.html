@@ -495,7 +495,7 @@ function dbtUpdate(){
    DBS={db:S,tx:ST};
   }
  }
- dbtRender();
+ dbtRender();txHead();
 }
 /* Dung chung 1 lan tai 7 ngay tu D1 cho ca thong ke hom nay (dayLoad) va thong ke tuan (weekLoad): 1 truy van thay vi 2 */
 let HISTP=null,HISTT=0;
@@ -830,6 +830,22 @@ function showChainX2(c,b,sc){
  if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
 }
 /* ===== HET LO XIEN 2 ===== */
+/* Muc dau Tai Xiu: KET QUA: <2 so cuoi giai DB> Tai/Xiu + Win (xanh) / Lose (do) nhap nhay 2 giay khi co ky moi */
+var WLK=null,WLT=0;
+function txHead(){
+ const el=document.getElementById('tx-head');if(!el||MODE!=='tx')return;
+ const b=keys.indexOf($('bien').value),k=keys[b],row=DAYDB[k];
+ if(!row){el.innerHTML='KẾT QUẢ <span>'+(k?'kỳ #'+kNo(k):'')+'</span>';return}
+ const res=row[0].slice(-2),tai=+res>=50,r=RES[k],tm=META[k]?' '+META[k].slice(11,19):'';
+ let wl='';
+ if(r&&r[2]){
+  const win=!!r[3];
+  if(WLK!==k){WLK=k;WLT=Date.now()}
+  const el2=Date.now()-WLT,fl=el2<2000;
+  wl=' <b class="'+(fl?'flash':'')+'" style="color:'+(win?'var(--gbright)':'var(--red)')+(fl?';animation-delay:-'+el2+'ms':'')+'">'+(win?'Win':'Lose')+'</b>';
+ }
+ el.innerHTML='KẾT QUẢ: <b style="color:var(--gbright)">'+res+'</b> <b style="color:'+(tai?'var(--red)':'#3b9eff')+'">'+(tai?'Tài':'Xỉu')+'</b>'+wl+' <span>kỳ #'+kNo(k)+tm+'</span>';
+}
 /* BANG CAU TAI XIU: ket qua giai dac biet trong ngay (2 so cuoi). Xiu 00-49 = xanh duong, Tai 50-99 = do. Day la KET QUA cua giai, khong phai cau dat cuoc (khac Chi tiet lai lo) */
 function txBoard(){
  const td=vnDayStr();let ks=Object.keys(DAYDB).filter(k=>k.startsWith(td)).sort();
@@ -894,7 +910,7 @@ function run(){
    const key=BT?n:Math.min(n,rev(n));let e=G.get(key);if(!e){e={key,run:0,c:0,n:n};G.set(key,e)}
    e.c+=cnt[n];if(r>e.run){e.run=r;e.n=n}}
   const lst=[...G.values()].sort((p,q)=>q.run-p.run||q.c-p.c||p.key-q.key);
-  let lh='<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(TXM?'CAU TAI XIU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO'))))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
+  let lh=TXM?'<div class="sec" id="tx-head"></div>':'<div class="sec">'+(N2?'CAU AN HAI NHAY':(BT?'CAU LOTO BACH THU':(DBM?'CAU GIAI DAC BIET':'CAU LOTO')))+' <span>'+U+' '+fmt(keys[b])+'</span></div>';
   if(TXM)lh+=txBoard();
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
   if(DBM&&k===1&&(!TXM||DBX))lh+='<div class="cp-row">'+(TXM?'<div class="dim" id="tx-info"></div>':'')+'<button type="button" id="cp-btn" class="cpb"></button></div>';
@@ -908,6 +924,7 @@ function run(){
   }
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
+  if(TXM)txHead();
   if(TXM)beadScroll(xl.querySelector('.road'));   /* Bang cau Tai Xiu: luon dung o cau moi nhat */
   xl.querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
   if(DBM&&TXM&&k===1&&DBX){   /* Tai Xiu: dem Tai (50-99) / Xiu (00-49) trong chuoi 1, chep du 50 so cua ben nhieu hon (bang nhau: khong dat) */
