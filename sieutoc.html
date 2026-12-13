@@ -271,6 +271,14 @@ small{color:var(--dim)}
 .ddl{border:1px solid var(--line);margin:4px 0 8px}
 .ddr{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px dotted var(--line);font-size:13px}
 .ddr:last-child{border-bottom:0}
+.ddr .up{color:var(--gbright);font-weight:bold}.ddr .dn{color:var(--red);font-weight:bold}
+.ddbet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.ddb{font:inherit;background:#000;border:1px solid;padding:10px 6px;cursor:pointer;font-size:18px;font-weight:bold;letter-spacing:.04em}
+.ddb small{display:block;font-size:11px;font-weight:normal;color:var(--dim);margin-top:2px}
+.ddb.x{color:#3b9eff;border-color:#3b9eff}.ddb.t{color:#e5384a;border-color:#e5384a}
+.ddb:active{background:#111}.ddb:disabled{opacity:.4;cursor:default}
+.ddnap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.ddnap input{width:110px;font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);padding:4px 8px}
 .gtabs{display:flex;border:1px solid var(--line);margin:8px 0 4px}
 .gtabs button{flex:1;min-width:0;font:inherit;background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);padding:9px 4px;cursor:pointer;letter-spacing:.03em;white-space:nowrap}
 .gtabs button:last-child{border-right:0}
@@ -1309,23 +1317,88 @@ function ddMatch(A,cur){
  }
  return null;
 }
+/* ----- Cuoc thu (chi o Đề Đuôi): 1 an 9.9 tren 5 so, moi so 1/5 tien cuoc -> dat 50 trung an 99 (lai 99, hoan 50). Token toi da 1000, luu tren may nay ----- */
+const DD_CAP=1000,DD_PAY=9.9,DD_CHIPS=[50,100,200,500,1000];
+let DDWAL=0,DDPEND=[],DDLOG=[],DDCHIP=50,DDNAP='100',DDMSG='';
+function ddLoad(){try{const j=JSON.parse(localStorage.getItem('dd_wal')||'null');if(j){DDWAL=+j.bal||0;DDPEND=j.pend||[];DDLOG=j.log||[]}}catch(e){}}
+function ddSave(){try{localStorage.setItem('dd_wal',JSON.stringify({bal:DDWAL,pend:DDPEND,log:DDLOG.slice(-30)}))}catch(e){}}
+ddLoad();
+const ddPendSum=()=>DDPEND.reduce((a,p)=>a+p.amt,0);
+const ddTotal=()=>DDWAL+ddPendSum();
+const ddKeys=()=>Object.keys(ddSrc()).sort();
+function ddDeposit(v){
+ v=Math.floor(+v);
+ if(!(v>0)){DDMSG='Nhập số token lớn hơn 0';return ddRender()}
+ const room=DD_CAP-ddTotal();
+ if(room<=0){DDMSG='Đã đủ '+DD_CAP+' token';return ddRender()}
+ const add=Math.min(v,room);DDWAL+=add;
+ DDMSG=add<v?'Chỉ nạp được '+add+' token (tối đa '+DD_CAP+')':'Đã nạp '+add+' token';
+ ddSave();ddRender();
+}
+function ddBet(side){
+ const ks=ddKeys();if(!ks.length)return;
+ if(DDWAL<DDCHIP){DDMSG='Không đủ token, hãy nạp thêm';return ddRender()}
+ DDWAL-=DDCHIP;DDPEND.push({after:ks[ks.length-1],side:side,amt:DDCHIP});
+ DDMSG='';ddSave();ddRender();
+}
+function ddCancel(){
+ const ks=ddKeys(),cur=ks[ks.length-1],mine=DDPEND.filter(p=>p.after===cur);
+ if(!mine.length){DDMSG='Chưa có cược nào để hủy';return ddRender()}
+ DDWAL+=mine.reduce((a,p)=>a+p.amt,0);DDPEND=DDPEND.filter(p=>p.after!==cur);
+ DDMSG='Đã hủy cược, hoàn lại token';ddSave();ddRender();
+}
+/* Chot cuoc khi ky sau ky dat cuoc da ra: trung = tra lai von + tien thang, truot = mat von */
+function ddSettle(ks,src){
+ let ch=false;
+ DDPEND=DDPEND.filter(p=>{
+  const i=ks.indexOf(p.after);
+  if(i<0||i+1>=ks.length)return true;   /* chua co ky sau thi giu cuoc */
+  const k=ks[i+1],x=ddIsX(src,k),win=(p.side==='X')===x,profit=Math.round(p.amt*DD_PAY/5);
+  if(win)DDWAL+=p.amt+profit;
+  DDLOG.push({k:kNo(k),d:src[k][0].slice(-1),side:p.side,amt:p.amt,net:win?profit:-p.amt});
+  ch=true;return false;
+ });
+ if(ch)ddSave();
+}
 function ddRender(){
  const root=document.getElementById('dd-root');if(!root||MODE!=='dd')return;
  const src=ddSrc(),ks=Object.keys(src).sort();
  if(!ks.length){root.innerHTML='<div class="dim">Đang tải dữ liệu…</div>';return}
+ ddSettle(ks,src);
  const X=k=>ddIsX(src,k),hh=k=>META[k]?META[k].slice(0,13):'';
  const W=root.clientWidth||(window.innerWidth-16);
  const last=ks[ks.length-1],lx=X(last),lt=META[last]?' '+META[last].slice(11,19):'';
  const cur=hh(last),cks=cur?ks.filter(k=>hh(k)===cur):ks.slice(-48);
  const hl=cur?cur.slice(11,13)+'h · ':'';
  const cSeq=cks.map(X),nX=cSeq.filter(Boolean).length,nT=cSeq.length-nX;
- /* ket qua ky moi nhat */
+ /* ket qua ky moi nhat (chu Tai/Xiu cung mau voi Tai Xiu) */
  let h='<div class="rbig"><div class="rb-l">KẾT QUẢ ĐUÔI · kỳ #'+kNo(last)+lt+'</div>'+
-  '<span class="rb-n '+(lx?'xiu':'tai')+'">'+src[last][0].slice(-1)+'</span><div class="dim" style="text-align:center">'+(lx?'Xỉu':'Tài')+'</div></div>';
+  '<span class="rb-n '+(lx?'xiu':'tai')+'">'+src[last][0].slice(-1)+'</span>'+
+  '<div style="text-align:center;color:'+(lx?'#3b9eff':'#e5384a')+'">'+(lx?'Xỉu':'Tài')+'</div></div>';
  /* bang cau gio hien tai */
  h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>giờ '+hl+cks.length+' kỳ</span></div>'+
-  '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (0–4), đỏ = Tài (5–9). Chỉ lưu và thống kê, không đặt cược.</div>'+
+  '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (0–4), đỏ = Tài (5–9).</div>'+
   roadFixedHTML(cSeq,'dd-cur',W,'xiu','tai');
+ /* bang cuoc thu: chi o Đề Đuôi */
+ const rnd=DDPEND.filter(p=>p.after===last),rX=rnd.filter(p=>p.side==='X').reduce((a,p)=>a+p.amt,0),rT=rnd.filter(p=>p.side==='T').reduce((a,p)=>a+p.amt,0);
+ h+='<div class="sec">BẢNG CƯỢC THỬ <span>chỉ thử, không tiền thật</span></div>'+
+  '<div class="dim">Token: <b style="color:var(--gbright)">'+DDWAL+'</b> / '+DD_CAP+' · đang chờ kết quả: <b>'+ddPendSum()+'</b> · kỳ sau #'+kNo(last)+'</div>'+
+  '<div class="ddbet">'+
+   '<button type="button" class="ddb x" data-dd-bet="X"'+(DDWAL<DDCHIP?' disabled':'')+'>XỈU<small>0–4 · đang đặt '+rX+'</small></button>'+
+   '<button type="button" class="ddb t" data-dd-bet="T"'+(DDWAL<DDCHIP?' disabled':'')+'>TÀI<small>5–9 · đang đặt '+rT+'</small></button></div>'+
+  '<div class="dim">Mức cược:</div>'+
+  '<div class="wkh">'+DD_CHIPS.map(c=>'<button type="button" class="cpb'+(c===DDCHIP?' on':'')+'" data-dd-chip="'+c+'">'+c+'</button>').join('')+'</div>'+
+  '<div class="ddnap"><input id="dd-nap" type="number" inputmode="numeric" min="1" value="'+DDNAP+'"><button type="button" class="cpb" data-dd-dep="1">Nạp token</button>'+
+  (rX+rT?'<button type="button" class="cpb" data-dd-cancel="1">Hủy cược kỳ này</button>':'')+'</div>'+
+  (DDMSG?'<div class="dim">'+DDMSG+'</div>':'');
+ /* ket qua cuoc thu gan nhat */
+ if(DDLOG.length){
+  h+='<div class="sec">KẾT QUẢ CƯỢC THỬ <span>gần nhất</span></div><div class="ddl">';
+  DDLOG.slice(-8).reverse().forEach(r=>{
+   h+='<div class="ddr"><span class="dim">#'+r.k+' · ra '+r.d+' '+(+r.d<=4?'Xỉu':'Tài')+'</span><span>'+(r.side==='X'?'Xỉu':'Tài')+' '+r.amt+' → <b class="'+(r.net>=0?'up':'dn')+'">'+(r.net>=0?'+':'')+r.net+'</b></span></div>';
+  });
+  h+='</div>';
+ }
  /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
  const A=ks.map(X),mt=cSeq.length?ddMatch(A,cSeq):null;
  if(mt){
@@ -1363,6 +1436,11 @@ function ddRender(){
  root.innerHTML=h;
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
+ root.querySelectorAll('[data-dd-bet]').forEach(b=>b.onclick=()=>ddBet(b.dataset.ddBet));
+ root.querySelectorAll('[data-dd-chip]').forEach(b=>b.onclick=()=>{DDCHIP=+b.dataset.ddChip;DDMSG='';ddRender()});
+ root.querySelectorAll('[data-dd-dep]').forEach(b=>b.onclick=()=>ddDeposit(DDNAP));
+ root.querySelectorAll('[data-dd-cancel]').forEach(b=>b.onclick=()=>ddCancel());
+ const ni=root.querySelector('#dd-nap');if(ni)ni.oninput=()=>{DDNAP=ni.value};
 }
 function pull(){
  if(PULLING)return Promise.resolve();
