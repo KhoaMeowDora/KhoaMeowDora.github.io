@@ -162,6 +162,21 @@ small{color:var(--dim)}
 .cd.wait .cd-n{color:#e5384a;font-size:22px;animation:cdblink .6s steps(1,end) infinite}
 .cd.wait .cd-bar i{background:#e5384a;width:100%!important}
 @keyframes cdblink{0%,100%{opacity:1}50%{opacity:.15}}
+#wb-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid #2fb34a;background:#0b0b0b;color:#2fb34a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font:700 9px/1 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 0 10px rgba(47,179,74,.35);-webkit-tap-highlight-color:transparent}
+#wb-btn svg{width:20px;height:20px;display:block}
+#wb-btn:active{transform:translateY(-50%) scale(.94)}
+#wb-pop{position:fixed;z-index:1000;left:0;right:0;bottom:0;top:7vh;background:#000;border:1px solid var(--line);border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 30px rgba(0,0,0,.7);transform:translateY(110%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s linear .28s}
+#wb-pop.on{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s}
+@media(min-width:700px){#wb-pop{left:auto;right:16px;bottom:16px;top:auto;width:360px;height:560px;border-radius:14px}}
+#wb-pop .wb-h{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 12px;background:#101010;border-bottom:1px solid var(--line)}
+#wb-pop .wb-t{flex:0 0 auto;font:700 16px/1 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:#2fb34a}
+#wb-pop .wb-u{flex:1 1 auto;min-width:0;background:#000;color:#e4e4e4;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:12px/1.2 monospace}
+#wb-pop .wb-b{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:0;background:#1c1c1c;color:#e4e4e4;font-size:15px;line-height:30px;padding:0;cursor:pointer}
+#wb-pop .wb-b:active{background:#2a2a2a}
+#wb-pop .wb-n{padding:3px 12px;color:var(--dim);font-size:10.5px;background:#0a0a0a;border-bottom:1px solid var(--line)}
+#wb-pop .wb-bd{position:relative;flex:1 1 auto;background:#fff}
+#wb-pop iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#wb-pop .wb-e{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000;color:var(--dim);font-size:13px;line-height:1.6}
 .flash{animation:ttlblink .5s steps(1,end) 4}
 @keyframes ttlblink{0%,100%{opacity:1}50%{opacity:.1}}
 #dx .more{color:var(--dim);padding:0 4px}
@@ -293,7 +308,7 @@ small{color:var(--dim)}
 <div class="app">
  
  
-<div id="top-sug"><div class="logo" id="ts-num"><span class="sp sp1">*</span><span class="sp sp2">*</span><span class="lw"><svg class="hat" viewBox="0 0 44 26" aria-hidden="true"><path d="M4 20 Q18 14 34 4 Q30 14 36 20 Z" fill="#e5384a"/><circle cx="34" cy="4" r="4" fill="#fff"/><rect x="2" y="18" width="36" height="6" rx="3" fill="#fff"/></svg><span class="lg-meow">Meow</span><span class="lg-dora">Dora</span></span><span class="sp sp3">*</span></div></div>
+<div id="top-sug"><div class="logo" id="ts-num"><span class="sp sp1">*</span><span class="sp sp2">*</span><span class="lw"><svg class="hat" viewBox="0 0 44 26" aria-hidden="true"><path d="M4 20 Q18 14 34 4 Q30 14 36 20 Z" fill="#e5384a"/><circle cx="34" cy="4" r="4" fill="#fff"/><rect x="2" y="18" width="36" height="6" rx="3" fill="#fff"/></svg><span class="lg-meow">Meow</span><span class="lg-dora">Dora</span></span><span class="sp sp3">*</span></div><button type="button" id="wb-btn" aria-label="Mở web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/></svg><span id="wb-nm">WEB</span></button></div>
 <div class="nv">
   <a href="xsmn.html">XSMN</a>
   <a href="xsmt.html">XSMT</a>
@@ -1299,6 +1314,32 @@ catch(e){var d=new Date(),p=function(n){return(n<10?'0':'')+n};el.textContent=p(
 var lv=document.createElement('span');lv.style.cssText='color:#ff4d4d;margin-left:6px';sec.appendChild(lv);
 function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textContent=on?'● ĐANG TRỰC TIẾP':'';}
 t();L();setInterval(function(){t();L();},1000);})();
+</script>
+<div id="wb-pop" role="dialog" aria-label="Web">
+ <div class="wb-h"><span class="wb-t" id="wb-title">WEB</span><input class="wb-u" id="wb-u" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Nhập địa chỉ web rồi Enter"><button type="button" class="wb-b" id="wb-go" aria-label="Đi">➜</button><button type="button" class="wb-b" id="wb-ext" aria-label="Mở tab mới">↗</button><button type="button" class="wb-b" id="wb-x" aria-label="Đóng">✕</button></div>
+ <div class="wb-n">Trắng trang / không vào được = web chặn nhúng → bấm ↗ để mở tab mới. Đóng ✕ vẫn giữ nguyên trang đang mở.</div>
+ <div class="wb-bd" id="wb-bd"><div class="wb-e" id="wb-e">Nhập địa chỉ web ở ô phía trên,<br>rồi bấm Enter hoặc ➜</div></div>
+</div>
+<script>
+/* Pop up web kieu Messenger (chi o trang SIEU TOC). Dat WB_URL / WB_NAME de co dinh web mac dinh */
+(function(){
+ var WB_URL='',WB_NAME='WEB',KEY='wb_url';
+ var btn=document.getElementById('wb-btn'),pop=document.getElementById('wb-pop'),inp=document.getElementById('wb-u'),bd=document.getElementById('wb-bd'),emp=document.getElementById('wb-e'),fr=null,cur='';
+ if(!btn||!pop)return;
+ document.getElementById('wb-nm').textContent=WB_NAME;document.getElementById('wb-title').textContent=WB_NAME;
+ function norm(u){u=String(u||'').trim();if(!u)return '';if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u))u='https://'+u;try{var x=new URL(u);if(x.protocol!=='https:'&&x.protocol!=='http:')return '';return x.href}catch(e){return ''}}
+ function load(u){u=norm(u);if(!u)return;cur=u;inp.value=u;try{localStorage.setItem(KEY,u)}catch(e){}
+  if(!fr){fr=document.createElement('iframe');fr.setAttribute('allow','clipboard-write; fullscreen; payment; autoplay');fr.setAttribute('referrerpolicy','no-referrer-when-downgrade');fr.title=WB_NAME;bd.appendChild(fr)}
+  if(emp)emp.style.display='none';fr.src=u}
+ function open(){pop.classList.add('on');if(!fr){var u='';try{u=localStorage.getItem(KEY)||''}catch(e){}u=WB_URL||u;if(u)load(u);else setTimeout(function(){inp.focus()},300)}}
+ function close(){pop.classList.remove('on');try{inp.blur()}catch(e){}}
+ btn.addEventListener('click',function(e){e.stopPropagation();pop.classList.contains('on')?close():open()});
+ document.getElementById('wb-x').addEventListener('click',close);
+ document.getElementById('wb-go').addEventListener('click',function(){load(inp.value)});
+ inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();load(inp.value);inp.blur()}});
+ document.getElementById('wb-ext').addEventListener('click',function(){var u=norm(inp.value)||cur;if(u)window.open(u,'_blank','noopener')});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pop.classList.contains('on'))close()});
+})();
 </script>
 <script>
 /* Dem nguoc toi ky quay tiep theo (chi co o trang SIEU TOC: 45 giay / 75 giay). Dung gio may chu (SRV) neu co, khong thi tinh tu gio quay ky gan nhat */
