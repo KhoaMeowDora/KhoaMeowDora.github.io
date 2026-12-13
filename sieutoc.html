@@ -1321,17 +1321,18 @@ function ddMatch(A,cur){
  }
  return null;
 }
-/* ----- Cuoc thu (chi o Đề Đuôi): 1 an 9.9 tren 5 so, moi so 1/5 tien cuoc -> dat 50 trung an 99 (lai 99, hoan 50). Token toi da 1000, luu tren may nay ----- */
+/* ----- Cuoc thu (chi o Đề Đuôi): moi ben 5 so, tien cuoc chia deu cho 5 so, so trung an 9.9 tren phan cuoc cua no. Token toi da 1000 khi nap, luu tren may nay ----- */
 const DD_CAP=1000,DD_PAY=9.9,DD_CHIPS=[50,100,200,500,1000];
 let DDWAL=0,DDPEND=[],DDLOG=[],DDCHIP=50,DDNAP='100',DDMSG='';
 function ddLoad(){try{const j=JSON.parse(localStorage.getItem('dd_wal')||'null');if(j){DDWAL=+j.bal||0;DDPEND=j.pend||[];DDLOG=j.log||[]}}catch(e){}}
 function ddSave(){try{localStorage.setItem('dd_wal',JSON.stringify({bal:DDWAL,pend:DDPEND,log:DDLOG.slice(-30)}))}catch(e){}}
 ddLoad();
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('storage',e=>{if(e.key==='dd_wal'){ddLoad();ddRender()}});
 const ddPendSum=()=>DDPEND.reduce((a,p)=>a+p.amt,0);
 const ddTotal=()=>DDWAL+ddPendSum();
 const ddKeys=()=>Object.keys(ddSrc()).sort();
 function ddDeposit(v){
- v=Math.floor(+v);
+ ddLoad();v=Math.floor(+v);
  if(!(v>0)){DDMSG='Nhập số token lớn hơn 0';return ddRender()}
  const room=DD_CAP-ddTotal();
  if(room<=0){DDMSG='Đã đủ '+DD_CAP+' token';return ddRender()}
@@ -1340,18 +1341,19 @@ function ddDeposit(v){
  ddSave();ddRender();
 }
 function ddBet(side){
- const ks=ddKeys();if(!ks.length)return;
+ ddLoad();const ks=ddKeys();if(!ks.length)return;
  if(DDWAL<DDCHIP){DDMSG='Không đủ token, hãy nạp thêm';return ddRender()}
- DDWAL-=DDCHIP;DDPEND.push({after:ks[ks.length-1],side:side,amt:DDCHIP});
+ DDWAL-=DDCHIP;const aft=ks[ks.length-1],ex=DDPEND.find(p=>p.after===aft&&p.side===side);
+ if(ex)ex.amt+=DDCHIP;else DDPEND.push({after:aft,side:side,amt:DDCHIP});
  DDMSG='';ddSave();ddRender();
 }
 function ddCancel(){
- const ks=ddKeys(),cur=ks[ks.length-1],mine=DDPEND.filter(p=>p.after===cur);
+ ddLoad();const ks=ddKeys(),cur=ks[ks.length-1],mine=DDPEND.filter(p=>p.after===cur);
  if(!mine.length){DDMSG='Chưa có cược nào để hủy';return ddRender()}
  DDWAL+=mine.reduce((a,p)=>a+p.amt,0);DDPEND=DDPEND.filter(p=>p.after!==cur);
  DDMSG='Đã hủy cược, hoàn lại token';ddSave();ddRender();
 }
-/* Chot cuoc khi ky sau ky dat cuoc da ra: trung = tra lai von + tien thang, truot = mat von */
+/* Chot cuoc khi ky sau ky dat cuoc da ra. Moi ben co 5 so, tien cuoc chia deu 5 so; so ra trung tra 9.9 lan phan cuoc cua no. Trung: nhan back = (cuoc/5) x 9.9 (tong nhan ve, da gom von cua so do). Truot: mat tien cuoc. Don vi: nghin dong */
 /* Thong bao noi tren man hinh 3 giay: thang hien +so token (xanh), thua hien -so token (do) */
 let DDTT=null;
 function ddToast(net){
@@ -1366,17 +1368,24 @@ function ddSettle(ks,src){
  DDPEND=DDPEND.filter(p=>{
   const i=ks.indexOf(p.after);
   if(i<0||i+1>=ks.length)return true;   /* chua co ky sau thi giu cuoc */
-  const k=ks[i+1],x=ddIsX(src,k),win=(p.side==='X')===x,profit=Math.round(p.amt*DD_PAY/5);
+  const k=ks[i+1],x=ddIsX(src,k),win=(p.side==='X')===x,back=Math.round(p.amt/5*DD_PAY),profit=back-p.amt;
   if(win)DDWAL+=p.amt+profit;
   const net=win?profit:-p.amt;
-  DDLOG.push({k:kNo(k),d:src[k][0].slice(-1),side:p.side,amt:p.amt,net:net});
+  DDLOG.push({k:kNo(k),f:k,d:src[k][0].slice(-1),side:p.side,amt:p.amt,net:net});
   tot+=net;n++;ch=true;return false;
  });
  if(ch)ddSave();
  if(n)ddToast(tot);
 }
+/* Gop cac dong ket qua cung ky, cung ben: tong tien cuoc va tong thang/thua */
+function ddGroup(){
+ const G=[],gm={};
+ DDLOG.forEach(r=>{const key=(r.f||r.k)+'|'+r.side;let g=gm[key];if(!g){g=gm[key]={k:r.k,d:r.d,side:r.side,amt:0,net:0};G.push(g)}g.amt+=r.amt;g.net+=r.net});
+ return G;
+}
 function ddRender(){
  const root=document.getElementById('dd-root');if(!root||MODE!=='dd')return;
+ ddLoad();
  const src=ddSrc(),ks=Object.keys(src).sort();
  if(!ks.length){root.innerHTML='<div class="dim">Đang tải dữ liệu…</div>';return}
  ddSettle(ks,src);
@@ -1401,7 +1410,7 @@ function ddRender(){
   '<div class="ddbet">'+
    '<button type="button" class="ddb x" data-dd-bet="X"'+(DDWAL<DDCHIP?' disabled':'')+'>XỈU<small>0–4 · đang đặt '+rX+'</small></button>'+
    '<button type="button" class="ddb t" data-dd-bet="T"'+(DDWAL<DDCHIP?' disabled':'')+'>TÀI<small>5–9 · đang đặt '+rT+'</small></button></div>'+
-  '<div class="dim">Mức cược:</div>'+
+  '<div class="dim">Mức cược (chia đều 5 số của bên đã chọn, số trúng trả 9.9 lần):</div>'+
   '<div class="wkh">'+DD_CHIPS.map(c=>'<button type="button" class="cpb'+(c===DDCHIP?' on':'')+'" data-dd-chip="'+c+'">'+c+'</button>').join('')+'</div>'+
   '<div class="ddnap"><input id="dd-nap" type="number" inputmode="numeric" min="1" value="'+DDNAP+'"><button type="button" class="cpb" data-dd-dep="1">Nạp token</button>'+
   (rX+rT?'<button type="button" class="cpb" data-dd-cancel="1">Hủy cược kỳ này</button>':'')+'</div>'+
@@ -1409,7 +1418,7 @@ function ddRender(){
  /* ket qua cuoc thu gan nhat */
  if(DDLOG.length){
   h+='<div class="sec">KẾT QUẢ CƯỢC THỬ <span>gần nhất</span></div><div class="ddl">';
-  DDLOG.slice(-8).reverse().forEach(r=>{
+  ddGroup().slice(-8).reverse().forEach(r=>{
    h+='<div class="ddr"><span class="dim">#'+r.k+' · ra '+r.d+' '+(+r.d<=4?'Xỉu':'Tài')+'</span><span>'+(r.side==='X'?'Xỉu':'Tài')+' '+r.amt+' → <b class="'+(r.net>=0?'up':'dn')+'">'+(r.net>=0?'+':'')+r.net+'</b></span></div>';
   });
   h+='</div>';
