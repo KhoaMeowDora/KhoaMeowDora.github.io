@@ -23,7 +23,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{background:#000}
 body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px));
- font:14px/1.45 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace}
+ font:14px/1.45 "Fredoka","Trebuchet MS",Verdana,sans-serif}
 .app{max-width:760px;margin:0 auto}
 
 /* ---- dong lenh ---- */
@@ -154,7 +154,7 @@ small{color:var(--dim)}
 .cd{margin:6px 0 4px;padding:8px 10px 10px;border:1px solid var(--line);text-align:center;user-select:none}
 .cd .cd-l{color:var(--dim);font-size:12px;letter-spacing:.06em}
 .cd .cd-n{font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:#2fb34a;margin:4px 0 6px;font-variant-numeric:tabular-nums}
-.cd .cd-n small{font:normal 12px/1 monospace;color:var(--dim);letter-spacing:.06em;margin-left:6px}
+.cd .cd-n small{font:normal 12px/1 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:var(--dim);letter-spacing:.06em;margin-left:6px}
 .cd .cd-bar{height:4px;background:rgba(255,255,255,.08);overflow:hidden}
 .cd .cd-bar i{display:block;height:100%;width:100%;background:#2fb34a}
 .cd.warn .cd-n{color:#f5a623}.cd.warn .cd-bar i{background:#f5a623}
@@ -173,7 +173,7 @@ small{color:var(--dim)}
 @media(min-width:700px){#wb-pop{left:auto;right:16px;bottom:16px;top:auto;width:360px;height:560px;border-radius:14px}}
 #wb-pop .wb-h{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 12px;background:#101010;border-bottom:1px solid var(--line)}
 #wb-pop .wb-t{flex:0 0 auto;font:700 16px/1 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:#2fb34a}
-#wb-pop .wb-u{flex:1 1 auto;min-width:0;background:#000;color:#e4e4e4;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:12px/1.2 monospace}
+#wb-pop .wb-u{flex:1 1 auto;min-width:0;background:#000;color:#e4e4e4;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:12px/1.2 "Fredoka","Trebuchet MS",Verdana,sans-serif}
 #wb-pop .wb-b{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:0;background:#1c1c1c;color:#e4e4e4;font-size:15px;line-height:30px;padding:0;cursor:pointer}
 #wb-pop .wb-b:active{background:#2a2a2a}
 #wb-pop .wb-n{padding:3px 12px;color:var(--dim);font-size:10.5px;background:#0a0a0a;border-bottom:1px solid var(--line)}
@@ -271,6 +271,14 @@ small{color:var(--dim)}
 .ddl{border:1px solid var(--line);margin:4px 0 8px}
 .ddr{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px dotted var(--line);font-size:13px}
 .ddr:last-child{border-bottom:0}
+#dd-root .tx2{min-height:2.9em}
+#dd-root .tx1{min-height:1.4em}
+.ddbox{height:150px;overflow-y:auto;margin:4px 0 8px}
+.ddbox .ddph{padding:8px}
+.cd .cd-n{height:46px}
+#dbdetail>div:not(.sec):not(.road){min-height:2.9em}
+#dbstat .dim{min-height:2.9em}
+.gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
 .ddr .up{color:var(--gbright);font-weight:bold}.ddr .dn{color:var(--red);font-weight:bold}
 .ddbet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .ddb{font:inherit;background:#000;border:1px solid;padding:10px 6px;cursor:pointer;font-size:18px;font-weight:bold;letter-spacing:.04em}
@@ -290,17 +298,16 @@ small{color:var(--dim)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 html.lock .app>*:not(#top-sug):not(.nv):not(#tt-box):not(#lock-msg){display:none!important}
 html.lock #wb-pop,html.lock #tt-box .tt-l{display:none!important}
 #lock-msg{margin:10px 0;padding:12px;border:1px solid var(--line);color:var(--amber,#e5c07b);text-align:center;line-height:1.6}
 </style>
-<script>document.documentElement.classList.add('lock')</script>
 </head>
 <body>
 <style>
-#boot{position:fixed;inset:0;background:#000;color:#4dff7a;font:14px/1.6 "Courier New",ui-monospace,monospace;padding:18px;z-index:99;transition:opacity .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:rainbow .9s steps(1,end) infinite}
+#boot{position:fixed;inset:0;background:#000;color:#4dff7a;font:14px/1.6 "Fredoka","Trebuchet MS",Verdana,sans-serif;padding:18px;z-index:99;transition:opacity .3s;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:rainbow .9s steps(1,end) infinite}
 #boot .cur{animation:bootcur 1s steps(1,end) infinite}
 @keyframes bootcur{50%{opacity:0}}
 #boot .log{color:inherit;min-height:24px}
@@ -593,7 +600,7 @@ function dbtRender(){
     '<div class="r"><span>Trúng / Trượt</span><span>'+T.w+' / '+(T.n-T.w)+'</span></div>'+
     '<div class="r"><span>Tổng vốn</span><span>'+T.stake+'</span></div>'+
     '<div class="r"><span>Tổng thu</span><span>'+T.ret.toFixed(1)+'</span></div>'+
-    (T.skip?'<div class="r"><span>'+(TXM?'Bỏ qua (Tài = Xỉu)':'Bỏ qua (quá '+DB_MAXN+' số)')+'</span><span>'+T.skip+' kỳ</span></div>':'')+
+    (true||T.skip?'<div class="r"><span>'+(TXM?'Bỏ qua (Tài = Xỉu)':'Bỏ qua (quá '+DB_MAXN+' số)')+'</span><span>'+T.skip+' kỳ</span></div>':'')+
     '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+(pr>=0?'+':'')+pr.toFixed(1)+'</span></div>';
    if(T.last){const r=T.last;h+='<div class="dim" style="margin-top:6px">Kỳ #'+r.k+': ra '+r.res+(TXM?' · đặt '+(r.side==='T'?'Tài':'Xỉu'):'')+' · '+(r.win?'trúng':'trượt')+' · vốn '+r.stake+(r.win?' · thu '+DB_PAYOUT:'')+'</div>'}
   }
@@ -986,6 +993,7 @@ function run(){
   if(!lst.length)lh+='<div class="dim">Khong co so nao.</div>';
   if(DBM&&k===1&&(!TXM||DBX))lh+='<div class="cp-row">'+(TXM?'<div class="dim" id="tx-info"></div>':'')+'<button type="button" id="cp-btn" class="cpb"></button></div>';
   {   /* cac so cung so ky chay gom vao 1 khoi, xep ngang, tu xuong dong (moi tab) */
+   lh+='<div class="gbox">';
    const gm=new Map();lst.slice(0,60).forEach(e=>{if(!gm.has(e.run))gm.set(e.run,[]);gm.get(e.run).push(e)});
    [...gm.keys()].sort((p,q)=>q-p).forEach(run=>{
     const arr=gm.get(run);
@@ -993,6 +1001,7 @@ function run(){
      arr.map(e=>'<div class="gc" data-n="'+e.n+'"><div class="c mid"><b>'+p2(e.key)+'</b></div>'+((BT||e.key===rev(e.key))?'':'<span>/</span><div class="c mid"><b>'+p2(rev(e.key))+'</b></div>')+'</div>').join('')+'</div>';
    });
   }
+  lh+='</div>';
   if(lst.length>60)lh+='<small>...</small>';
   const xl=$('x2list');xl.innerHTML=lh;xl.style.display='block';
   if(TXM||DBM)txHead();
@@ -1401,41 +1410,29 @@ function ddRender(){
   '<div style="text-align:center;color:'+(lx?'#3b9eff':'#e5384a')+'">'+(lx?'Xỉu':'Tài')+'</div></div>';
  /* bang cau gio hien tai */
  h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>giờ '+hl+cks.length+' kỳ</span></div>'+
-  '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (0–4), đỏ = Tài (5–9).</div>'+
+  '<div class="dim tx2" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (0–4), đỏ = Tài (5–9).</div>'+
   roadFixedHTML(cSeq,'dd-cur',W,'xiu','tai');
  /* bang cuoc thu: chi o Đề Đuôi */
  const rnd=DDPEND.filter(p=>p.after===last),rX=rnd.filter(p=>p.side==='X').reduce((a,p)=>a+p.amt,0),rT=rnd.filter(p=>p.side==='T').reduce((a,p)=>a+p.amt,0);
  h+='<div class="sec">BẢNG CƯỢC THỬ <span>chỉ thử, không tiền thật</span></div>'+
-  '<div class="dim">Token: <b style="color:var(--gbright)">'+DDWAL+'</b> / '+DD_CAP+' · đang chờ kết quả: <b>'+ddPendSum()+'</b> · kỳ sau #'+kNo(last)+'</div>'+
+  '<div class="dim tx2">Token: <b style="color:var(--gbright)">'+DDWAL+'</b> / '+DD_CAP+' · đang chờ kết quả: <b>'+ddPendSum()+'</b> · kỳ sau #'+kNo(last)+'</div>'+
   '<div class="ddbet">'+
    '<button type="button" class="ddb x" data-dd-bet="X"'+(DDWAL<DDCHIP?' disabled':'')+'>XỈU<small>0–4 · đang đặt '+rX+'</small></button>'+
    '<button type="button" class="ddb t" data-dd-bet="T"'+(DDWAL<DDCHIP?' disabled':'')+'>TÀI<small>5–9 · đang đặt '+rT+'</small></button></div>'+
-  '<div class="dim">Mức cược (chia đều 5 số của bên đã chọn, số trúng trả 9.9 lần):</div>'+
+  '<div class="dim tx2">Mức cược (chia đều 5 số của bên đã chọn, số trúng trả 9.9 lần):</div>'+
   '<div class="wkh">'+DD_CHIPS.map(c=>'<button type="button" class="cpb'+(c===DDCHIP?' on':'')+'" data-dd-chip="'+c+'">'+c+'</button>').join('')+'</div>'+
   '<div class="ddnap"><input id="dd-nap" type="number" inputmode="numeric" min="1" value="'+DDNAP+'"><button type="button" class="cpb" data-dd-dep="1">Nạp token</button>'+
   (rX+rT?'<button type="button" class="cpb" data-dd-cancel="1">Hủy cược kỳ này</button>':'')+'</div>'+
-  (DDMSG?'<div class="dim">'+DDMSG+'</div>':'');
+  '<div class="dim tx1">'+DDMSG+'</div>';
  /* ket qua cuoc thu gan nhat */
- if(DDLOG.length){
-  h+='<div class="sec">KẾT QUẢ CƯỢC THỬ <span>gần nhất</span></div><div class="ddl">';
-  ddGroup().slice(-8).reverse().forEach(r=>{
-   h+='<div class="ddr"><span class="dim">#'+r.k+' · ra '+r.d+' '+(+r.d<=4?'Xỉu':'Tài')+'</span><span>'+(r.side==='X'?'Xỉu':'Tài')+' '+r.amt+' → <b class="'+(r.net>=0?'up':'dn')+'">'+(r.net>=0?'+':'')+r.net+'</b></span></div>';
-  });
-  h+='</div>';
- }
- /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
- const A=ks.map(X),mt=cSeq.length?ddMatch(A,cSeq):null;
- if(mt){
-  let xs=0,ts=0;
-  mt.hits.forEach(e=>{if(A[e+1])xs++;else ts++});
-  h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
-   '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
-  mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
-   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16);
-   h+='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span><span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
-  });
-  h+='</div>';
- }
+ /* ket qua cuoc thu: khung co dinh 5 dong, cuon ben trong (luon hien de khong day noi dung) */
+ h+='<div class="sec">KẾT QUẢ CƯỢC THỬ <span>gần nhất</span></div><div class="ddl ddbox">';
+ const GRP=ddGroup().slice(-30).reverse();
+ if(!GRP.length)h+='<div class="dim ddph">Chưa có kết quả cược</div>';
+ GRP.forEach(r=>{
+  h+='<div class="ddr"><span class="dim">#'+r.k+' · ra '+r.d+' '+(+r.d<=4?'Xỉu':'Tài')+'</span><span>'+(r.side==='X'?'Xỉu':'Tài')+' '+r.amt+' → <b class="'+(r.net>=0?'up':'dn')+'">'+(r.net>=0?'+':'')+r.net+'</b></span></div>';
+ });
+ h+='</div>';
  /* thong ke theo 7 ngay gan nhat, mo tung gio de xem bang cau (khong co lai/lo) */
  const days=[...new Set(ks.map(k=>k.slice(0,10)))].slice(-7);
  if(DDSEL&&days.indexOf(DDSEL)<0)DDSEL=null;
@@ -1456,6 +1453,19 @@ function ddRender(){
     '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+(hk2.length-nx2)+'</b> · Xỉu <b style="color:#3b9eff">'+nx2+'</b> · Cầu đã chạy trong giờ này.</div>'+
     roadFixedHTML(s2,'dd-h-'+DDSEL+'-'+DDHR,W,'xiu','tai');
   }else h+='<div class="dim">Chọn một giờ để xem bảng cầu của giờ đó.</div>';
+ }
+ /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
+ const A=ks.map(X),mt=cSeq.length?ddMatch(A,cSeq):null;
+ if(mt){
+  let xs=0,ts=0;
+  mt.hits.forEach(e=>{if(A[e+1])xs++;else ts++});
+  h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
+   '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
+  mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
+   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16);
+   h+='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span><span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
+  });
+  h+='</div>';
  }
  root.innerHTML=h;
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
@@ -1602,8 +1612,8 @@ t();L();setInterval(function(){t();L();},1000);})();
   var dy=GY-(BODY.length+3)*SC-st.y,leg=(st.y>0||st.dead)?LEGA:((Math.floor(st.frame/5)%2)?LEGA:LEGB),col=st.dead?'#ff5c5c':FG;
   spr(BODY,DX,dy,col);spr(leg,DX,dy+BODY.length*SC,col);
   cx.fillStyle='#000';cx.fillRect(DX+11*SC,dy+2*SC,SC,SC);
-  cx.font='12px monospace';cx.textAlign='right';cx.fillStyle=DIM;cx.fillText('HI '+pad(hi),W-70,16);cx.fillStyle=ACC;cx.fillText(pad(Math.floor(st.dist/10)),W-10,16);
-  if(st.dead){cx.textAlign='center';cx.fillStyle=ACC;cx.font='bold 16px monospace';cx.fillText('G A M E   O V E R',W/2,H/2-6)}
+  cx.font='12px Fredoka,sans-serif';cx.textAlign='right';cx.fillStyle=DIM;cx.fillText('HI '+pad(hi),W-70,16);cx.fillStyle=ACC;cx.fillText(pad(Math.floor(st.dist/10)),W-10,16);
+  if(st.dead){cx.textAlign='center';cx.fillStyle=ACC;cx.font='bold 16px Fredoka,sans-serif';cx.fillText('G A M E   O V E R',W/2,H/2-6)}
  }
  function loop(t){raf=0;if(!on||document.hidden)return;var dt=last?Math.min(2.5,(t-last)/16.67):1;last=t;step(dt);draw();raf=requestAnimationFrame(loop)}
  function start(){if(raf)return;last=0;raf=requestAnimationFrame(loop)}
@@ -1660,22 +1670,7 @@ box.innerHTML='<div id="tt-head"></div><div class="tt-c tt-l"><details id="tt-bd
 var head=document.getElementById('tt-head');
 var lm=document.createElement('div');lm.id='lock-msg';box.after(lm);var ready=!tok;
 var PAGE_OK=['meowthiende','hoangthieugia','kingtobis'];   /* tai khoan duoc vao trang sieutoc (kingtobis = ten cu cua HoangThieuGia) */
-function updLock(){var adm=!!(me&&PAGE_OK.indexOf(String(me.name).toLowerCase())>=0);
- document.documentElement.classList.toggle('lock',!adm);lm.style.display=adm?'none':'';
- lm.textContent=(tok&&!ready)?'Đang kiểm tra đăng nhập…':'Trang này chỉ dành cho tài khoản được cấp quyền'}
-var EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-var EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19C5.6 19 2 12 2 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.8 9.8 0 0 1 12 4c6.4 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
-function setTok(t){tok=t;try{t?localStorage.setItem(K,t):localStorage.removeItem(K)}catch(e){}}
-function api(p,b){return fetch(API+p,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{}).then(function(r){return r.json()})}
-function offTxt(sec){var m=Math.max(1,Math.floor(sec/60));if(m<60)return m+' phút';var h=Math.floor(m/60);return h<24?h+' giờ':Math.floor(h/24)+' ngày'}
-function lists(d){
- if(!d.board)return;
- document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li>'+nm(u.name)+' · '+esc(u.label)+'</li>'}).join('')||'<li>Chưa có ai</li>';
- document.getElementById('tt-os').textContent='Đạo hữu ('+d.count+' online)';
- var P=d.players||d.online||[];
- document.getElementById('tt-ol').innerHTML=P.map(function(u){var on=d.players?u.ago<90:true;
-  return'<li>'+nm(u.name)+' <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
-}
+function updLock(){document.documentElement.classList.remove('lock');lm.style.display='none';lm.textContent=''}
 function drawHead(){
  var adm=!!(me&&String(me.name).toLowerCase()==='meowthiende');updLock();
  if(window.__WB_ADMIN!==adm){window.__WB_ADMIN=adm;try{window.dispatchEvent(new Event('wb-admin'))}catch(e){}}
