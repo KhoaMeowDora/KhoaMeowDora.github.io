@@ -276,6 +276,9 @@ small{color:var(--dim)}
 .ddb{font:inherit;background:#000;border:1px solid;padding:10px 6px;cursor:pointer;font-size:18px;font-weight:bold;letter-spacing:.04em}
 .ddb small{display:block;font-size:11px;font-weight:normal;color:var(--dim);margin-top:2px}
 .ddb.x{color:#3b9eff;border-color:#3b9eff}.ddb.t{color:#e5384a;border-color:#e5384a}
+#dd-toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:50;font:700 40px/1.1 "Fredoka","Trebuchet MS",Verdana,sans-serif;padding:14px 26px;background:rgba(0,0,0,.88);border:2px solid;display:none;pointer-events:none;white-space:nowrap;text-align:center}
+#dd-toast.win{color:var(--gbright);border-color:var(--gbright);text-shadow:0 0 18px rgba(77,255,122,.55)}
+#dd-toast.lose{color:#e5384a;border-color:#e5384a;text-shadow:0 0 18px rgba(229,56,74,.55)}
 .ddb:active{background:#111}.ddb:disabled{opacity:.4;cursor:default}
 .ddnap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .ddnap input{width:110px;font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);padding:4px 8px}
@@ -379,6 +382,7 @@ html.lock #wb-pop,html.lock #tt-box .tt-l{display:none!important}
 
 
  <div id="dd-root" style="display:none"></div>
+<div id="dd-toast" style="display:none"></div>
  <div id="board" style="display:none">
   <div class="sec"><span id="board-t">BANG CAU 00–99</span> <span id="from"></span></div>
   <div class="grid" id="grid"></div>
@@ -1348,17 +1352,28 @@ function ddCancel(){
  DDMSG='Đã hủy cược, hoàn lại token';ddSave();ddRender();
 }
 /* Chot cuoc khi ky sau ky dat cuoc da ra: trung = tra lai von + tien thang, truot = mat von */
+/* Thong bao noi tren man hinh 3 giay: thang hien +so token (xanh), thua hien -so token (do) */
+let DDTT=null;
+function ddToast(net){
+ const el=document.getElementById('dd-toast');if(!el)return;
+ el.textContent=(net>=0?'+':'')+net+' token';
+ el.className=net>=0?'win':'lose';
+ el.style.display='block';
+ clearTimeout(DDTT);DDTT=setTimeout(()=>{el.style.display='none'},3000);
+}
 function ddSettle(ks,src){
- let ch=false;
+ let ch=false,tot=0,n=0;
  DDPEND=DDPEND.filter(p=>{
   const i=ks.indexOf(p.after);
   if(i<0||i+1>=ks.length)return true;   /* chua co ky sau thi giu cuoc */
   const k=ks[i+1],x=ddIsX(src,k),win=(p.side==='X')===x,profit=Math.round(p.amt*DD_PAY/5);
   if(win)DDWAL+=p.amt+profit;
-  DDLOG.push({k:kNo(k),d:src[k][0].slice(-1),side:p.side,amt:p.amt,net:win?profit:-p.amt});
-  ch=true;return false;
+  const net=win?profit:-p.amt;
+  DDLOG.push({k:kNo(k),d:src[k][0].slice(-1),side:p.side,amt:p.amt,net:net});
+  tot+=net;n++;ch=true;return false;
  });
  if(ch)ddSave();
+ if(n)ddToast(tot);
 }
 function ddRender(){
  const root=document.getElementById('dd-root');if(!root||MODE!=='dd')return;
