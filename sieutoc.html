@@ -390,6 +390,15 @@ html.lock #wb-pop,html.lock #tt-box .tt-l{display:none!important}
 
  
 
+<div id="doso" class="dbt" style="display:none">
+ <div class="sec">DÒ SỐ</div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0">
+  <input id="doso-in" type="text" inputmode="numeric" placeholder="vd 00 01 02 hoặc 00,01,02" style="width:240px;max-width:100%;font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);padding:6px 8px">
+  <button type="button" class="cpb" id="doso-go">Dò</button>
+  <button type="button" class="cpb" id="doso-cancel">Hủy dò</button>
+ </div>
+ <div class="dim tx1" id="doso-msg"></div>
+</div>
 <div id="dbstat" class="dbt" style="display:none"></div>
 <div id="dbdetail" class="dbt" style="display:none"></div>
 
@@ -570,7 +579,61 @@ async function dayLoad(){   /* tai ca ngay hom nay: uu tien kỳ đã lưu (D1),
  }}finally{DAYBUSY=false}
  dbtUpdate();
 }
+/* ---- DO SO DE DAC BIET: 2 so cuoi cua giai dac biet, dan toi da 100 so 00-99. Nhap cach nhau bang dau phay hoac khoang trang, so trung tu bo. Chi doc du lieu, khong anh huong lai lo / sao chep ---- */
+let DOSO=null;   /* Set cac chuoi 2 so dang do, null = binh thuong */
+const dosoTail=(src,k)=>String(src[k][0]).slice(-2);
+const dosoHit=(src,k)=>DOSO.has(dosoTail(src,k));
+const dosoLabel=()=>'dàn '+DOSO.size+' số';
+function dosoParse(text){
+ const toks=(text||'').split(/[\s,;]+/).filter(t=>t.length);
+ const ok=toks.filter(t=>/^\d{1,2}$/.test(t)),bad=toks.filter(t=>!/^\d{1,2}$/.test(t));
+ const set=new Set(ok.map(t=>t.padStart(2,'0')));
+ return {set,bad,dup:ok.length-set.size};
+}
+function dosoDetail(){
+ const dt=document.getElementById('dbdetail');if(!dt)return;
+ const src=Object.assign({},WEEKDB||{},DAYDB),ks=Object.keys(src).sort();
+ dt.style.display='block';
+ if(!ks.length){dt.innerHTML='<div class="sec">CHI TIẾT DÒ '+dosoLabel()+'</div><div class="dim">Chưa có dữ liệu kỳ.</div>';return}
+ const day=ks[ks.length-1].slice(0,10),today=ks.filter(k=>k.slice(0,10)===day);
+ const hr=(META[today[today.length-1]]||'').slice(11,13)||null;   /* gio cua ky moi nhat, giong Chi tiet lai lo */
+ const use=today.filter(k=>!hr||(META[k]||'').slice(11,13)===hr).slice(-48);
+ const h1=use.filter(k=>dosoHit(src,k)).length,W=dt.clientWidth||(window.innerWidth-16);
+ roadKeep(dt,'<div class="sec">CHI TIẾT DÒ '+dosoLabel()+' <span>'+(hr?hr+'h · ':'')+use.length+' kỳ</span></div>'+
+  '<div>Trúng <b class="up">'+h1+'</b> · Trượt <b class="dn">'+(use.length-h1)+'</b> · Tỉ lệ <b>'+(use.length?Math.round(h1*1000/use.length)/10:0)+'%</b></div>'+
+  roadFixedHTML(use.map(k=>dosoHit(src,k)),'doso-'+hr,W)+
+  '<div class="dim">Xanh = kỳ có 2 số cuối giải đặc biệt nằm trong dàn, đỏ = không có. Không ảnh hưởng lãi lỗ.</div>');
+}
+function dosoDays(){
+ const el=document.getElementById('wkdays');if(!el)return;
+ const src=Object.assign({},WEEKDB||{},DAYDB),days={};
+ Object.keys(src).sort().forEach(k=>{const d=k.slice(0,10);days[d]=days[d]||{n:0,h:0};days[d].n++;if(dosoHit(src,k))days[d].h++});
+ let h='<div class="sec">THỐNG KÊ DÒ '+dosoLabel()+' <span>theo ngày</span></div>';
+ Object.keys(days).sort().reverse().forEach(d=>{const x=days[d],pc=x.n?Math.round(x.h*1000/x.n)/10:0;
+  h+='<div class="r"><span>'+d.slice(8,10)+'/'+d.slice(5,7)+' · '+x.n+' kỳ</span><span>trúng <b class="up">'+x.h+'</b> ('+pc+'%)</span></div>'});
+ el.innerHTML=h;el.style.display='block';
+}
+function dosoRun(){
+ const inp=document.getElementById('doso-in'),msg=document.getElementById('doso-msg');if(!inp)return;
+ const r=dosoParse(inp.value);
+ if(!r.set.size){if(msg)msg.textContent='Nhập số có 2 chữ số từ 00 đến 99, cách nhau bằng dấu phẩy hoặc khoảng trắng';return}
+ const arr=[...r.set].sort();
+ DOSO=r.set;inp.value=arr.join(', ');   /* hien lai dan da chuan hoa (da bo so trung) */
+ let t='Đang dò '+arr.length+' số';
+ if(r.dup>0)t+=', đã tự bỏ '+r.dup+' số trùng';
+ if(r.bad.length)t+=', bỏ qua '+r.bad.length+' mục không hợp lệ ('+r.bad.slice(0,3).join(', ')+')';
+ if(msg)msg.textContent=t+'. Bấm Hủy dò để trở về bình thường.';
+ dbtRender();weekRender();
+}
+function dosoCancel(){
+ DOSO=null;const inp=document.getElementById('doso-in'),msg=document.getElementById('doso-msg');
+ if(inp)inp.value='';if(msg)msg.textContent='';
+ dbtRender();weekRender();
+}
+document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id==='doso-go')dosoRun();else if(id==='doso-cancel')dosoCancel()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='doso-in')dosoRun()});
 function dbtRender(){
+ const dsb=document.getElementById('doso');if(dsb)dsb.style.display=isDB()?'':'none';
  {['wkstat','wkdays'].forEach(i=>{const w=document.getElementById(i);if(w)w.style.display=isDB()?'':'none'})}   /* Thống kê theo giờ/ngày: chỉ hiện ở mục Đặc biệt và Tài Xỉu */
  const el=document.getElementById('dbstat');if(!el)return;
  if(!isDB()){el.style.display='none';const x=document.getElementById('dbdetail');if(x)x.style.display='none';return}
@@ -593,6 +656,7 @@ function dbtRender(){
  h+=TXM?'<div class="dim" style="margin-top:6px">Mỗi kỳ đặt '+TX_STAKE+' số cùng một bên (Tài 50–99 hoặc Xỉu 00–49), mỗi số 1 điểm, trúng thu '+DB_PAYOUT+'. Bên nào có nhiều số hơn trong chuỗi 1 thì đặt bên đó, bằng nhau thì không đặt cược. Tính theo dữ liệu API, API sang ngày mới thì reset.</div>'
   :'<div class="dim" style="margin-top:6px">Mỗi kỳ đặt 1 điểm cho mỗi số chuỗi 1, trúng thu '+DB_PAYOUT+'. Tối đa '+DB_MAXN+' số mỗi kỳ. Tính theo dữ liệu API, API sang ngày mới thì reset.</div>';
  el.innerHTML=h;el.style.display='block';
+ if(DOSO!==null){dosoDetail();weekRender();return}
  /* ---- Chi tiet lai lo: bang cau (Big Road) cua GIO hien tai = toi da 48 ky, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
  if(!DBX||!T.rows.length){dt.style.display='none';return}
@@ -1246,6 +1310,7 @@ function weekCalc(DBW){
 let WKHR=null;   /* gio dang mo trong ngay dang chon (null = dong) */
 let WKSEL=null;   /* ngay dang mo trong "Thong ke theo N ngay" (null = dong) */
 function weekRender(){
+ if(DOSO!==null){dosoDays();return}
  if(!WEEKDB)return;
  const anchor=document.getElementById('dbdetail');if(!anchor)return;
  const show=isDB()?'':'none';
