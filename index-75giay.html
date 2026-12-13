@@ -276,6 +276,12 @@ small{color:var(--dim)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<style>
+html.lock .app>*:not(#top-sug):not(.nv):not(#tt-box):not(#lock-msg){display:none!important}
+html.lock #wb-pop,html.lock #tt-box .tt-l{display:none!important}
+#lock-msg{margin:10px 0;padding:12px;border:1px solid var(--line);color:var(--amber,#e5c07b);text-align:center;line-height:1.6}
+</style>
+<script>document.documentElement.classList.add('lock')</script>
 </head>
 <body>
 <style>
@@ -1455,6 +1461,10 @@ if(an)an.after(box);else(document.querySelector('.app')||document.body).prepend(
 box.innerHTML='<div id="tt-head"></div><div class="tt-c tt-l"><details id="tt-bd"><summary>Bảng xếp hạng tu vi</summary><ol id="tt-bl"></ol></details></div>'+
  '<div class="tt-c tt-l"><details id="tt-od"><summary id="tt-os">Đạo hữu online</summary><ul id="tt-ol"></ul></details></div>';
 var head=document.getElementById('tt-head');
+var lm=document.createElement('div');lm.id='lock-msg';box.after(lm);var ready=!tok;
+function updLock(){var adm=!!(me&&String(me.name).toLowerCase()==='meowthiende');
+ document.documentElement.classList.toggle('lock',!adm);lm.style.display=adm?'none':'';
+ lm.textContent=(tok&&!ready)?'Đang kiểm tra đăng nhập…':'Trang này chỉ dành cho Admin'}
 var EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19C5.6 19 2 12 2 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.8 9.8 0 0 1 12 4c6.4 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
 function setTok(t){tok=t;try{t?localStorage.setItem(K,t):localStorage.removeItem(K)}catch(e){}}
@@ -1469,7 +1479,7 @@ function lists(d){
   return'<li>'+nm(u.name)+' <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
 }
 function drawHead(){
- var adm=!!(me&&String(me.name).toLowerCase()==='meowthiende');
+ var adm=!!(me&&String(me.name).toLowerCase()==='meowthiende');updLock();
  if(window.__WB_ADMIN!==adm){window.__WB_ADMIN=adm;try{window.dispatchEvent(new Event('wb-admin'))}catch(e){}}
  var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
  if(me){
@@ -1494,7 +1504,7 @@ function poll(){
  if(document.hidden)return;
  (tok?api('/ping',{token:tok}):api('/state')).then(function(d){
   if(d.error==='auth'){setTok('');me=null}else if(d.me)me=d.me;
-  lists(d);drawHead()}).catch(function(){});
+  ready=true;lists(d);drawHead();updLock()}).catch(function(){ready=true;updLock()});
 }
 drawHead();poll();setInterval(poll,30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
