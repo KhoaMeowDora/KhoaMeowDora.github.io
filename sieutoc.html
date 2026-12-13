@@ -267,6 +267,9 @@ small{color:var(--dim)}
 .wkh .cpb{padding:6px 0;text-align:center}
 .wkh .cpb.on{background:var(--green);color:#000}
 .wkh .cpb:disabled{opacity:.35}
+.ddl{border:1px solid var(--line);margin:4px 0 8px}
+.ddr{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px dotted var(--line);font-size:13px}
+.ddr:last-child{border-bottom:0}
 .gtabs{display:flex;border:1px solid var(--line);margin:8px 0 4px}
 .gtabs button{flex:1;min-width:0;font:inherit;background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);padding:9px 4px;cursor:pointer;letter-spacing:.03em;white-space:nowrap}
 .gtabs button:last-child{border-right:0}
@@ -337,15 +340,16 @@ html.lock #wb-pop,html.lock #tt-box .tt-l{display:none!important}
   <button type="button">Cầu 3 càng loto</button>
   <button type="button">Lô xiên 2</button>
   <button type="button">Cầu Tài Xỉu</button>
+  <button type="button">Đề Đuôi</button>
  </div>
 </div>
 <div id="pane-soon"></div>
 <div id="pane-loto">
  <div id="dbx-row" style="display:none;margin:8px 0"><span style="color:var(--cyan)">Gần giải đặc biệt hơn</span><button type="button" id="dbx-btn" class="dbx">On</button>
   <div class="dim" id="dbx-note" style="margin-top:4px">On: khớp đủ 2 số cuối giải đặc biệt (kể cả số lộn). Off: chỉ cần đúng 1 chữ số.</div></div>
- <div class="sec has-mus">TIM CAU<button type="button" class="mus" id="mus-btn" aria-label="Tắt nhạc"></button></div>
- <div class="ctl"><label for="bien">bien</label><select id="bien"></select></div>
- <div class="ctl"><label for="k">k</label>
+ <div class="sec has-mus"><span id="tc-t">TIM CAU</span><button type="button" class="mus" id="mus-btn" aria-label="Tắt nhạc"></button></div>
+ <div class="ctl" id="ctl-bien"><label for="bien">bien</label><select id="bien"></select></div>
+ <div class="ctl" id="ctl-k"><label for="k">k</label>
   <div class="step"><button id="m" aria-label="Giam">−</button><input id="k" type="number" min="1" value="1" inputmode="numeric"><button id="pl" aria-label="Tang">+</button></div>
  </div>
 
@@ -365,6 +369,7 @@ html.lock #wb-pop,html.lock #tt-box .tt-l{display:none!important}
  <div id="live-res" style="margin:6px 0"></div>
 
 
+ <div id="dd-root" style="display:none"></div>
  <div id="board" style="display:none">
   <div class="sec"><span id="board-t">BANG CAU 00–99</span> <span id="from"></span></div>
   <div class="grid" id="grid"></div>
@@ -401,7 +406,7 @@ html.lock #wb-pop,html.lock #tt-box .tt-l{display:none!important}
  var btns=document.querySelectorAll('#soicau .sc-g button'),loto=document.getElementById('pane-loto'),soon=document.getElementById('pane-soon');
  btns.forEach(function(b,i){b.addEventListener('click',function(){
   btns.forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-  var MD={0:'loto',1:'bt',2:'db',3:'n2',4:'c3',5:'x2',6:'tx'};
+  var MD={0:'loto',1:'bt',2:'db',3:'n2',4:'c3',5:'x2',6:'tx',7:'dd'};
   if(MD[i]){                                          /* Cau loto / bach thu / an hai nhay: cung 1 giao dien, khac cach tinh */
    loto.style.display='';soon.style.display='none';
    if(window.__setMode)window.__setMode(MD[i]);
@@ -538,7 +543,7 @@ function dbtUpdate(){
    DBS={db:S,tx:ST};
   }
  }
- dbtRender();try{if(window.__txHead)window.__txHead()}catch(e){}
+ dbtRender();if(MODE==='dd')ddRender();try{if(window.__txHead)window.__txHead()}catch(e){}
 }
 /* Dung chung 1 lan tai 7 ngay tu D1 cho ca thong ke hom nay (dayLoad) va thong ke tuan (weekLoad): 1 truy van thay vi 2 */
 let HISTP=null,HISTT=0;
@@ -911,7 +916,9 @@ function txBoard(){
   roadFixedHTML(isX,'txb-'+GAMEKEY+'-'+hl,(($('x2list')||{}).clientWidth)||(window.innerWidth-16),'xiu','tai');
 }
 function run(){
- {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (da an khi bam so) */
+ {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (ca khi o Dau Duoi) */
+ if(MODE==='dd'){ddRun();return}
+ ddShow(false);   /* hien lai bang ket qua moi nhat (da an khi bam so) */
  const b=keys.indexOf($('bien').value),k=Math.max(1,+$('k').value||1);
  
  $('det').style.display='none';
@@ -1092,7 +1099,7 @@ $('pl').onclick=()=>{$('k').value=+$('k').value+1;run()};
 $('bien').onchange=run;$('k').onchange=run;
 run();
 
-const defK=m=>m==='x2'?(analyzeX2(keys.length-1,1).longest||1):m==='c3'?(analyze3(keys.length-1,1).longest||1):m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(isDBm(m)?(DBX?1:(analyze(keys.length-1,1,DBSET()).longest||1)):(analyze(keys.length-1,1,L,m==='bt').longest||1));
+const defK=m=>m==='dd'?1:m==='x2'?(analyzeX2(keys.length-1,1).longest||1):m==='c3'?(analyze3(keys.length-1,1).longest||1):m==='n2'?Math.max(2,analyze(keys.length-1,1,L2).longest):(isDBm(m)?(DBX?1:(analyze(keys.length-1,1,DBSET()).longest||1)):(analyze(keys.length-1,1,L,m==='bt').longest||1));
 window.__setDbx=v=>{DBX=v;if(!isDB())return;$('k').value=defK('db');$('hist').style.display='none';run();dbtUpdate()};
 window.__setMode=m=>{if(m===MODE)return;KS[MODE]=$('k').value;MODE=m;$('k').value=(isDBm(m)&&DBX)?defK(m):(KS[m]!=null?KS[m]:defK(m));
  $('hist').style.display='none';run();WKSEL=null;WKHR=null;dbtRender();try{weekRender()}catch(e){}
@@ -1190,7 +1197,7 @@ let WEEKDB=null,LASTWEEK=0,WEEKBUSY=false;
 async function weekLoad(){   /* tai lai moi 60 giay (cron luu moi phut); loi thi thu lai sau 15 giay */
  if(WEEKBUSY||Date.now()-LASTWEEK<60000)return;
  WEEKBUSY=true;LASTWEEK=Date.now();
- try{const j=await histRange();if(Object.keys(j).length){WEEKDB=j;weekRender()}}
+ try{const j=await histRange();if(Object.keys(j).length){WEEKDB=j;weekRender();if(MODE==='dd')ddRender()}}
  catch(e){LASTWEEK=Date.now()-45000}
  finally{WEEKBUSY=false}
 }
@@ -1268,6 +1275,91 @@ function weekRender(){
  roadKeep(nd,d);
  nd.querySelectorAll('button[data-d]').forEach(bt=>bt.onclick=()=>{WKSEL=(WKSEL===bt.dataset.d)?null:bt.dataset.d;WKHR=null;weekRender()});
  nd.querySelectorAll('button[data-h]').forEach(bt=>bt.onclick=()=>{const h=+bt.dataset.h;WKHR=(WKHR===h)?null:h;weekRender()});
+}
+/* ===== DE DUOI: ket qua = chu so cuoi giai DB (0-4 = Xiu, 5-9 = Tai). Khong cuoc, khong lai/lo: chi luu va ve cau ===== */
+const DD_MIN=4,DD_MAXM=20,DD_HITS=30;   /* lich su cau: khop it nhat 4 ky, toi da 20 ky, hien toi da 30 lan khop gan nhat */
+let DDSEL=null,DDHR=null;               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
+const ddSrc=()=>Object.assign({},WEEKDB||{},DAYDB);
+const ddIsX=(src,k)=>+src[k][0].slice(-1)<=4;   /* Xiu = chu so cuoi 0-4 */
+function ddShow(on){
+ const set=(id,v)=>{const e=document.getElementById(id);if(e)e.style.display=v};
+ set('dd-root',on?'block':'none');
+ set('ctl-bien',on?'none':'');set('ctl-k',on?'none':'');
+ if(on)['hero','board','det'].forEach(i=>set(i,'none'));
+ const t=document.getElementById('tc-t');if(t)t.textContent=on?'ĐỀ ĐUÔI':'TIM CAU';
+}
+function ddRun(){
+ ddShow(true);
+ const t=document.getElementById('ttl');if(t)t.textContent='Cầu Đề Đuôi';
+ ddRender();
+}
+/* Lich su cau: lay doan cuoi cua cau dang chay so khop voi moi doan cung do dai trong ky da luu; khop doan dai nhat truoc */
+function ddMatch(A,cur){
+ const L=A.length,n=cur.length;
+ for(let m=Math.min(n,DD_MAXM);m>=DD_MIN;m--){
+  const h=[];
+  for(let e=m-1;e<=L-2;e++){   /* e = ky cuoi cua doan khop, phai con ky sau de biet cau ra gi */
+   let ok=true;for(let j=0;j<m;j++)if(A[e-m+1+j]!==cur[n-m+j]){ok=false;break}
+   if(ok)h.push(e);
+  }
+  if(h.length)return {m,hits:h};
+ }
+ return null;
+}
+function ddRender(){
+ const root=document.getElementById('dd-root');if(!root||MODE!=='dd')return;
+ const src=ddSrc(),ks=Object.keys(src).sort();
+ if(!ks.length){root.innerHTML='<div class="dim">Đang tải dữ liệu…</div>';return}
+ const X=k=>ddIsX(src,k),hh=k=>META[k]?META[k].slice(0,13):'';
+ const W=root.clientWidth||(window.innerWidth-16);
+ const last=ks[ks.length-1],lx=X(last),lt=META[last]?' '+META[last].slice(11,19):'';
+ const cur=hh(last),cks=cur?ks.filter(k=>hh(k)===cur):ks.slice(-48);
+ const hl=cur?cur.slice(11,13)+'h · ':'';
+ const cSeq=cks.map(X),nX=cSeq.filter(Boolean).length,nT=cSeq.length-nX;
+ /* ket qua ky moi nhat */
+ let h='<div class="rbig"><div class="rb-l">KẾT QUẢ ĐUÔI · kỳ #'+kNo(last)+lt+'</div>'+
+  '<span class="rb-n '+(lx?'xiu':'tai')+'">'+src[last][0].slice(-1)+'</span><div class="dim" style="text-align:center">'+(lx?'Xỉu':'Tài')+'</div></div>';
+ /* bang cau gio hien tai */
+ h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>giờ '+hl+cks.length+' kỳ</span></div>'+
+  '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (0–4), đỏ = Tài (5–9). Chỉ lưu và thống kê, không đặt cược.</div>'+
+  roadFixedHTML(cSeq,'dd-cur',W,'xiu','tai');
+ /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
+ const A=ks.map(X),mt=cSeq.length?ddMatch(A,cSeq):null;
+ if(mt){
+  let xs=0,ts=0;
+  mt.hits.forEach(e=>{if(A[e+1])xs++;else ts++});
+  h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
+   '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
+  mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
+   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16);
+   h+='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span><span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
+  });
+  h+='</div>';
+ }
+ /* thong ke theo 7 ngay gan nhat, mo tung gio de xem bang cau (khong co lai/lo) */
+ const days=[...new Set(ks.map(k=>k.slice(0,10)))].slice(-7);
+ if(DDSEL&&days.indexOf(DDSEL)<0)DDSEL=null;
+ h+='<div class="sec">THỐNG KÊ THEO '+days.length+' NGÀY <span>Đề Đuôi</span></div><div class="wkd">';
+ days.forEach(x=>{h+='<button type="button" class="cpb'+(x===DDSEL?' on':'')+'" data-dd-d="'+x+'">[ '+x.slice(8,10)+'/'+x.slice(5,7)+' ]</button>'});
+ h+='</div>';
+ if(DDSEL){
+  const hk=ks.filter(k=>k.slice(0,10)===DDSEL),H=Array.from({length:24},()=>[]);
+  hk.forEach(k=>{const hr=META[k]?+META[k].slice(11,13):NaN;if(!isNaN(hr))H[hr].push(k)});
+  if(DDHR!==null&&!H[DDHR].length)DDHR=null;
+  const dd=DDSEL.slice(8,10)+'/'+DDSEL.slice(5,7),dX=hk.filter(k=>X(k)).length;
+  h+='<div>Ngày <b>'+dd+'</b>: '+hk.length+' kỳ · Tài <b style="color:var(--red)">'+(hk.length-dX)+'</b> · Xỉu <b style="color:#3b9eff">'+dX+'</b></div><div class="wkh">';
+  for(let i=0;i<24;i++)h+='<button type="button" class="cpb'+(i===DDHR?' on':'')+'" data-dd-h="'+i+'"'+(H[i].length?'':' disabled')+'>'+String(i).padStart(2,'0')+'h</button>';
+  h+='</div>';
+  if(DDHR!==null){
+   const hk2=H[DDHR],s2=hk2.map(X),nx2=s2.filter(Boolean).length;
+   h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>'+dd+' · '+String(DDHR).padStart(2,'0')+'h · '+hk2.length+' kỳ</span></div>'+
+    '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+(hk2.length-nx2)+'</b> · Xỉu <b style="color:#3b9eff">'+nx2+'</b> · Cầu đã chạy trong giờ này.</div>'+
+    roadFixedHTML(s2,'dd-h-'+DDSEL+'-'+DDHR,W,'xiu','tai');
+  }else h+='<div class="dim">Chọn một giờ để xem bảng cầu của giờ đó.</div>';
+ }
+ root.innerHTML=h;
+ root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
+ root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
 }
 function pull(){
  if(PULLING)return Promise.resolve();
