@@ -1337,7 +1337,14 @@ t();L();setInterval(function(){t();L();},1000);})();
  document.getElementById('wb-x').addEventListener('click',close);
  document.getElementById('wb-go').addEventListener('click',function(){load(inp.value)});
  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();load(inp.value);inp.blur()}});
- document.getElementById('wb-ext').addEventListener('click',function(){var u=norm(inp.value)||cur;if(u)window.open(u,'_blank','noopener')});
+ document.getElementById('wb-ext').addEventListener('click',function(){
+  var u=norm(inp.value)||cur;if(!u)return;
+  var w=420,h=680,sw=(window.screen&&screen.availWidth)||window.innerWidth,sh=(window.screen&&screen.availHeight)||window.innerHeight;
+  var left=Math.max(0,sw-w-24),top=Math.max(0,sh-h-24);   /* dat o goc phai duoi man hinh, giong cua so chat noi */
+  var feat='width='+w+',height='+h+',left='+left+',top='+top+',resizable=yes,scrollbars=yes,noopener';
+  var win=window.open(u,'wb_float_'+Date.now(),feat);
+  if(!win)window.open(u,'_blank','noopener');   /* bi trinh duyet chan popup thi mo tab thuong de khong mat tac dung nut */
+ });
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pop.classList.contains('on'))close()});
 })();
 </script>
