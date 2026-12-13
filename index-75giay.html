@@ -162,8 +162,10 @@ small{color:var(--dim)}
 .cd.wait .cd-n{color:#e5384a;font-size:22px;animation:cdblink .6s steps(1,end) infinite}
 .cd.wait .cd-bar i{background:#e5384a;width:100%!important}
 @keyframes cdblink{0%,100%{opacity:1}50%{opacity:.15}}
-#wb-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid #2fb34a;background:#0b0b0b;color:#2fb34a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font:700 9px/1 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 0 10px rgba(47,179,74,.35);-webkit-tap-highlight-color:transparent}
+#wb-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid #2fb34a;background:#0b0b0b;color:#2fb34a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font:700 9px/1 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 0 10px rgba(47,179,74,.35);-webkit-tap-highlight-color:transparent}
+#wb-btn.adm{display:flex}
 #wb-btn svg{width:20px;height:20px;display:block}
+#wb-pop .wb-b svg{width:16px;height:16px;display:block;margin:auto}
 #wb-btn:active{transform:translateY(-50%) scale(.94)}
 #wb-pop{position:fixed;z-index:1000;left:0;right:0;bottom:0;top:7vh;background:#000;border:1px solid var(--line);border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 30px rgba(0,0,0,.7);transform:translateY(110%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s linear .28s}
 #wb-pop.on{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s}
@@ -1316,8 +1318,8 @@ function L(){var on=(typeof inDrawWindow==='function')&&inDrawWindow();lv.textCo
 t();L();setInterval(function(){t();L();},1000);})();
 </script>
 <div id="wb-pop" role="dialog" aria-label="Web">
- <div class="wb-h"><span class="wb-t" id="wb-title">WEB</span><input class="wb-u" id="wb-u" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Nhập địa chỉ web rồi Enter"><button type="button" class="wb-b" id="wb-go" aria-label="Đi">➜</button><button type="button" class="wb-b" id="wb-ext" aria-label="Mở tab mới">↗</button><button type="button" class="wb-b" id="wb-x" aria-label="Đóng">✕</button></div>
- <div class="wb-n">Trắng trang / không vào được = web chặn nhúng → bấm ↗ để mở tab mới. Đóng ✕ vẫn giữ nguyên trang đang mở.</div>
+ <div class="wb-h"><span class="wb-t" id="wb-title">WEB</span><input class="wb-u" id="wb-u" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Nhập địa chỉ web rồi Enter"><button type="button" class="wb-b" id="wb-go" aria-label="Đi">➜</button><button type="button" class="wb-b" id="wb-clr" aria-label="Xóa tất cả" title="Xóa tất cả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button><button type="button" class="wb-b" id="wb-x" aria-label="Đóng">✕</button></div>
+ <div class="wb-n">Đóng ✕ vẫn giữ nguyên trang đang mở. Bấm thùng rác để xóa sạch địa chỉ và trang đã nhập.</div>
  <div class="wb-bd" id="wb-bd"><div class="wb-e" id="wb-e">Nhập địa chỉ web ở ô phía trên,<br>rồi bấm Enter hoặc ➜</div></div>
 </div>
 <script>
@@ -1329,22 +1331,20 @@ t();L();setInterval(function(){t();L();},1000);})();
  document.getElementById('wb-nm').textContent=WB_NAME;document.getElementById('wb-title').textContent=WB_NAME;
  function norm(u){u=String(u||'').trim();if(!u)return '';if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u))u='https://'+u;try{var x=new URL(u);if(x.protocol!=='https:'&&x.protocol!=='http:')return '';return x.href}catch(e){return ''}}
  function load(u){u=norm(u);if(!u)return;cur=u;inp.value=u;try{localStorage.setItem(KEY,u)}catch(e){}
-  if(!fr){fr=document.createElement('iframe');fr.setAttribute('allow','clipboard-write; fullscreen; payment; autoplay');fr.setAttribute('referrerpolicy','no-referrer');fr.title=WB_NAME;bd.appendChild(fr)}
+  if(!fr){fr=document.createElement('iframe');fr.setAttribute('allow','clipboard-write; fullscreen; payment; autoplay');fr.setAttribute('referrerpolicy','no-referrer-when-downgrade');fr.title=WB_NAME;bd.appendChild(fr)}
   if(emp)emp.style.display='none';fr.src=u}
- function open(){pop.classList.add('on');if(!fr){var u='';try{u=localStorage.getItem(KEY)||''}catch(e){}u=WB_URL||u;if(u)load(u);else setTimeout(function(){inp.focus()},300)}}
+ function open(){if(!window.__WB_ADMIN)return;pop.classList.add('on');if(!fr){var u='';try{u=localStorage.getItem(KEY)||''}catch(e){}u=WB_URL||u;if(u)load(u);else setTimeout(function(){inp.focus()},300)}}
  function close(){pop.classList.remove('on');try{inp.blur()}catch(e){}}
  btn.addEventListener('click',function(e){e.stopPropagation();pop.classList.contains('on')?close():open()});
  document.getElementById('wb-x').addEventListener('click',close);
  document.getElementById('wb-go').addEventListener('click',function(){load(inp.value)});
  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();load(inp.value);inp.blur()}});
- document.getElementById('wb-ext').addEventListener('click',function(){
-  var u=norm(inp.value)||cur;if(!u)return;
-  var w=420,h=680,sw=(window.screen&&screen.availWidth)||window.innerWidth,sh=(window.screen&&screen.availHeight)||window.innerHeight;
-  var left=Math.max(0,sw-w-24),top=Math.max(0,sh-h-24);   /* dat o goc phai duoi man hinh, giong cua so chat noi */
-  var feat='width='+w+',height='+h+',left='+left+',top='+top+',resizable=yes,scrollbars=yes,noopener';
-  var win=window.open(u,'wb_float_'+Date.now(),feat);
-  if(!win)window.open(u,'_blank','noopener');   /* bi trinh duyet chan popup thi mo tab thuong de khong mat tac dung nut */
- });
+ function clearAll(){cur='';inp.value='';try{localStorage.removeItem(KEY)}catch(e){}
+  if(fr){try{fr.src='about:blank'}catch(e){}if(fr.parentNode)fr.parentNode.removeChild(fr);fr=null}
+  if(emp)emp.style.display='';try{inp.focus()}catch(e){}}
+ document.getElementById('wb-clr').addEventListener('click',clearAll);
+ function gate(){var a=!!window.__WB_ADMIN;btn.classList.toggle('adm',a);if(!a){close();if(fr){try{fr.src='about:blank'}catch(e){}if(fr.parentNode)fr.parentNode.removeChild(fr);fr=null}if(emp)emp.style.display='';inp.value=''}}
+ window.addEventListener('wb-admin',gate);gate();
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pop.classList.contains('on'))close()});
 })();
 </script>
@@ -1483,6 +1483,8 @@ function lists(d){
   return'<li>'+nm(u.name)+' <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
 }
 function drawHead(){
+ var adm=!!(me&&String(me.name).toLowerCase()==='meowthiende');
+ if(window.__WB_ADMIN!==adm){window.__WB_ADMIN=adm;try{window.dispatchEvent(new Event('wb-admin'))}catch(e){}}
  var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
  if(me){
   head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button>'+(me.name.toLowerCase()==='meowthiende'?' <button type="button" class="tt-x" id="tt-rn">Đổi tên</button>':'')+'</div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
