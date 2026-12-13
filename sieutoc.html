@@ -1292,7 +1292,7 @@ function weekRender(){
  nd.querySelectorAll('button[data-h]').forEach(bt=>bt.onclick=()=>{const h=+bt.dataset.h;WKHR=(WKHR===h)?null:h;weekRender()});
 }
 /* ===== DE DUOI: ket qua = chu so cuoi giai DB (0-4 = Xiu, 5-9 = Tai). Khong cuoc, khong lai/lo: chi luu va ve cau ===== */
-const DD_MIN=4,DD_MAXM=20,DD_HITS=30;   /* lich su cau: khop it nhat 4 ky, toi da 20 ky, hien toi da 30 lan khop gan nhat */
+const DD_MIN=6,DD_MAXM=20,DD_HITS=5;   /* lich su cau: chi hien khi cau khop it nhat 6 ky, toi da 20 ky, hien toi da 5 dong */
 let DDSEL=null,DDHR=null;               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
 const ddSrc=()=>Object.assign({},WEEKDB||{},DAYDB);
 const ddIsX=(src,k)=>+src[k][0].slice(-1)<=4;   /* Xiu = chu so cuoi 0-4 */
