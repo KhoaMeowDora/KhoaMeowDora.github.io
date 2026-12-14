@@ -270,8 +270,7 @@ small{color:var(--dim)}
 #dbstat .dim{min-height:2.9em}
 .gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
 .road .rg u.sug{border-radius:0;box-shadow:0 0 8px currentColor}
-.road .rg u.hl{animation:hlblink .9s steps(1,end) infinite}
-@keyframes hlblink{0%,100%{opacity:1}50%{opacity:.12}}
+.road .rg i.hl{box-shadow:inset 0 0 0 1px #e5c07b}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -497,7 +496,7 @@ function roadFixedHTML(seq,id,W,yes='w',no='l',sug=false,hl=null){
  const off=Math.max(0,fc-cols),g=new Map();const lc=L.cells.length?L.cells[L.cells.length-1]:null,lastKey=(sug&&lc)?lc[0]+','+(lc[1]-off):null;const hlKeys=new Set();if(hl)hl.forEach(i=>{const c=L.cells[i];if(c&&c[1]>=off)hlKeys.add(c[0]+','+(c[1]-off))});
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
  let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc.toFixed(2)+'px;height:'+(rc*ROAD_ROWS+4).toFixed(1)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+(hlKeys.has(k)?' hl':'')+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i'+(hlKeys.has(k)?' class="hl"':'')+'>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 /* gan HTML vao root: cung bang cau thi giu vi tri cuon (neu dang o cuoi thi bam theo cuoi), bang khac thi cuon ve cuoi */
@@ -1393,7 +1392,7 @@ function ddMatch(A,cur){
 function ddHlIdx(list,cur,ks,src){   /* chi so cac ky trong bang gio nay thuoc chuoi cau da khop (cua cac dong dang mo Xem Cau) */
  const s=new Set();if(!DDXEM.size||!cur.length)return s;
  const A=ks.map(k=>ddIsX(src,k)),m=ddMatch(A,cur);
- if(m&&m.hits.length===1)DDXEM.forEach(e=>{if(e!==m.hits[0])return;for(let j=e-m.m+1;j<=e;j++){const q=list.indexOf(ks[j]);if(q>=0)s.add(q)}});
+ if(m)DDXEM.forEach(e=>{if(!m.hits.includes(e))return;for(let j=e-m.m+1;j<=e;j++){const q=list.indexOf(ks[j]);if(q>=0)s.add(q)}});
  return s;
 }
 function ddRender(){
@@ -1444,12 +1443,10 @@ function ddRender(){
   const sugX=xs>ts||(xs===ts&&!!A[lastHit+1]);   /* de xuat: ben nhieu hon; hoa thi theo ky khop gan nhat */
   h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
    '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
-  const canXem=mt.hits.length===1;   /* Xem Cau chi hien khi cau khop dung 1 lan */
-  if(!canXem)DDXEM.clear();   /* bo trang thai mo cu */
   mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
-   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=canXem&&DDXEM.has(e);
+   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=DDXEM.has(e);
    h+='<div class="ddr" style="align-items:center"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span>'+
-    (canXem?'<button type="button" class="cpb" data-dd-xem="'+e+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>':'')+
+    '<button type="button" class="cpb" data-dd-xem="'+e+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>'+
     '<span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
    if(open){
     const sub=[];for(let j=e-mt.m+1;j<=e;j++)sub.push(A[j]);   /* chuoi cau da khop: mt.m ky ket thuc tai ky khop */
@@ -1460,7 +1457,7 @@ function ddRender(){
   h+='</div>';
  }
  root.innerHTML=h;
- root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.add(v);const mk=ks[v];DDSEL=mk.slice(0,10);DDHR=+(META[mk]||'00').slice(11,13)}ddRender()});
+ root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v);const mk=ks[v];DDSEL=mk.slice(0,10);DDHR=+(META[mk]||'00').slice(11,13)}ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
 }
