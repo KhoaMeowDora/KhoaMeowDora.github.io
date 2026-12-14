@@ -290,6 +290,10 @@ small{color:var(--dim)}
 .hcs{display:block}
 /* khung 'Khong Dat Cuoc' canh tieu de Lich Su Cau */
 .nobet{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid #e5384a;border-radius:3px;background:#000;color:#e5384a;font-weight:bold;font-size:.9em;white-space:nowrap;vertical-align:middle}
+/* Chi tiet so: giu nguyen mau goc */
+#det .hl,#dbdetail .hl,#hist .hl,#detbody .hl,#x2list .hl{color:inherit;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
+#det .lt span.lk,#dbdetail .lt span.lk,#hist .lt span.lk,#detbody .lt span.lk,#x2list .lt span.lk{border-color:var(--green);color:var(--gbright)}
+#det .lt span.lk::after,#dbdetail .lt span.lk::after,#hist .lt span.lk::after,#detbody .lt span.lk::after,#x2list .lt span.lk::after{color:var(--green)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -766,7 +770,7 @@ function drawLink(box){
  const bb=box.getBoundingClientRect();
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('class','lnk');const zz=(box.offsetWidth?bb.width/box.offsetWidth:1)||1;svg.setAttribute('viewBox','0 0 '+bb.width+' '+bb.height);svg.setAttribute('width',bb.width/zz);svg.setAttribute('height',bb.height/zz);
- svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#e5c07b';
+ svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#00ff41;animation:rainbow .9s steps(1,end) infinite';
  const cy=r=>r.top+r.height/2-bb.top,cx=r=>r.left+r.width/2-bb.left;
  for(let q=0;q<hs.length-1;q++){
   let a=hs[q].getBoundingClientRect(),c=hs[q+1].getBoundingClientRect();
@@ -1610,6 +1614,9 @@ t();L();setInterval(function(){t();L();},1000);})();
    bar.style.width=Math.max(0,Math.min(100,ms/T*100))+'%';
    if(sec<=5)cls+=' hot';else if(sec<=10)cls+=' warn';
   }
+  try{var xl=document.getElementById('x2list'),bd=document.getElementById('board'),dn=document.getElementById('dino-box');
+   if((MODE==='tx'||MODE==='db')&&xl&&xl.parentNode&&bd&&bd.style.display!=='none'){if(box.nextSibling!==xl)xl.parentNode.insertBefore(box,xl)}
+   else if(dn&&dn.parentNode&&box.nextSibling!==dn)dn.parentNode.insertBefore(box,dn)}catch(e){}
   if(box.className!==cls)box.className=cls;
   var t=('KỲ TIẾP THEO '+nextNo(C)).trim();if(lb.textContent!==t)lb.textContent=t;
  }
