@@ -1398,6 +1398,20 @@ function ddMatch(A,cur){
  }
  return null;
 }
+function ddLinks(root){   /* noi cac o danh dau bang duong vang: trong bang Xem Cau (khop -> ky sau), va bang chinh (o cuoi) -> bang Xem Cau */
+ root.style.position='relative';
+ const old=root.querySelector('svg.dd-links');if(old)old.remove();
+ const rb=root.getBoundingClientRect(),mk=el=>{const r=el.getBoundingClientRect();return {x:r.left-rb.left+r.width/2,y:r.top-rb.top+r.height/2}};
+ const segs=[],mainBox=root.querySelector('.road[data-id="dd-cur"] i.hl'),xems=[...root.querySelectorAll('.road[data-id^="dd-xem-"]')];
+ xems.forEach(rd=>{const bx=[...rd.querySelectorAll('i.hl')];if(bx.length===2)segs.push([mk(bx[0]),mk(bx[1])])});
+ if(mainBox&&xems.length){const fb=xems[0].querySelector('i.hl');if(fb)segs.push([mk(mainBox),mk(fb)])}
+ if(!segs.length)return;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('class','dd-links');
+ svg.style.cssText='position:absolute;left:0;top:0;width:100%;height:'+root.scrollHeight+'px;pointer-events:none;overflow:visible';
+ segs.forEach(([a,b])=>{const l=document.createElementNS(ns,'line');l.setAttribute('x1',a.x);l.setAttribute('y1',a.y);l.setAttribute('x2',b.x);l.setAttribute('y2',b.y);l.setAttribute('stroke','#e5c07b');l.setAttribute('stroke-width','1');svg.appendChild(l)});
+ root.appendChild(svg);
+}
 function ddRender(){
  const root=document.getElementById('dd-root');if(!root||MODE!=='dd')return;
  const src=ddSrc(),ks=Object.keys(src).sort();
@@ -1415,7 +1429,7 @@ function ddRender(){
  /* bang cau gio hien tai */
  h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>giờ '+hl+cks.length+' kỳ</span></div>'+
   '<div class="dim tx2" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (0–4), đỏ = Tài (5–9).</div>'+
-  roadFixedHTML(cSeq,'dd-cur',W,'xiu','tai');
+  roadFixedHTML(cSeq,'dd-cur',W,'xiu','tai',false,DDXEM.size?new Set([cSeq.length-1]):null);
  /* thong ke theo 7 ngay gan nhat, mo tung gio de xem bang cau (khong co lai/lo) */
  const days=[...new Set(ks.map(k=>k.slice(0,10)))].slice(-7);
  if(DDSEL&&days.indexOf(DDSEL)<0)DDSEL=null;
@@ -1445,12 +1459,13 @@ function ddRender(){
     ks.forEach((q,j)=>{if(hh(q)===hkH){sub.push(A[j]);if(j===e)ei=sub.length-1}});   /* ca gio cua lan khop */
     let si=ei+1;
     if(si>=sub.length){sub.push(nx);si=sub.length-1}   /* ky sau nam ngoai gio nay: them o cuoi */
-    h+='<div class="ddx">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',si)+'</div>';
+    h+='<div class="ddx">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',false,new Set([ei,si]))+'</div>';
    }
   });
   h+='</div>';
  }
  root.innerHTML=h;
+ requestAnimationFrame(()=>ddLinks(root));
  root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v)}ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  }
