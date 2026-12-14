@@ -18,6 +18,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="logo-web.png">
 <link rel="apple-touch-icon" sizes="192x192" href="logo-web.png">
 <style>
+html{zoom:.75}
+
 :root{color-scheme:dark;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c;
  box-sizing:border-box}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1407,7 +1409,7 @@ function ddMatch(A,cur){
 function ddLinks(root){   /* noi cac o danh dau bang duong vang: trong bang Xem Cau (khop -> ky sau), va bang chinh (o cuoi) -> bang Xem Cau */
  root.style.position='relative';
  const old=root.querySelector('svg.dd-links');if(old)old.remove();
- const rb=root.getBoundingClientRect(),mk=el=>{const r=el.getBoundingClientRect();return {x:r.left-rb.left+r.width/2,y:r.top-rb.top+r.height/2}};
+ const rb=root.getBoundingClientRect(),zk=(root.offsetWidth?rb.width/root.offsetWidth:1)||1,mk=el=>{const r=el.getBoundingClientRect();return {x:(r.left-rb.left+r.width/2)/zk,y:(r.top-rb.top+r.height/2)/zk}};
  const segs=[],mainBox=root.querySelector('.road[data-id="dd-cur"] i.hl'),xems=[...root.querySelectorAll('.road[data-id^="dd-xem-"]')];
  xems.forEach(rd=>{const a=rd.querySelector('i.h0'),b=rd.querySelector('i.h1');if(a&&b)segs.push([mk(a),mk(b)])});
  if(mainBox&&xems.length){const fb=xems[0].querySelector('i.h0');if(fb)segs.push([mk(mainBox),mk(fb)])}
