@@ -508,7 +508,7 @@ function roadFixedHTML(seq,id,W,yes='w',no='l',sug=false,hl=null){
  const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
  let rc,cols;
  cols=Math.max(1,Math.floor(avail/TX_RC));rc=avail/cols;   /* Tai Xiu + Cau dac biet: o to co dinh, chia deu cho vua khit be rong */
- const off=Math.max(0,fc-cols),g=new Map();const sc=(typeof sug==='number')?L.cells[sug]:((sug&&L.cells.length)?L.cells[L.cells.length-1]:null),lastKey=sc?sc[0]+','+(sc[1]-off):null;const hlKeys=new Map();if(hl)hl.forEach((i,n)=>{const c=L.cells[i];if(c&&c[1]>=off)hlKeys.set(c[0]+','+(c[1]-off),n===0?'h0':'h1')});
+ let off=Math.max(0,fc-cols);const hlC=hl?hl.map(i=>L.cells[i]).filter(Boolean).map(c=>c[1]):[];if(hlC.length){const mn=Math.min(...hlC);if(mn<off)off=mn}   /* khung phai chua cac o danh dau */const g=new Map();const sc=(typeof sug==='number')?L.cells[sug]:((sug&&L.cells.length)?L.cells[L.cells.length-1]:null),lastKey=sc?sc[0]+','+(sc[1]-off):null;const hlKeys=new Map();if(hl)hl.forEach((i,n)=>{const c=L.cells[i];if(c&&c[1]>=off)hlKeys.set(c[0]+','+(c[1]-off),n===0?'h0':'h1')});
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
  let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc.toFixed(2)+'px;height:'+(rc*ROAD_ROWS+4).toFixed(1)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
  for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i'+(hlKeys.has(k)?' class="hl '+hlKeys.get(k)+'"':'')+'>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+'"></u>':'')+'</i>'}
