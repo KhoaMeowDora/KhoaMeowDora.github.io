@@ -270,6 +270,7 @@ small{color:var(--dim)}
 #dbstat .dim{min-height:2.9em}
 .gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
 .road .rg u.sug{border-radius:0;box-shadow:0 0 8px currentColor}
+.road .rg i.hl{box-shadow:inset 0 0 0 2px #e5c07b;background:rgba(229,192,123,.14)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -488,14 +489,14 @@ function roadLayout(seq){
 }
 /* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 8px), van thua thi bo cot cu nhat */
 const TX_RC=15;   /* Tai Xiu va Cau dac biet: o to co dinh ~15px, khong thu nho theo so cot; nhieu cot qua thi bo cot cu nhat */
-function roadFixedHTML(seq,id,W,yes='w',no='l',sug=false){
+function roadFixedHTML(seq,id,W,yes='w',no='l',sug=false,hl=null){
  const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
  let rc,cols;
  cols=Math.max(1,Math.floor(avail/TX_RC));rc=avail/cols;   /* Tai Xiu + Cau dac biet: o to co dinh, chia deu cho vua khit be rong */
- const off=Math.max(0,fc-cols),g=new Map();const lc=L.cells.length?L.cells[L.cells.length-1]:null,lastKey=(sug&&lc)?lc[0]+','+(lc[1]-off):null;
+ const off=Math.max(0,fc-cols),g=new Map();const lc=L.cells.length?L.cells[L.cells.length-1]:null,lastKey=(sug&&lc)?lc[0]+','+(lc[1]-off):null;const hlKeys=new Set();if(hl)hl.forEach(i=>{const c=L.cells[i];if(c&&c[1]>=off)hlKeys.add(c[0]+','+(c[1]-off))});
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
  let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc.toFixed(2)+'px;height:'+(rc*ROAD_ROWS+4).toFixed(1)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i'+(hlKeys.has(k)?' class="hl"':'')+'>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 /* gan HTML vao root: cung bang cau thi giu vi tri cuon (neu dang o cuoi thi bam theo cuoi), bang khac thi cuon ve cuoi */
@@ -1388,6 +1389,12 @@ function ddMatch(A,cur){
  }
  return null;
 }
+function ddHlIdx(list,cur,ks,src){   /* chi so cac ky trong bang gio nay thuoc chuoi cau da khop (cua cac dong dang mo Xem Cau) */
+ const s=new Set();if(!DDXEM.size||!cur.length)return s;
+ const A=ks.map(k=>ddIsX(src,k)),m=ddMatch(A,cur);
+ if(m)DDXEM.forEach(e=>{for(let j=e-m.m+1;j<=e;j++){const q=list.indexOf(ks[j]);if(q>=0)s.add(q)}});
+ return s;
+}
 function ddRender(){
  const root=document.getElementById('dd-root');if(!root||MODE!=='dd')return;
  const src=ddSrc(),ks=Object.keys(src).sort();
@@ -1424,7 +1431,7 @@ function ddRender(){
    const hk2=H[DDHR],s2=hk2.map(X),nx2=s2.filter(Boolean).length;
    h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>'+dd+' · '+String(DDHR).padStart(2,'0')+'h · '+hk2.length+' kỳ</span></div>'+
     '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+(hk2.length-nx2)+'</b> · Xỉu <b style="color:#3b9eff">'+nx2+'</b> · Cầu đã chạy trong giờ này.</div>'+
-    roadFixedHTML(s2,'dd-h-'+DDSEL+'-'+DDHR,W,'xiu','tai');
+    roadFixedHTML(s2,'dd-h-'+DDSEL+'-'+DDHR,W,'xiu','tai',false,ddHlIdx(hk2,cSeq,ks,src));
   }else h+='<div class="dim">Chọn một giờ để xem bảng cầu của giờ đó.</div>';
  }
  /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
@@ -1450,7 +1457,7 @@ function ddRender(){
   h+='</div>';
  }
  root.innerHTML=h;
- root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;DDXEM.has(v)?DDXEM.delete(v):DDXEM.add(v);ddRender()});
+ root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.add(v);const mk=ks[v];DDSEL=mk.slice(0,10);DDHR=+(META[mk]||'00').slice(11,13)}ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
 }
