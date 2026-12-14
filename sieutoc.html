@@ -18,7 +18,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="logo-web.png">
 <link rel="apple-touch-icon" sizes="192x192" href="logo-web.png">
 <style>
-:root{color-scheme:dark;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c;--key:#262626;
+:root{color-scheme:dark;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c;
  box-sizing:border-box}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{background:#000}
@@ -119,7 +119,6 @@ small{color:var(--dim)}
 .pr2{padding:4px 0;border-bottom:1px solid var(--line)}
 .pr2 em{font-style:normal;color:var(--amber)}
 #dx{cursor:pointer;display:inline-block;border:2px solid #00ff41;padding:2px 14px;margin-top:6px}
-#resin{position:relative}
 .dayt{position:relative;margin-bottom:12px}
 .hl{display:inline-block;font-size:1.2em;font-weight:bold;line-height:1.2;padding:0 3px;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
 .pr2{cursor:pointer}
@@ -243,14 +242,8 @@ small{color:var(--dim)}
 .gc>span{color:var(--dim)}
 .gc .c{width:40px;height:26px;flex:none}
 .gc:active{background:#001a00}
-.wkt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
-.wkt th{color:var(--dim);font-weight:normal}
-.wkt th,.wkt td{padding:4px 3px;border-bottom:1px dotted var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.wkt .sn{display:inline-block;min-width:2ch;text-align:right}
-.wkt th:first-child,.wkt td:first-child{text-align:left}
-.wkt td:first-child{color:var(--amber)}
-.wkt .up,#wkdays .up{color:var(--gbright);font-weight:bold}
-.wkt .dn,#wkdays .dn{color:var(--red);font-weight:bold}
+#wkdays .up{color:var(--gbright);font-weight:bold}
+#wkdays .dn{color:var(--red);font-weight:bold}
 .wkd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .wkd .cpb.on{background:var(--green);color:#000}
 /* ---- bang cau BIG ROAD: thang = xanh la, thua = do; 6 hang co dinh, chuoi dai hon 6 o re phai (chu L) ---- */
@@ -276,11 +269,19 @@ small{color:var(--dim)}
 #dbdetail>div:not(.sec):not(.road){min-height:2.9em}
 #dbstat .dim{min-height:2.9em}
 .gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
-.gtabs{display:flex;border:1px solid var(--line);margin:8px 0 4px}
-.gtabs button{flex:1;min-width:0;font:inherit;background:#000;color:var(--fg);border:0;border-right:1px solid var(--line);padding:9px 4px;cursor:pointer;letter-spacing:.03em;white-space:nowrap}
-.gtabs button:last-child{border-right:0}
-.gtabs button::after{content:" ✓";color:var(--green)}
-.gtabs button.on{color:var(--gbright);box-shadow:inset 0 0 0 1px var(--green)}
+
+/* ---- Xem Cau: bang cac lan khop, o nen den, Xiu = xanh duong, Tai = do ---- */
+.dbl{margin:6px 0 10px}
+.dbrow{border:1px solid var(--line);background:#000;padding:4px 6px;margin-bottom:6px}
+.dbrow .dim{font-size:11px;margin-bottom:3px}
+.dbsq{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.dsq{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;box-sizing:border-box;background:#000;border:2px solid;font-size:11px;font-weight:bold;line-height:1}
+.dsq.xiu{border-color:#3b9eff;color:#3b9eff}
+.dsq.tai{border-color:#e5384a;color:#e5384a}
+.dsq.nx{border-width:3px}
+.dsq.sug{width:28px;height:28px;font-size:15px;box-shadow:0 0 10px currentColor}
+.dbcur{border-color:var(--amber)}
+.ddsug{align-items:center}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -486,7 +487,7 @@ function dbtChain1(D,T2,b){
  return out.sort((x,y)=>x-y).map(v=>String(v).padStart(2,'0'));
 }
 /* ===== BANG CAU BIG ROAD: seq = mang true(thang)/false(thua) theo thu tu ky tu cu den moi ===== */
-const ROAD_ROWS=6,ROAD_MIN_COLS=24;
+const ROAD_ROWS=6;
 function roadLayout(seq){
  const cells=[],occ=new Set();let lc=-1,r=0,c=0,prev=null,maxC=-1,turned=false;
  seq.forEach((w,i)=>{
@@ -496,13 +497,6 @@ function roadLayout(seq){
   occ.add(r+','+c);cells.push([r,c,w]);prev=w;if(c>maxC)maxC=c;
  });
  return {cells,cols:maxC+1};
-}
-function roadHTML(seq,id,yes='w',no='l'){
- const L=roadLayout(seq),cols=Math.max(ROAD_MIN_COLS,L.cols),g=new Map();
- L.cells.forEach(x=>g.set(x[0]+','+x[1],x[2]));
- let h='<div class="road" data-id="'+id+'"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c;h+='<i>'+(g.has(k)?'<u class="'+(g.get(k)===null?'sk':(g.get(k)?yes:no))+'"></u>':'')+'</i>'}
- return h+'</div></div>';
 }
 /* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 8px), van thua thi bo cot cu nhat */
 const TX_RC=15;   /* Tai Xiu va Cau dac biet: o to co dinh ~15px, khong thu nho theo so cot; nhieu cot qua thi bo cot cu nhat */
@@ -1378,7 +1372,7 @@ function weekRender(){
 }
 /* ===== DE DUOI: ket qua = chu so cuoi giai DB (0-4 = Xiu, 5-9 = Tai). Khong cuoc, khong lai/lo: chi luu va ve cau ===== */
 const DD_MIN=6,DD_MAXM=20,DD_HITS=5;   /* lich su cau: chi hien khi cau khop it nhat 6 ky, toi da 20 ky, hien toi da 5 dong */
-let DDSEL=null,DDHR=null;               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
+let DDSEL=null,DDHR=null,DDXEM=false;   /* DDXEM: dang mo bang Xem Cau (cac lan khop) */               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
 const ddSrc=()=>Object.assign({},WEEKDB||{},DAYDB);
 const ddIsX=(src,k)=>+src[k][0].slice(-1)<=4;   /* Xiu = chu so cuoi 0-4 */
 function ddShow(on){
@@ -1450,15 +1444,35 @@ function ddRender(){
  if(mt){
   let xs=0,ts=0;
   mt.hits.forEach(e=>{if(A[e+1])xs++;else ts++});
+  const lastHit=mt.hits[mt.hits.length-1];
+  const sugX=xs>ts||(xs===ts&&!!A[lastHit+1]);   /* de xuat: ben nhieu hon; neu hoa thi theo ky khop gan nhat */
+  const sugTxt=sugX?'Xỉu':'Tài',sugCol=sugX?'#3b9eff':'var(--red)';
+  const sq=(v,cls)=>'<span class="dsq '+(v?'xiu':'tai')+(cls?' '+cls:'')+'">'+(cls==='sug'?(v?'X':'T'):'')+'</span>';
   h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
    '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
+  h+='<div class="ddr ddsug"><span>Đề xuất kỳ sau: <b style="color:'+sugCol+'">'+sugTxt+'</b></span>'+
+   '<button type="button" class="cpb" data-dd-xem="1">'+(DDXEM?'Ẩn Cầu':'Xem Cầu')+'</button></div>';
   mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
    const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16);
    h+='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span><span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
   });
   h+='</div>';
+  if(DDXEM){
+   h+='<div class="sec">BẢNG CẦU KHỚP <span>'+mt.hits.length+' lần khớp · đề xuất '+sugTxt+'</span></div>'+
+    '<div class="dim" style="margin-bottom:4px">Mỗi dòng là một lần cầu khớp: '+mt.m+' kỳ trước đó, ô viền đậm cuối dòng là kỳ sau thực tế. Dòng cuối là cầu đang chạy kèm ô đề xuất (nền đen; xanh dương = Xỉu, đỏ = Tài).</div><div class="dbl">';
+   mt.hits.forEach(e=>{
+    const k=ks[e],tm=(META[k]||'').slice(11,16);
+    let row='';for(let j=e-mt.m+1;j<=e;j++)row+=sq(A[j]);
+    row+=sq(A[e+1],'nx');
+    h+='<div class="dbrow"><div class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</div><div class="dbsq">'+row+'</div></div>';
+   });
+   let prow='';cSeq.slice(-mt.m).forEach(v=>{prow+=sq(v)});
+   prow+=sq(sugX,'sug');
+   h+='<div class="dbrow dbcur"><div class="dim">Cầu đang chạy → đề xuất '+sugTxt+'</div><div class="dbsq">'+prow+'</div></div></div>';
+  }
  }
  root.innerHTML=h;
+ root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{DDXEM=!DDXEM;ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
 }
