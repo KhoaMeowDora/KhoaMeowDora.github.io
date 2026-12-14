@@ -269,7 +269,11 @@ small{color:var(--dim)}
 #dbdetail>div:not(.sec):not(.road){min-height:2.9em}
 #dbstat .dim{min-height:2.9em}
 .gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
-.road .rg u.sug{border-style:dashed;box-shadow:0 0 6px currentColor}
+.road .rg u.sug{border-radius:0;border-width:1px;box-shadow:none;background:#000;display:flex;align-items:center;justify-content:center;font:bold calc(var(--rc)*.62)/1 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,monospace}
+.road .rg u.sug.xiu{color:#3b9eff}
+.road .rg u.sug.tai{color:#e5384a}
+.road .rg u.sug.xiu::after{content:"X"}
+.road .rg u.sug.tai::after{content:"T"}
 .road .rg i.hl{box-shadow:inset 0 0 0 1px #e5c07b}
 .ddk{font-size:13px;color:var(--dim)}
 .ddb{display:inline-block;min-width:52px;padding:1px 6px;margin-left:4px;border:1px solid;text-align:center;font-weight:bold}
@@ -498,7 +502,7 @@ function roadFixedHTML(seq,id,W,yes='w',no='l',sug=false,hl=null){
  const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
  let rc,cols;
  cols=Math.max(1,Math.floor(avail/TX_RC));rc=avail/cols;   /* Tai Xiu + Cau dac biet: o to co dinh, chia deu cho vua khit be rong */
- const off=Math.max(0,fc-cols),g=new Map();const lc=L.cells.length?L.cells[L.cells.length-1]:null,lastKey=(sug&&lc)?lc[0]+','+(lc[1]-off):null;const hlKeys=new Set();if(hl)hl.forEach(i=>{const c=L.cells[i];if(c&&c[1]>=off)hlKeys.add(c[0]+','+(c[1]-off))});
+ const off=Math.max(0,fc-cols),g=new Map();const sc=(typeof sug==='number')?L.cells[sug]:((sug&&L.cells.length)?L.cells[L.cells.length-1]:null),lastKey=sc?sc[0]+','+(sc[1]-off):null;const hlKeys=new Set();if(hl)hl.forEach(i=>{const c=L.cells[i];if(c&&c[1]>=off)hlKeys.add(c[0]+','+(c[1]-off))});
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
  let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc.toFixed(2)+'px;height:'+(rc*ROAD_ROWS+4).toFixed(1)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
  for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i'+(hlKeys.has(k)?' class="hl"':'')+'>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+'"></u>':'')+'</i>'}
@@ -1437,9 +1441,11 @@ function ddRender(){
     '<button type="button" class="cpb" data-dd-xem="'+e+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>'+
     '<span class="ddk">kỳ sau <span class="ddb '+(nx?'xiu':'tai')+'">'+(nx?'Xỉu':'Tài')+'</span></span></div>';
    if(open){
-    const sub=[];for(let j=e-mt.m+1;j<=e;j++)sub.push(A[j]);
-    sub.push(nx);   /* o cuoi = ky sau thuc te cua dong nay */
-    h+='<div class="ddx">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',true)+'</div>';
+    const hkH=hh(k),sub=[];let ei=-1;
+    ks.forEach((q,j)=>{if(hh(q)===hkH){sub.push(A[j]);if(j===e)ei=sub.length-1}});   /* ca gio cua lan khop */
+    let si=ei+1;
+    if(si>=sub.length){sub.push(nx);si=sub.length-1}   /* ky sau nam ngoai gio nay: them o cuoi */
+    h+='<div class="ddx">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',si)+'</div>';
    }
   });
   h+='</div>';
