@@ -262,15 +262,20 @@ small{color:var(--dim)}
 .wkh .cpb.on{background:var(--green);color:#000}
 .wkh .cpb:disabled{opacity:.35}
 .ddl{border:1px solid var(--line);margin:4px 0 8px}
-.ddr{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px dotted var(--line);font-size:13px}
+.ddr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px dotted var(--line);font-size:13px}
 .ddr:last-child{border-bottom:0}
 #dd-root .tx2{min-height:2.9em}
 .cd .cd-n{height:46px}
 #dbdetail>div:not(.sec):not(.road){min-height:2.9em}
 #dbstat .dim{min-height:2.9em}
 .gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
-.road .rg u.sug{border-radius:0;box-shadow:0 0 8px currentColor}
+.road .rg u.sug{border-style:dashed;box-shadow:0 0 6px currentColor}
 .road .rg i.hl{box-shadow:inset 0 0 0 1px #e5c07b}
+.ddk{font-size:13px;color:var(--dim)}
+.ddb{display:inline-block;min-width:52px;padding:1px 6px;margin-left:4px;border:1px solid;text-align:center;font-weight:bold}
+.ddb.xiu{color:#3b9eff;border-color:#3b9eff}
+.ddb.tai{color:#e5384a;border-color:#e5384a}
+.ddx{padding:8px;background:#000;border-bottom:1px dotted var(--line)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1389,12 +1394,6 @@ function ddMatch(A,cur){
  }
  return null;
 }
-function ddHlIdx(list,cur,ks,src){   /* chi so cac ky trong bang gio nay thuoc chuoi cau da khop (cua cac dong dang mo Xem Cau) */
- const s=new Set();if(!DDXEM.size||!cur.length)return s;
- const A=ks.map(k=>ddIsX(src,k)),m=ddMatch(A,cur);
- if(m)DDXEM.forEach(e=>{if(!m.hits.includes(e))return;for(let j=e-m.m+1;j<=e;j++){const q=list.indexOf(ks[j]);if(q>=0)s.add(q)}});
- return s;
-}
 function ddRender(){
  const root=document.getElementById('dd-root');if(!root||MODE!=='dd')return;
  const src=ddSrc(),ks=Object.keys(src).sort();
@@ -1420,19 +1419,8 @@ function ddRender(){
  days.forEach(x=>{h+='<button type="button" class="cpb'+(x===DDSEL?' on':'')+'" data-dd-d="'+x+'">[ '+x.slice(8,10)+'/'+x.slice(5,7)+' ]</button>'});
  h+='</div>';
  if(DDSEL){
-  const hk=ks.filter(k=>k.slice(0,10)===DDSEL),H=Array.from({length:24},()=>[]);
-  hk.forEach(k=>{const hr=META[k]?+META[k].slice(11,13):NaN;if(!isNaN(hr))H[hr].push(k)});
-  if(DDHR!==null&&!H[DDHR].length)DDHR=null;
-  const dd=DDSEL.slice(8,10)+'/'+DDSEL.slice(5,7),dX=hk.filter(k=>X(k)).length;
-  h+='<div>Ngày <b>'+dd+'</b>: '+hk.length+' kỳ · Tài <b style="color:var(--red)">'+(hk.length-dX)+'</b> · Xỉu <b style="color:#3b9eff">'+dX+'</b></div><div class="wkh">';
-  for(let i=0;i<24;i++)h+='<button type="button" class="cpb'+(i===DDHR?' on':'')+'" data-dd-h="'+i+'"'+(H[i].length?'':' disabled')+'>'+String(i).padStart(2,'0')+'h</button>';
-  h+='</div>';
-  if(DDHR!==null){
-   const hk2=H[DDHR],s2=hk2.map(X),nx2=s2.filter(Boolean).length;
-   h+='<div class="sec">THỐNG KÊ THEO GIỜ <span>'+dd+' · '+String(DDHR).padStart(2,'0')+'h · '+hk2.length+' kỳ</span></div>'+
-    '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+(hk2.length-nx2)+'</b> · Xỉu <b style="color:#3b9eff">'+nx2+'</b> · Cầu đã chạy trong giờ này.</div>'+
-    roadFixedHTML(s2,'dd-h-'+DDSEL+'-'+DDHR,W,'xiu','tai',false,ddHlIdx(hk2,cSeq,ks,src));
-  }else h+='<div class="dim">Chọn một giờ để xem bảng cầu của giờ đó.</div>';
+  const hk=ks.filter(k=>k.slice(0,10)===DDSEL),dd=DDSEL.slice(8,10)+'/'+DDSEL.slice(5,7),dX=hk.filter(k=>X(k)).length;
+  h+='<div>Ngày <b>'+dd+'</b>: '+hk.length+' kỳ · Tài <b style="color:var(--red)">'+(hk.length-dX)+'</b> · Xỉu <b style="color:#3b9eff">'+dX+'</b></div>';
  }
  /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
  const A=ks.map(X),mt=cSeq.length?ddMatch(A,cSeq):null;
@@ -1445,22 +1433,21 @@ function ddRender(){
    '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
   mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
    const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=DDXEM.has(e);
-   h+='<div class="ddr" style="align-items:center"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span>'+
+   h+='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span>'+
     '<button type="button" class="cpb" data-dd-xem="'+e+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>'+
-    '<span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
+    '<span class="ddk">kỳ sau <span class="ddb '+(nx?'xiu':'tai')+'">'+(nx?'Xỉu':'Tài')+'</span></span></div>';
    if(open){
-    const sub=[];for(let j=e-mt.m+1;j<=e;j++)sub.push(A[j]);   /* chuoi cau da khop: mt.m ky ket thuc tai ky khop */
-    sub.push(sugX);
-    h+='<div style="padding:4px 8px 8px;border-bottom:1px dotted var(--line)">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',true)+'</div>';
+    const sub=[];for(let j=e-mt.m+1;j<=e;j++)sub.push(A[j]);
+    sub.push(nx);   /* o cuoi = ky sau thuc te cua dong nay */
+    h+='<div class="ddx">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',true)+'</div>';
    }
   });
   h+='</div>';
  }
  root.innerHTML=h;
- root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v);const mk=ks[v];DDSEL=mk.slice(0,10);DDHR=+(META[mk]||'00').slice(11,13)}ddRender()});
+ root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v)}ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
- root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
-}
+ }
 function pull(){
  if(PULLING)return Promise.resolve();
  PULLING=true;
