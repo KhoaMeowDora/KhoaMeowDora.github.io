@@ -1482,15 +1482,14 @@ function ddRender(){
   }
  }
  /* ---- Lai/Lo De Duoi: cau khop dung 1 lan thi dat 5 so (Tai hoac Xiu), trung 1 so tra 9.9 ---- */
- {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X),rows=[];
-  for(let t=Math.max(1,ks.length-WIN);t<ks.length;t++){
-   const s0=Math.max(0,t-WIN),Ap=allX.slice(s0,t),hr0=hh(ks[t-1]),cur=[];
+ {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X);
+  const rowAt=t=>{const s0=Math.max(0,t-WIN),Ap=allX.slice(s0,t),hr0=hh(ks[t-1]),cur=[];
    for(let j=s0;j<t;j++)if(hh(ks[j])===hr0)cur.push(allX[j]);
    const m2=cur.length>=2?ddMatch(Ap,cur):null;
-   if(!m2||m2.hits.length!==1){rows.push({k:ks[t],skip:true});continue}
+   if(!m2||m2.hits.length!==1)return {k:ks[t],skip:true};
    const side=Ap[m2.hits[0]+1],win=allX[t]===side;
-   rows.push({k:ks[t],skip:false,side,win,stake:DD_STK,ret:win?DD_PAY:0});
-  }
+   return {k:ks[t],skip:false,side,win,stake:DD_STK,ret:win?DD_PAY:0};};
+  const rows=[];for(let t=Math.max(1,ks.length-WIN);t<ks.length;t++)rows.push(rowAt(t));
   const bets=rows.filter(r=>!r.skip),n=bets.length,w=bets.filter(b=>b.win).length,stake=n*DD_STK,ret=w*DD_PAY,pr=ret-stake;
   const fmt=v=>(v>=0?'+':'')+v.toFixed(1);
   h+='<div class="sec">THỐNG KÊ LÃI/LỖ <span>Đề Đuôi · '+WIN+' kỳ gần nhất</span></div>'+
@@ -1500,15 +1499,19 @@ function ddRender(){
    '<div class="r"><span>Tổng vốn</span><span class="n">'+stake.toFixed(1)+'</span></div>'+
    '<div class="r"><span>Tổng thu</span><span class="n">'+ret.toFixed(1)+'</span></div>'+
    '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+fmt(pr)+'</span></div></div>';
-  if(!n){h+='<div class="dim">Chưa có lần đặt cược nào (cần cầu khớp đúng 1 lần).</div>';}
-  else{
-   const use=rows.slice(-48),uw=use.filter(r=>!r.skip&&r.win).length,ul=use.filter(r=>!r.skip&&!r.win).length,usk=use.filter(r=>r.skip).length,
-    unet=use.reduce((a,r)=>a+(r.skip?0:r.ret-r.stake),0);
-   h+='<div class="sec">CHI TIẾT LÃI LỖ <span>Đề Đuôi · '+use.length+' kỳ</span></div>'+
-    '<div>Thắng <b class="up">'+uw+'</b> · Thua <b class="dn">'+ul+'</b> · Không cược <b style="color:#8c8c8c">'+usk+'</b> · Lãi/Lỗ <b class="'+(unet>=0?'up':'dn')+'">'+fmt(unet)+'</b></div>'+
-    roadFixedHTML(use.map(r=>r.skip?null:r.win),'dd-pl',W,'w','l')+
-    '<div class="dim" style="margin-top:6px">Xanh = thắng, đỏ = thua. Xám = không cược (không khớp đúng 1 lần).</div>';
-  }
+  if(!n)h+='<div class="dim">Chưa có lần đặt cược nào (cần cầu khớp đúng 1 lần).</div>';
+  /* chi tiet: theo ngay / gio dang chon trong Thong ke theo ngay; khong chon thi lay 48 ky gan nhat */
+  const selDay=(DDSEL&&ks.some(k=>k.slice(0,10)===DDSEL))?DDSEL:null,selHr=(selDay&&DDHR!==null)?DDHR:null;
+  const inSel=k=>(!selDay||k.slice(0,10)===selDay)&&(selHr===null||(META[k]&&+META[k].slice(11,13)===selHr));
+  const tIdx=[];for(let t=1;t<ks.length;t++)if(inSel(ks[t]))tIdx.push(t);
+  const use=tIdx.slice(-48).map(rowAt),uw=use.filter(r=>!r.skip&&r.win).length,ul=use.filter(r=>!r.skip&&!r.win).length,
+   usk=use.filter(r=>r.skip).length,unet=use.reduce((x,r)=>x+(r.skip?0:r.ret-r.stake),0);
+  const lbl=selDay?(selDay.slice(8,10)+'/'+selDay.slice(5,7)+(selHr!==null?' · '+String(selHr).padStart(2,'0')+'h':'')):'gần nhất';
+  h+='<div class="sec">CHI TIẾT LÃI LỖ <span>Đề Đuôi · '+lbl+' · '+use.length+' kỳ</span></div>';
+  if(!use.length)h+='<div class="dim">Không có kỳ nào trong lựa chọn.</div>';
+  else h+='<div>Thắng <b class="up">'+uw+'</b> · Thua <b class="dn">'+ul+'</b> · Không cược <b style="color:#8c8c8c">'+usk+'</b> · Lãi/Lỗ <b class="'+(unet>=0?'up':'dn')+'">'+fmt(unet)+'</b></div>'+
+   roadFixedHTML(use.map(r=>r.skip?null:r.win),'dd-pl',W,'w','l')+
+   '<div class="dim" style="margin-top:6px">Xanh = thắng, đỏ = thua. Xám = không cược (không khớp đúng 1 lần).</div>';
  }
  root.innerHTML=h;
  requestAnimationFrame(()=>ddLinks(root));
