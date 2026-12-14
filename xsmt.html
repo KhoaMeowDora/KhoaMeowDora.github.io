@@ -70,15 +70,15 @@ select option{background:#000}
 .c b{display:block;font-size:13px;color:var(--fg);line-height:1.1}
 .c i{display:block;font-style:normal;font-size:10px;line-height:1.1;color:var(--dim)}
 .c.zero{opacity:.35}
-.c.top{background-image:none;background-color:#000;border:1px solid currentColor;z-index:1;animation:rainbow .9s steps(1,end) infinite}
+.c.top{background-image:none;background-color:#000;border:1px solid var(--amber);color:var(--amber);z-index:1}
 .c.top b{color:inherit;font-weight:bold}
-.c.top i{color:var(--gbright);font-weight:bold}
+.c.top i{color:var(--amber);font-weight:bold}
 .c.top b{font-size:15px}
 .c.zero.top,.c.zero.pair{opacity:1}
-.c.mid{background-image:none;background-color:#000;border:1px solid #12813a}
-.c.mid b{color:#c8ffd6;font-weight:bold}
-.c.mid i{color:#7fe89a}
-.c.pair{background-image:none;background-color:#000;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
+.c.mid{background-image:none;background-color:#000;border:1px solid var(--amber)}
+.c.mid b{color:var(--amber);font-weight:bold}
+.c.mid i{color:var(--amber)}
+.c.pair{background-image:none;background-color:#000;border:1px solid var(--amber);color:var(--amber)}
 .c.pair b{color:inherit;font-weight:bold}
 .c.sel{outline:none}
 
@@ -106,8 +106,8 @@ small{color:var(--dim)}
 .lt{margin-top:16px;display:flex;flex-wrap:wrap;gap:15px 4px;align-items:center}
 .lt em{font-style:normal;color:var(--cyan);margin-right:4px}
 .lt span{padding:2px 5px;border:1px solid transparent;color:var(--fg)}
-.lt span.lk{border-color:var(--green);color:var(--gbright);position:relative}
-.lt span.lk::after{content:"trúng";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--green)}   /* so da doan trung */
+.lt span.lk{border-color:var(--amber);color:var(--amber);position:relative}
+.lt span.lk::after{content:"trúng";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:1px;font-size:10px;line-height:1;white-space:nowrap;font-weight:normal;color:var(--amber)}   /* so da doan trung */
 
 .foot{color:var(--dim);font-size:11px;margin-top:14px}
 
@@ -116,7 +116,7 @@ small{color:var(--dim)}
 .pr2 em{font-style:normal;color:var(--amber)}
 #dx{cursor:pointer;display:inline-block;border:2px solid #00ff41;padding:2px 14px;margin-top:6px}
 .dayt{position:relative;margin-bottom:12px}
-.hl{display:inline-block;font-size:1.2em;font-weight:bold;line-height:1.2;padding:0 3px;border:1px solid currentColor;animation:rainbow .9s steps(1,end) infinite}
+.hl{display:inline-block;font-size:1.2em;font-weight:bold;line-height:1.2;padding:0 3px;border:1px solid var(--amber);color:var(--amber)}
 .pr2{cursor:pointer}
 .blk{color:var(--amber);font-weight:bold;animation:blinkd .8s steps(1,end) infinite}
 @keyframes blinkd{0%{color:#ffe600;text-shadow:0 0 8px #ffe600}50%{color:#4dff7a;text-shadow:none}100%{color:#ffe600;text-shadow:0 0 8px #ffe600}}
@@ -419,7 +419,7 @@ function drawLink(box){
  const bb=box.getBoundingClientRect();
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('class','lnk');const zz=(box.offsetWidth?bb.width/box.offsetWidth:1)||1;svg.setAttribute('viewBox','0 0 '+bb.width+' '+bb.height);svg.setAttribute('width',bb.width/zz);svg.setAttribute('height',bb.height/zz);
- svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#00ff41;animation:rainbow .9s steps(1,end) infinite';
+ svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#e5c07b';
  const cy=r=>r.top+r.height/2-bb.top,cx=r=>r.left+r.width/2-bb.left;
  for(let q=0;q<hs.length-1;q++){
   let a=hs[q].getBoundingClientRect(),c=hs[q+1].getBoundingClientRect();
