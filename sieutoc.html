@@ -1449,10 +1449,11 @@ function ddRender(){
   const sugX=xs>ts||(xs===ts&&!!A[lastHit+1]);   /* de xuat: ben nhieu hon; hoa thi theo ky khop gan nhat */
   h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
    '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
+  const canXem=mt.hits.length===1;   /* Xem Cau chi co khi cau khop dung 1 lan */
   mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
-   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=DDXEM.has(k);
+   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=canXem&&DDXEM.has(k);
    h+='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span>'+
-    '<button type="button" class="cpb" data-dd-xem="'+k+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>'+
+    (canXem?'<button type="button" class="cpb" data-dd-xem="'+k+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>':'')+
     '<span class="ddk">kỳ sau <span class="ddb '+(nx?'xiu':'tai')+'">'+(nx?'Xỉu':'Tài')+'</span></span></div>';
    if(open){
     const hkH=hh(k),sub=[];let ei=-1;
