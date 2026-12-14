@@ -288,6 +288,8 @@ small{color:var(--dim)}
 .hct.on{border-color:var(--green);color:var(--gbright)}
 .hct.off{opacity:.35;cursor:default}
 .hcs{display:block}
+/* khung 'Khong Dat Cuoc': vien do mong, nen den, chu do */
+.nobet{display:inline-block;padding:1px 8px;border:1px solid #e5384a;border-radius:3px;background:#000;color:#e5384a;font-weight:bold;white-space:nowrap}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -674,7 +676,7 @@ function dbtRender(){
     '<div class="r"><span>Trúng / Trượt</span><span>'+T.w+' / '+(T.n-T.w)+'</span></div>'+
     '<div class="r"><span>Tổng vốn</span><span>'+T.stake+'</span></div>'+
     '<div class="r"><span>Tổng thu</span><span>'+T.ret.toFixed(1)+'</span></div>'+
-    (true||T.skip?'<div class="r"><span>'+(TXM?'Bỏ qua (Tài = Xỉu)':'Bỏ qua (quá '+DB_MAXN+' số)')+'</span><span>'+T.skip+' kỳ</span></div>':'')+
+    (true||T.skip?'<div class="r"><span><span class="nobet">Không Đặt Cược</span> <small class="dim">'+(TXM?'(Tài = Xỉu)':'(quá '+DB_MAXN+' số)')+'</small></span><span>'+T.skip+' kỳ</span></div>':'')+
     '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+(pr>=0?'+':'')+pr.toFixed(1)+'</span></div>';
    if(T.last){const r=T.last;h+='<div class="dim" style="margin-top:6px">Kỳ #'+r.k+': ra '+r.res+(TXM?' · đặt '+(r.side==='T'?'Tài':'Xỉu'):'')+' · '+(r.win?'trúng':'trượt')+' · vốn '+r.stake+(r.win?' · thu '+DB_PAYOUT:'')+'</div>'}
   }
@@ -694,7 +696,7 @@ function dbtRender(){
  if(!use.length){dt.style.display='none';return}
  let w=0,net=0,sk=0;use.forEach(r=>{if(r.skip){sk++}else if(r.win){w++;net+=DB_PAYOUT-r.stake}else net-=r.stake});
  const d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+(TXM?'Tài Xỉu · ':'')+(hr!==null?hr+'h · ':'')+use.length+' kỳ</span></div>'+
-  '<div>Thắng <b class="up">'+w+'</b> · Thua <b class="dn">'+(use.length-w-sk)+'</b>'+(sk?' · Không cược <b style="color:#8c8c8c">'+sk+'</b>':'')+' · Lãi/Lỗ <b class="'+(net>=0?'up':'dn')+'">'+(net>=0?'+':'')+net.toFixed(1)+'</b></div>'+
+  '<div>Thắng <b class="up">'+w+'</b> · Thua <b class="dn">'+(use.length-w-sk)+'</b>'+(sk?' · <span class="nobet">Không Đặt Cược '+sk+'</span>':'')+' · Lãi/Lỗ <b class="'+(net>=0?'up':'dn')+'">'+(net>=0?'+':'')+net.toFixed(1)+'</b></div>'+
   roadFixedHTML(use.map(r=>r.skip?null:r.win),GAME()+'-live'+hr,W)+
   '<div class="dim">Xanh = thắng, đỏ = thua. '+(TXM?'Xám = không cược (Tài = Xỉu).':'Kỳ quá '+DB_MAXN+' số (không đặt cược) không vẽ.')+'</div>';
  roadKeep(dt,d);dt.style.display='block';
@@ -1497,6 +1499,7 @@ function ddRender(){
    '<div class="r"><span>Số lần đặt</span><span class="n">'+n+'</span></div>'+
    '<div class="r"><span>Trúng / Trượt</span><span class="n">'+w+' / '+(n-w)+'</span></div>'+
    '<div class="r"><span>Tổng vốn</span><span class="n">'+stake.toFixed(1)+'</span></div>'+
+    '<div class="r"><span><span class="nobet">Không Đặt Cược</span></span><span class="n">'+rows.filter(r=>r.skip).length+' kỳ</span></div>'+
    '<div class="r"><span>Tổng thu</span><span class="n">'+ret.toFixed(1)+'</span></div>'+
    '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+fmt(pr)+'</span></div></div>';
   if(!n)h+='<div class="dim">Chưa có lần đặt cược nào (cần cầu khớp đúng 1 lần).</div>';
@@ -1509,9 +1512,9 @@ function ddRender(){
   const lbl=selDay?(selDay.slice(8,10)+'/'+selDay.slice(5,7)+(selHr!==null?' · '+String(selHr).padStart(2,'0')+'h':'')):'gần nhất';
   h+='<div class="sec">CHI TIẾT LÃI LỖ <span>Đề Đuôi · '+lbl+' · '+use.length+' kỳ</span></div>';
   if(!use.length)h+='<div class="dim">Không có kỳ nào trong lựa chọn.</div>';
-  else h+='<div>Thắng <b class="up">'+uw+'</b> · Thua <b class="dn">'+ul+'</b> · Không cược <b style="color:#8c8c8c">'+usk+'</b> · Lãi/Lỗ <b class="'+(unet>=0?'up':'dn')+'">'+fmt(unet)+'</b></div>'+
+  else h+='<div>Thắng <b class="up">'+uw+'</b> · Thua <b class="dn">'+ul+'</b> · <span class="nobet">Không Đặt Cược '+usk+'</span> · Lãi/Lỗ <b class="'+(unet>=0?'up':'dn')+'">'+fmt(unet)+'</b></div>'+
    roadFixedHTML(use.map(r=>r.skip?null:r.win),'dd-pl',W,'w','l')+
-   '<div class="dim" style="margin-top:6px">Xanh = thắng, đỏ = thua. Xám = không cược (không khớp đúng 1 lần).</div>';
+   '<div class="dim" style="margin-top:6px">Xanh = thắng, đỏ = thua. Xám = <span class="nobet">Không Đặt Cược</span> (cầu khớp 2 lần trở lên hoặc không khớp).</div>';
  }
  root.innerHTML=h;
  requestAnimationFrame(()=>ddLinks(root));
