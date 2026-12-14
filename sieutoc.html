@@ -1485,18 +1485,21 @@ function ddRender(){
  }
  /* ---- Lai/Lo De Duoi: cau khop dung 1 lan thi dat 5 so (Tai hoac Xiu), trung 1 so tra 9.9 ---- */
  {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X);
-  const rowAt=t=>{const Ap=allX.slice(0,t),hr0=hh(ks[t-1]),cur=[];   /* dung TOAN BO du lieu truoc ky t (giong Lich Su Cau), khong gioi han 240 ky */
+  if(window.DDC_FIRST!==ks[0]){window.DDC=new Map();window.DDC_FIRST=ks[0]}   /* cache ket qua tung ky: qua khu khong doi nen khong can tinh lai */
+  const rowAt=t=>{const ck=ks[t];if(window.DDC.has(ck))return window.DDC.get(ck);const rr=rowAt0(t);window.DDC.set(ck,rr);return rr};
+  const rowAt0=t=>{const Ap=allX.slice(0,t),hr0=hh(ks[t-1]),cur=[];   /* dung TOAN BO du lieu truoc ky t (giong Lich Su Cau), khong gioi han 240 ky */
    for(let j=0;j<t;j++)if(hh(ks[j])===hr0)cur.push(allX[j]);
    const m2=cur.length>=2?ddMatch(Ap,cur):null;
    if(!m2||m2.hits.length!==1)return {k:ks[t],skip:true};
    const side=Ap[m2.hits[0]+1],win=allX[t]===side;
    return {k:ks[t],skip:false,side,win,stake:DD_STK,ret:win?DD_PAY:0};};
-  const rows=[];for(let t=Math.max(1,ks.length-WIN);t<ks.length;t++)rows.push(rowAt(t));
+  const lastDay=ks[ks.length-1].slice(0,10),rows=[];for(let t=1;t<ks.length;t++)if(ks[t].slice(0,10)===lastDay)rows.push(rowAt(t));   /* ca ngay hom nay, giong Dac Biet */
   const bets=rows.filter(r=>!r.skip),n=bets.length,w=bets.filter(b=>b.win).length,stake=n*DD_STK,ret=w*DD_PAY,pr=ret-stake;
   const fmt=v=>(v>=0?'+':'')+v.toFixed(1);
-  h+='<div class="sec">THỐNG KÊ LÃI/LỖ <span>Đề Đuôi · '+WIN+' kỳ gần nhất</span></div>'+
+  h+='<div class="sec">THỐNG KÊ LÃI/LỖ <span>Đề Đuôi · hôm nay · '+rows.length+' kỳ</span></div>'+
    '<div class="dbt"><div class="r"><span>Tỉ lệ</span><span>1 ăn '+DD_PAY+' · vốn mỗi lần '+DD_STK+' số</span></div>'+
    '<div class="r"><span>Số lần đặt</span><span class="n">'+n+'</span></div>'+
+   '<div class="r"><span>Không cược (không khớp đúng 1 lần)</span><span class="n">'+(rows.length-n)+' kỳ</span></div>'+
    '<div class="r"><span>Trúng / Trượt</span><span class="n">'+w+' / '+(n-w)+'</span></div>'+
    '<div class="r"><span>Tổng vốn</span><span class="n">'+stake.toFixed(1)+'</span></div>'+
    '<div class="r"><span>Tổng thu</span><span class="n">'+ret.toFixed(1)+'</span></div>'+
