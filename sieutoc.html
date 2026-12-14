@@ -1378,7 +1378,8 @@ function weekRender(){
 }
 /* ===== DE DUOI: ket qua = chu so cuoi giai DB (0-4 = Xiu, 5-9 = Tai). Khong cuoc, khong lai/lo: chi luu va ve cau ===== */
 const DD_MIN=6,DD_MAXM=20,DD_HITS=5;   /* lich su cau: chi hien khi cau khop it nhat 6 ky, toi da 20 ky, hien toi da 5 dong */
-let DDSEL=null,DDHR=null,DDXEM=new Set();try{DDXEM=new Set(JSON.parse(localStorage.getItem('dd_xem')||'[]'))}catch(e){}   /* DDXEM: cac lan khop dang mo Xem Cau */               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
+let DDSEL=null,DDHR=null,DDXEM=new Set();try{DDXEM=new Set(JSON.parse(localStorage.getItem('dd_xem')||'[]'))}catch(e){}
+let DDBASE=null;try{DDBASE=localStorage.getItem('dd_base')||null}catch(e){}   /* DDXEM: cac lan khop dang mo Xem Cau */               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
 const ddSrc=()=>Object.assign({},WEEKDB||{},DAYDB);
 const ddIsX=(src,k)=>+src[k][0].slice(-1)<=4;   /* Xiu = chu so cuoi 0-4 */
 function ddShow(on){
@@ -1425,6 +1426,14 @@ function ddRender(){
  const src=ddSrc(),ks=Object.keys(src).sort();
  if(!ks.length){root.innerHTML='<div class="dim">Đang tải dữ liệu…</div>';return}
  const X=k=>ddIsX(src,k),hh=k=>META[k]?META[k].slice(0,13):'';
+ /* Xem Cau dang mo: moi ky moi so voi ket qua tiep theo cua cau lich su; sai thi dong, dung thi giu nguyen */
+ {const ok0=[...DDXEM][0],e0=ok0?ks.indexOf(ok0):-1,bi=DDBASE?ks.indexOf(DDBASE):-1;
+  if(e0>=0&&bi>=0&&bi<ks.length-1){
+   let wrong=false;
+   for(let j=bi+1;j<ks.length&&!wrong;j++){const pe=e0+(j-bi);if(pe>=ks.length)break;if(X(ks[j])!==X(ks[pe]))wrong=true}
+   if(wrong){DDXEM.clear();DDBASE=null}else DDBASE=ks[ks.length-1];
+   try{localStorage.setItem('dd_xem',JSON.stringify([...DDXEM]));localStorage.setItem('dd_base',DDBASE||'')}catch(e){}
+  }}
  const W=root.clientWidth||(window.innerWidth-16);
  const last=ks[ks.length-1],lx=X(last),lt=META[last]?' '+META[last].slice(11,19):'';
  const cur=hh(last),cks=cur?ks.filter(k=>hh(k)===cur):ks.slice(-48);
@@ -1488,7 +1497,7 @@ function ddRender(){
  root.innerHTML=h;
  requestAnimationFrame(()=>ddLinks(root));
  root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
- root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v)}try{localStorage.setItem('dd_xem',JSON.stringify([...DDXEM]))}catch(e){}ddRender()});
+ root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v);DDBASE=ks[ks.length-1]||null}try{localStorage.setItem('dd_xem',JSON.stringify([...DDXEM]));localStorage.setItem('dd_base',DDBASE||'')}catch(e){}ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  }
 function pull(){
