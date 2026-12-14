@@ -1445,8 +1445,6 @@ function ddRender(){
  if(mt){
   let xs=0,ts=0;
   mt.hits.forEach(e=>{if(A[e+1])xs++;else ts++});
-  const lastHit=mt.hits[mt.hits.length-1];
-  const sugX=xs>ts||(xs===ts&&!!A[lastHit+1]);   /* de xuat: ben nhieu hon; hoa thi theo ky khop gan nhat */
   h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
    '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
   const canXem=mt.hits.length===1;   /* Xem Cau chi co khi cau khop dung 1 lan */
@@ -1481,6 +1479,34 @@ function ddRender(){
   if(DDHR!==null&&H[DDHR]&&(H[DDHR].t+H[DDHR].x)){
    const seqH=hk.filter(k=>META[k]&&+META[k].slice(11,13)===DDHR).map(X);
    h+='<div class="ddx" style="margin-top:8px">'+roadFixedHTML(seqH,'dd-day-h-'+DDSEL+'-'+DDHR,W,'xiu','tai')+'</div>';
+  }
+ }
+ /* ---- Lai/Lo De Duoi: cau khop dung 1 lan thi dat 5 so (Tai hoac Xiu), trung 1 so tra 9.9 ---- */
+ {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X),bets=[];
+  for(let t=Math.max(1,ks.length-WIN);t<ks.length;t++){
+   const s0=Math.max(0,t-WIN),Ap=allX.slice(s0,t),hr0=hh(ks[t-1]),cur=[];
+   for(let j=s0;j<t;j++)if(hh(ks[j])===hr0)cur.push(allX[j]);
+   if(cur.length<2)continue;
+   const m2=ddMatch(Ap,cur);
+   if(!m2||m2.hits.length!==1)continue;
+   const side=Ap[m2.hits[0]+1],win=allX[t]===side;
+   bets.push({k:ks[t],side,win,stake:DD_STK,ret:win?DD_PAY:0});
+  }
+  const n=bets.length,w=bets.filter(b=>b.win).length,stake=n*DD_STK,ret=w*DD_PAY,pr=ret-stake;
+  const fmt=v=>(v>=0?'+':'')+v.toFixed(1);
+  h+='<div class="sec">THỐNG KÊ LÃI/LỖ <span>Đề Đuôi · '+WIN+' kỳ gần nhất</span></div>'+
+   '<div class="dbt"><div class="r"><span>Tỉ lệ</span><span>1 ăn '+DD_PAY+' · vốn mỗi lần '+DD_STK+' số</span></div>'+
+   '<div class="r"><span>Số lần đặt</span><span class="n">'+n+'</span></div>'+
+   '<div class="r"><span>Trúng / Trượt</span><span class="n">'+w+' / '+(n-w)+'</span></div>'+
+   '<div class="r"><span>Tổng vốn</span><span class="n">'+stake.toFixed(1)+'</span></div>'+
+   '<div class="r"><span>Tổng thu</span><span class="n">'+ret.toFixed(1)+'</span></div>'+
+   '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+fmt(pr)+'</span></div></div>';
+  if(!n){h+='<div class="dim">Chưa có lần đặt cược nào (cần cầu khớp đúng 1 lần).</div>';}
+  else{
+   h+='<div class="sec">CHI TIẾT LÃI LỖ <span>'+Math.min(20,n)+' lần gần nhất</span></div><div class="dbt">';
+   bets.slice(-20).reverse().forEach(b=>{const tm=(META[b.k]||'').slice(11,16),dt=b.k.slice(8,10)+'/'+b.k.slice(5,7),p=b.ret-b.stake;
+    h+='<div class="r"><span>'+dt+' '+tm+' · #'+kNo(b.k)+' · đặt '+(b.side?'Xỉu':'Tài')+'</span><span class="'+(p>=0?'up':'dn')+'">'+(b.win?'trúng':'trượt')+' '+fmt(p)+'</span></div>'});
+   h+='</div>';
   }
  }
  root.innerHTML=h;
@@ -1670,7 +1696,7 @@ t();L();setInterval(function(){t();L();},1000);})();
 (function(){
 var API='https://tutien.khoameowstar.workers.dev';
 if(!API)return;
-var K='tt_token',tok='',me=null,cur='',F={};
+var K='tt_token',tok='',me=null,cur='';
 try{tok=localStorage.getItem(K)||''}catch(e){}
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var ALIAS={kingtobis:{n:'HoangThieuGia',t:'SátThủMàngTrinh'},HoangThieuGia:{n:'HoangThieuGia',t:'SátThủMàngTrinh'}};   /* ten hien thi + danh hieu tim (khong nhap nhay) */
