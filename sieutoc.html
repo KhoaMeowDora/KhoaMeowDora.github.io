@@ -1010,7 +1010,7 @@ function txBoard(){
  const nX=isX.filter(Boolean).length,nT=ks.length-nX;
  return '<div class="sec">BẢNG CẦU TÀI XỈU <span>giờ '+hl+ks.length+' kỳ</span></div>'+
   '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (00–49), đỏ = Tài (50–99). Đây là kết quả giải đặc biệt, không phải kết quả đặt cược.</div>'+
-  roadFixedHTML(isX,'txb-'+GAMEKEY+'-'+hl,(($('x2list')||{}).clientWidth)||(window.innerWidth-16),'xiu','tai');
+  roadFixedHTML(isX,'txb-'+GAMEKEY+'-'+hl,(($('board')||{}).clientWidth)||(window.innerWidth-16),'xiu','tai');
 }
 function run(){
  {const lr=$('live-res');if(lr&&lr.style)lr.style.display=''}   /* hien lai bang ket qua moi nhat (ca khi o Dau Duoi) */
@@ -1482,17 +1482,16 @@ function ddRender(){
   }
  }
  /* ---- Lai/Lo De Duoi: cau khop dung 1 lan thi dat 5 so (Tai hoac Xiu), trung 1 so tra 9.9 ---- */
- {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X),bets=[];
+ {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X),rows=[];
   for(let t=Math.max(1,ks.length-WIN);t<ks.length;t++){
    const s0=Math.max(0,t-WIN),Ap=allX.slice(s0,t),hr0=hh(ks[t-1]),cur=[];
    for(let j=s0;j<t;j++)if(hh(ks[j])===hr0)cur.push(allX[j]);
-   if(cur.length<2)continue;
-   const m2=ddMatch(Ap,cur);
-   if(!m2||m2.hits.length!==1)continue;
+   const m2=cur.length>=2?ddMatch(Ap,cur):null;
+   if(!m2||m2.hits.length!==1){rows.push({k:ks[t],skip:true});continue}
    const side=Ap[m2.hits[0]+1],win=allX[t]===side;
-   bets.push({k:ks[t],side,win,stake:DD_STK,ret:win?DD_PAY:0});
+   rows.push({k:ks[t],skip:false,side,win,stake:DD_STK,ret:win?DD_PAY:0});
   }
-  const n=bets.length,w=bets.filter(b=>b.win).length,stake=n*DD_STK,ret=w*DD_PAY,pr=ret-stake;
+  const bets=rows.filter(r=>!r.skip),n=bets.length,w=bets.filter(b=>b.win).length,stake=n*DD_STK,ret=w*DD_PAY,pr=ret-stake;
   const fmt=v=>(v>=0?'+':'')+v.toFixed(1);
   h+='<div class="sec">THỐNG KÊ LÃI/LỖ <span>Đề Đuôi · '+WIN+' kỳ gần nhất</span></div>'+
    '<div class="dbt"><div class="r"><span>Tỉ lệ</span><span>1 ăn '+DD_PAY+' · vốn mỗi lần '+DD_STK+' số</span></div>'+
@@ -1503,10 +1502,12 @@ function ddRender(){
    '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+fmt(pr)+'</span></div></div>';
   if(!n){h+='<div class="dim">Chưa có lần đặt cược nào (cần cầu khớp đúng 1 lần).</div>';}
   else{
-   h+='<div class="sec">CHI TIẾT LÃI LỖ <span>'+Math.min(20,n)+' lần gần nhất</span></div><div class="dbt">';
-   bets.slice(-20).reverse().forEach(b=>{const tm=(META[b.k]||'').slice(11,16),dt=b.k.slice(8,10)+'/'+b.k.slice(5,7),p=b.ret-b.stake;
-    h+='<div class="r"><span>'+dt+' '+tm+' · #'+kNo(b.k)+' · đặt '+(b.side?'Xỉu':'Tài')+'</span><span class="'+(p>=0?'up':'dn')+'">'+(b.win?'trúng':'trượt')+' '+fmt(p)+'</span></div>'});
-   h+='</div>';
+   const use=rows.slice(-48),uw=use.filter(r=>!r.skip&&r.win).length,ul=use.filter(r=>!r.skip&&!r.win).length,usk=use.filter(r=>r.skip).length,
+    unet=use.reduce((a,r)=>a+(r.skip?0:r.ret-r.stake),0);
+   h+='<div class="sec">CHI TIẾT LÃI LỖ <span>Đề Đuôi · '+use.length+' kỳ</span></div>'+
+    '<div>Thắng <b class="up">'+uw+'</b> · Thua <b class="dn">'+ul+'</b> · Không cược <b style="color:#8c8c8c">'+usk+'</b> · Lãi/Lỗ <b class="'+(unet>=0?'up':'dn')+'">'+fmt(unet)+'</b></div>'+
+    roadFixedHTML(use.map(r=>r.skip?null:r.win),'dd-pl',W,'w','l')+
+    '<div class="dim" style="margin-top:6px">Xanh = thắng, đỏ = thua. Xám = không cược (không khớp đúng 1 lần).</div>';
   }
  }
  root.innerHTML=h;
