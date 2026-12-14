@@ -155,7 +155,7 @@ small{color:var(--dim)}
 .cd{margin:6px 0 4px;padding:8px 10px 10px;border:1px solid var(--line);text-align:center;user-select:none}
 .cd .cd-l{color:var(--dim);font-size:12px;letter-spacing:.06em}
 .cd .cd-n{font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:#2fb34a;margin:4px 0 6px;font-variant-numeric:tabular-nums}
-.cd .cd-n small{display:block;font:normal 12px/1 monospace;color:inherit;letter-spacing:.06em;margin:2px 0 0}
+.cd .cd-n small{display:block;font:normal 12px/1 monospace;color:inherit;letter-spacing:.06em;text-transform:none;margin:2px 0 0}
 .cd .cd-bar{height:4px;background:rgba(255,255,255,.08);overflow:hidden}
 .cd .cd-bar i{display:block;height:100%;width:100%;background:#2fb34a}
 .cd.warn .cd-n{color:#f5a623}.cd.warn .cd-bar i{background:#f5a623}
@@ -1610,7 +1610,7 @@ t();L();setInterval(function(){t();L();},1000);})();
   else if(ms===null){nm.textContent='--';bar.style.width='0%'}
   else{
    var sec=Math.ceil(ms/1000);if(sec>S)sec=S;
-   nm.innerHTML=sec+'<small>GIÂY</small>';
+   nm.innerHTML=sec+'<small>Giây</small>';
    bar.style.width=Math.max(0,Math.min(100,ms/T*100))+'%';
    if(sec<=5)cls+=' hot';else if(sec<=10)cls+=' warn';
   }
