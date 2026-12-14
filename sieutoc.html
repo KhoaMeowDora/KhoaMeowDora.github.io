@@ -274,7 +274,8 @@ small{color:var(--dim)}
 .road .rg u.sug.tai{color:#e5384a}
 .road .rg u.sug.xiu::after{content:"X"}
 .road .rg u.sug.tai::after{content:"T"}
-.road .rg i.hl{box-shadow:inset 0 0 0 1px #e5c07b}
+.road .rg i.hl{outline:1px solid #e5c07b;outline-offset:-1px}
+.road .rg u{flex:none}
 .ddk{font-size:13px;color:var(--dim)}
 .ddb{display:inline-block;min-width:52px;padding:1px 6px;margin-left:4px;border:1px solid;text-align:center;font-weight:bold}
 .ddb.xiu{color:#3b9eff;border-color:#3b9eff}
@@ -502,7 +503,7 @@ function roadLayout(seq){
  return {cells,cols:maxC+1};
 }
 /* Bang cau CO DINH (khong vuot ngang): vua khit be rong, luon con ~50% o trong ben phai; nhieu cot qua thi thu nho o (toi thieu 8px), van thua thi bo cot cu nhat */
-const TX_RC=15;   /* Tai Xiu va Cau dac biet: o to co dinh ~15px, khong thu nho theo so cot; nhieu cot qua thi bo cot cu nhat */
+const TX_RC=19.5;   /* Tai Xiu va Cau dac biet: o to co dinh ~15px, khong thu nho theo so cot; nhieu cot qua thi bo cot cu nhat */
 function roadFixedHTML(seq,id,W,yes='w',no='l',sug=false,hl=null){
  const L=roadLayout(seq),fc=L.cols,avail=Math.max(120,W-2);
  let rc,cols;
