@@ -270,7 +270,8 @@ small{color:var(--dim)}
 #dbstat .dim{min-height:2.9em}
 .gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
 .road .rg u.sug{border-radius:0;box-shadow:0 0 8px currentColor}
-.road .rg i.hl{box-shadow:inset 0 0 0 2px #e5c07b;background:rgba(229,192,123,.14)}
+.road .rg u.hl{animation:hlblink .9s steps(1,end) infinite}
+@keyframes hlblink{0%,100%{opacity:1}50%{opacity:.12}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -496,7 +497,7 @@ function roadFixedHTML(seq,id,W,yes='w',no='l',sug=false,hl=null){
  const off=Math.max(0,fc-cols),g=new Map();const lc=L.cells.length?L.cells[L.cells.length-1]:null,lastKey=(sug&&lc)?lc[0]+','+(lc[1]-off):null;const hlKeys=new Set();if(hl)hl.forEach(i=>{const c=L.cells[i];if(c&&c[1]>=off)hlKeys.add(c[0]+','+(c[1]-off))});
  L.cells.forEach(x=>{if(x[1]>=off)g.set(x[0]+','+(x[1]-off),x[2])});
  let h='<div class="road fix" data-id="'+id+'" style="--rc:'+rc.toFixed(2)+'px;height:'+(rc*ROAD_ROWS+4).toFixed(1)+'px"><div class="rg" style="grid-template-columns:repeat('+cols+',var(--rc))">';
- for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i'+(hlKeys.has(k)?' class="hl"':'')+'>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+'"></u>':'')+'</i>'}
+ for(let r=0;r<ROAD_ROWS;r++)for(let c=0;c<cols;c++){const k=r+','+c,v=g.get(k);h+='<i>'+(g.has(k)?'<u class="'+(v===null?'sk':(v?yes:no))+(k===lastKey?' sug':'')+(hlKeys.has(k)?' hl':'')+'"></u>':'')+'</i>'}
  return h+'</div></div>';
 }
 /* gan HTML vao root: cung bang cau thi giu vi tri cuon (neu dang o cuoi thi bam theo cuoi), bang khac thi cuon ve cuoi */
@@ -1392,7 +1393,7 @@ function ddMatch(A,cur){
 function ddHlIdx(list,cur,ks,src){   /* chi so cac ky trong bang gio nay thuoc chuoi cau da khop (cua cac dong dang mo Xem Cau) */
  const s=new Set();if(!DDXEM.size||!cur.length)return s;
  const A=ks.map(k=>ddIsX(src,k)),m=ddMatch(A,cur);
- if(m)DDXEM.forEach(e=>{for(let j=e-m.m+1;j<=e;j++){const q=list.indexOf(ks[j]);if(q>=0)s.add(q)}});
+ if(m&&m.hits.length===1)DDXEM.forEach(e=>{if(e!==m.hits[0])return;for(let j=e-m.m+1;j<=e;j++){const q=list.indexOf(ks[j]);if(q>=0)s.add(q)}});
  return s;
 }
 function ddRender(){
@@ -1429,7 +1430,7 @@ function ddRender(){
   h+='</div>';
   if(DDHR!==null){
    const hk2=H[DDHR],s2=hk2.map(X),nx2=s2.filter(Boolean).length;
-   h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>'+dd+' · '+String(DDHR).padStart(2,'0')+'h · '+hk2.length+' kỳ</span></div>'+
+   h+='<div class="sec">THỐNG KÊ THEO GIỜ <span>'+dd+' · '+String(DDHR).padStart(2,'0')+'h · '+hk2.length+' kỳ</span></div>'+
     '<div class="dim" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+(hk2.length-nx2)+'</b> · Xỉu <b style="color:#3b9eff">'+nx2+'</b> · Cầu đã chạy trong giờ này.</div>'+
     roadFixedHTML(s2,'dd-h-'+DDSEL+'-'+DDHR,W,'xiu','tai',false,ddHlIdx(hk2,cSeq,ks,src));
   }else h+='<div class="dim">Chọn một giờ để xem bảng cầu của giờ đó.</div>';
@@ -1443,10 +1444,12 @@ function ddRender(){
   const sugX=xs>ts||(xs===ts&&!!A[lastHit+1]);   /* de xuat: ben nhieu hon; hoa thi theo ky khop gan nhat */
   h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
    '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
+  const canXem=mt.hits.length===1;   /* Xem Cau chi hien khi cau khop dung 1 lan */
+  if(!canXem)DDXEM.clear();   /* bo trang thai mo cu */
   mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
-   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=DDXEM.has(e);
+   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=canXem&&DDXEM.has(e);
    h+='<div class="ddr" style="align-items:center"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span>'+
-    '<button type="button" class="cpb" data-dd-xem="'+e+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>'+
+    (canXem?'<button type="button" class="cpb" data-dd-xem="'+e+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>':'')+
     '<span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
    if(open){
     const sub=[];for(let j=e-mt.m+1;j<=e;j++)sub.push(A[j]);   /* chuoi cau da khop: mt.m ky ket thuc tai ky khop */
