@@ -586,11 +586,6 @@ let DOSO=null;   /* Set cac chuoi 2 so dang do, null = binh thuong */
 const dosoTail=(src,k)=>String(src[k][0]).slice(-2);
 const dosoHit=(src,k)=>DOSO.has(dosoTail(src,k));
 const dosoLabel=()=>'dàn '+DOSO.size+' số';
-const DOSO_PAY=99.5;   /* 1 so trung tra 99.5 lan so von; moi so trong dan dat 1 don vi moi ky */
-function dosoPLLine(kyN,h1){
- const n=DOSO?DOSO.size:0,stake=kyN*n,ret=h1*DOSO_PAY,pr=ret-stake;
- return '<div>Vốn <b>'+stake+'</b> · Thu <b>'+ret.toFixed(1)+'</b> · Lãi/Lỗ <b class="'+(pr>=0?'up':'dn')+'">'+(pr>=0?'+':'')+pr.toFixed(1)+'</b></div>';
-}
 function dosoParse(text){
  const toks=(text||'').split(/[\s,;]+/).filter(t=>t.length);
  const ok=toks.filter(t=>/^\d{1,2}$/.test(t)),bad=toks.filter(t=>!/^\d{1,2}$/.test(t));
@@ -608,9 +603,8 @@ function dosoDetail(){
  const h1=use.filter(k=>dosoHit(src,k)).length,W=dt.clientWidth||(window.innerWidth-16);
  roadKeep(dt,'<div class="sec">CHI TIẾT DÒ '+dosoLabel()+' <span>'+(hr?hr+'h · ':'')+use.length+' kỳ</span></div>'+
   '<div>Trúng <b class="up">'+h1+'</b> · Trượt <b class="dn">'+(use.length-h1)+'</b> · Tỉ lệ <b>'+(use.length?Math.round(h1*1000/use.length)/10:0)+'%</b></div>'+
-  dosoPLLine(use.length,h1)+
   roadFixedHTML(use.map(k=>dosoHit(src,k)),'doso-'+hr,W)+
-  '<div class="dim">Xanh = kỳ có 2 số cuối giải đặc biệt nằm trong dàn, đỏ = không có. Không ảnh hưởng lãi lỗ.</div>');
+  '<div class="dim">Xanh = kỳ có 2 số cuối giải đặc biệt nằm trong dàn, đỏ = không có.</div>');
 }
 let DSEL=null,DHR=null;   /* ngay va gio dang mo trong thong ke theo ngay khi dang do */
 function dosoWeek(nd){
@@ -623,7 +617,6 @@ function dosoWeek(nd){
  days.forEach(x=>{d+='<button type="button" class="cpb'+(x===DSEL?' on':'')+'" data-dsd="'+x+'">[ '+x.slice(8,10)+'/'+x.slice(5,7)+' ]</button>'});
  d+='</div>';
  if(DSEL){
-  d+=dosoPLLine(byDay[DSEL].length,byDay[DSEL].filter(k=>dosoHit(src,k)).length);
   const H=Array.from({length:24},()=>[]);
   byDay[DSEL].forEach(k=>{const h=META[k]?+META[k].slice(11,13):NaN;if(!isNaN(h))H[h].push(k)});
   if(DHR!==null&&!H[DHR].length)DHR=null;
@@ -632,7 +625,7 @@ function dosoWeek(nd){
   d+='</div>';
   if(DHR!==null){
    const seq=H[DHR].map(k=>dosoHit(src,k)),n=seq.length,h1=seq.filter(Boolean).length;
-   d+=dosoPLLine(n,h1)+'<div>Ngày <b>'+DSEL.slice(8,10)+'/'+DSEL.slice(5,7)+'</b> · <b>'+String(DHR).padStart(2,'0')+'h</b>: '+n+' kỳ · trúng <b class="up">'+h1+'</b> · trượt <b class="dn">'+(n-h1)+'</b> · tỉ lệ <b>'+(n?Math.round(h1*1000/n)/10:0)+'%</b></div>'+
+   d+='<div>Ngày <b>'+DSEL.slice(8,10)+'/'+DSEL.slice(5,7)+'</b> · <b>'+String(DHR).padStart(2,'0')+'h</b>: '+n+' kỳ · trúng <b class="up">'+h1+'</b> · trượt <b class="dn">'+(n-h1)+'</b> · tỉ lệ <b>'+(n?Math.round(h1*1000/n)/10:0)+'%</b></div>'+
     roadFixedHTML(seq,'doso-'+DSEL+'-'+DHR,nd.clientWidth||(window.innerWidth-16))+
     '<div style="color:var(--dim);font-size:12px">Xanh = kỳ trúng số đã dò, đỏ = trượt.</div>';
   }else d+='<div style="color:var(--dim);font-size:12px">Chọn một giờ để xem bảng cầu dò của giờ đó.</div>';
@@ -683,7 +676,7 @@ function dbtRender(){
  }
  h+=TXM?'<div class="dim" style="margin-top:6px">Mỗi kỳ đặt '+TX_STAKE+' số cùng một bên (Tài 50–99 hoặc Xỉu 00–49), mỗi số 1 điểm, trúng thu '+DB_PAYOUT+'. Bên nào có nhiều số hơn trong chuỗi 1 thì đặt bên đó, bằng nhau thì không đặt cược. Tính theo dữ liệu API, API sang ngày mới thì reset.</div>'
   :'<div class="dim" style="margin-top:6px">Mỗi kỳ đặt 1 điểm cho mỗi số chuỗi 1, trúng thu '+DB_PAYOUT+'. Tối đa '+DB_MAXN+' số mỗi kỳ. Tính theo dữ liệu API, API sang ngày mới thì reset.</div>';
- el.innerHTML=h;el.style.display='block';
+ el.innerHTML=h;el.style.display='none';   /* AN thong ke lai/lo: van tinh ngam */
  if(DOSO!==null){dosoDetail();weekRender();return}
  /* ---- Chi tiet lai lo: bang cau (Big Road) cua GIO hien tai = toi da 48 ky, chi khi bat On ---- */
  const dt=document.getElementById('dbdetail');if(!dt)return;
@@ -695,8 +688,8 @@ function dbtRender(){
  if(hr===null)use=use.slice(-48);
  if(!use.length){dt.style.display='none';return}
  let w=0,net=0,sk=0;use.forEach(r=>{if(r.skip){sk++}else if(r.win){w++;net+=DB_PAYOUT-r.stake}else net-=r.stake});
- const d='<div class="sec">CHI TIẾT LÃI LỖ <span>'+(TXM?'Tài Xỉu · ':'')+(hr!==null?hr+'h · ':'')+use.length+' kỳ</span></div>'+
-  '<div>Thắng <b class="up">'+w+'</b> · Thua <b class="dn">'+(use.length-w-sk)+'</b>'+(sk?' · Không cược <b style="color:#8c8c8c">'+sk+'</b>':'')+' · Lãi/Lỗ <b class="'+(net>=0?'up':'dn')+'">'+(net>=0?'+':'')+net.toFixed(1)+'</b></div>'+
+ const d='<div class="sec">CHI TIẾT THẮNG THUA <span>'+(TXM?'Tài Xỉu · ':'')+(hr!==null?hr+'h · ':'')+use.length+' kỳ</span></div>'+
+  '<div>Thắng <b class="up">'+w+'</b> · Thua <b class="dn">'+(use.length-w-sk)+'</b>'+(sk?' · Không cược <b style="color:#8c8c8c">'+sk+'</b>':'')+'</div>'+
   roadFixedHTML(use.map(r=>r.skip?null:r.win),GAME()+'-live'+hr,W)+
   '<div class="dim">Xanh = thắng, đỏ = thua. '+(TXM?'Xám = không cược (Tài = Xỉu).':'Kỳ quá '+DB_MAXN+' số (không đặt cược) không vẽ.')+'</div>';
  roadKeep(dt,d);dt.style.display='block';
@@ -1484,7 +1477,8 @@ function ddRender(){
   }
  }
  /* ---- Lai/Lo De Duoi: cau khop dung 1 lan thi dat 5 so (Tai hoac Xiu), trung 1 so tra 9.9 ---- */
- {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X);
+ {const hKeep=h;   /* AN thong ke + chi tiet lai/lo De Duoi: van tinh ngam, bo phan hien thi */
+  const DD_STK=5,DD_PAY=9.9,allX=ks.map(X);
   if(window.DDC_FIRST!==ks[0]){window.DDC=new Map();window.DDC_FIRST=ks[0]}   /* cache ket qua tung ky: qua khu khong doi nen khong can tinh lai */
   const rowAt=t=>{const ck=ks[t];if(window.DDC.has(ck))return window.DDC.get(ck);const rr=rowAt0(t);window.DDC.set(ck,rr);return rr};
   const rowAt0=t=>{const Ap=allX.slice(0,t),hr0=hh(ks[t-1]),cur=[];   /* dung TOAN BO du lieu truoc ky t (giong Lich Su Cau), khong gioi han 240 ky */
@@ -1505,6 +1499,7 @@ function ddRender(){
    '<div class="r"><span>Tổng thu</span><span class="n">'+ret.toFixed(1)+'</span></div>'+
    '<div class="r"><span>Lãi / Lỗ</span><span class="'+(pr>=0?'up':'dn')+'">'+fmt(pr)+'</span></div></div>';
   if(!n)h+='<div class="dim">Chưa có lần đặt cược nào (cần cầu khớp đúng 1 lần).</div>';
+  h=hKeep;   /* bo phan thong ke lai/lo (van tinh ngam), giu chi tiet thang thua */
   /* chi tiet: theo ngay / gio dang chon trong Thong ke theo ngay; khong chon thi lay 48 ky gan nhat */
   const selDay=(DDSEL&&ks.some(k=>k.slice(0,10)===DDSEL))?DDSEL:null,selHr=(selDay&&DDHR!==null)?DDHR:null;
   const inSel=k=>(!selDay||k.slice(0,10)===selDay)&&(selHr===null||(META[k]&&+META[k].slice(11,13)===selHr));
@@ -1512,9 +1507,9 @@ function ddRender(){
   const use=tIdx.slice(-48).map(rowAt),uw=use.filter(r=>!r.skip&&r.win).length,ul=use.filter(r=>!r.skip&&!r.win).length,
    usk=use.filter(r=>r.skip).length,unet=use.reduce((x,r)=>x+(r.skip?0:r.ret-r.stake),0);
   const lbl=selDay?(selDay.slice(8,10)+'/'+selDay.slice(5,7)+(selHr!==null?' · '+String(selHr).padStart(2,'0')+'h':'')):'gần nhất';
-  h+='<div class="sec">CHI TIẾT LÃI LỖ <span>Đề Đuôi · '+lbl+' · '+use.length+' kỳ</span></div>';
+  h+='<div class="sec">CHI TIẾT THẮNG THUA <span>Đề Đuôi · '+lbl+' · '+use.length+' kỳ</span></div>';
   if(!use.length)h+='<div class="dim">Không có kỳ nào trong lựa chọn.</div>';
-  else h+='<div>Thắng <b class="up">'+uw+'</b> · Thua <b class="dn">'+ul+'</b> · Không cược <b style="color:#8c8c8c">'+usk+'</b> · Lãi/Lỗ <b class="'+(unet>=0?'up':'dn')+'">'+fmt(unet)+'</b></div>'+
+  else h+='<div>Thắng <b class="up">'+uw+'</b> · Thua <b class="dn">'+ul+'</b> · Không cược <b style="color:#8c8c8c">'+usk+'</b></div>'+
    roadFixedHTML(use.map(r=>r.skip?null:r.win),'dd-pl',W,'w','l')+
    '<div class="dim" style="margin-top:6px">Xanh = thắng, đỏ = thua. Xám = không cược (không khớp đúng 1 lần).</div>';
  }
@@ -1717,7 +1712,6 @@ box.innerHTML='<div id="tt-head"></div><div class="tt-c tt-l"><details id="tt-bd
  '<div class="tt-c tt-l"><details id="tt-od"><summary id="tt-os">Đạo hữu online</summary><ul id="tt-ol"></ul></details></div>';
 var head=document.getElementById('tt-head');
 var lm=document.createElement('div');lm.id='lock-msg';box.after(lm);var ready=!tok;
-var PAGE_OK=['meowthiende','hoangthieugia','kingtobis'];   /* tai khoan duoc vao trang sieutoc (kingtobis = ten cu cua HoangThieuGia) */
 function updLock(){document.documentElement.classList.remove('lock');lm.style.display='none';lm.textContent=''}
 var EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 19C5.6 19 2 12 2 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.8 9.8 0 0 1 12 4c6.4 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></svg>';
