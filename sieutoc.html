@@ -155,7 +155,7 @@ small{color:var(--dim)}
 .cd{margin:6px 0 4px;padding:8px 10px 10px;border:1px solid var(--line);text-align:center;user-select:none}
 .cd .cd-l{color:var(--dim);font-size:12px;letter-spacing:.06em}
 .cd .cd-n{font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:#2fb34a;margin:4px 0 6px;font-variant-numeric:tabular-nums}
-.cd .cd-n small{font:normal 12px/1 monospace;color:var(--dim);letter-spacing:.06em;margin-left:6px}
+.cd .cd-n small{display:block;font:normal 12px/1 monospace;color:inherit;letter-spacing:.06em;margin:2px 0 0}
 .cd .cd-bar{height:4px;background:rgba(255,255,255,.08);overflow:hidden}
 .cd .cd-bar i{display:block;height:100%;width:100%;background:#2fb34a}
 .cd.warn .cd-n{color:#f5a623}.cd.warn .cd-bar i{background:#f5a623}
@@ -267,7 +267,7 @@ small{color:var(--dim)}
 .ddr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px dotted var(--line);font-size:13px}
 .ddr:last-child{border-bottom:0}
 #dd-root .tx2{min-height:2.9em}
-.cd .cd-n{height:46px}
+.cd .cd-n{height:64px}
 #dbdetail>div:not(.sec):not(.road){min-height:2.9em}
 #dbstat .dim{min-height:2.9em}
 .gbox{height:260px;overflow-y:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0}
@@ -989,7 +989,7 @@ function txHead(){
  const cls=TXM?((+res>=50)?'tai':'xiu'):'db';   /* Tai 50-99 = do, Xiu 00-49 = xanh duong; Cau DB: xanh la */
  const lab=cls==='tai'?'<div style="text-align:center;color:#e5384a">Tài</div>':cls==='xiu'?'<div style="text-align:center;color:#3b9eff">Xỉu</div>':'';
  if(WLK!==k){WLK=k;WLT=Date.now()}
- const el2=Date.now()-WLT,fl=el2<3000;   /* nhap nhay lien tuc 3 giay khi ket qua vua xuat hien */
+ const el2=Date.now()-WLT,fl=false;   /* nhap nhay lien tuc 3 giay khi ket qua vua xuat hien */
  el.innerHTML='<div class="rbig"><div class="rb-l">KẾT QUẢ'+(TXM?'':' ĐẶC BIỆT')+' · kỳ #'+kNo(k)+tm+'</div>'+
   '<span class="rb-n '+cls+(fl?' flash3':'')+'"'+(fl?' style="animation-delay:-'+el2+'ms"':'')+'>'+res+'</span>'+lab+'</div>';
 }
@@ -1610,7 +1610,7 @@ t();L();setInterval(function(){t();L();},1000);})();
   else if(ms===null){nm.textContent='--';bar.style.width='0%'}
   else{
    var sec=Math.ceil(ms/1000);if(sec>S)sec=S;
-   nm.textContent=sec;
+   nm.innerHTML=sec+'<small>GIÂY</small>';
    bar.style.width=Math.max(0,Math.min(100,ms/T*100))+'%';
    if(sec<=5)cls+=' hot';else if(sec<=10)cls+=' warn';
   }
