@@ -1378,8 +1378,7 @@ function weekRender(){
 }
 /* ===== DE DUOI: ket qua = chu so cuoi giai DB (0-4 = Xiu, 5-9 = Tai). Khong cuoc, khong lai/lo: chi luu va ve cau ===== */
 const DD_MIN=6,DD_MAXM=20,DD_HITS=5;   /* lich su cau: chi hien khi cau khop it nhat 6 ky, toi da 20 ky, hien toi da 5 dong */
-let DDSEL=null,DDHR=null,DDXEM=new Set();try{DDXEM=new Set(JSON.parse(localStorage.getItem('dd_xem')||'[]'))}catch(e){}
-let DDBASE=null;try{DDBASE=localStorage.getItem('dd_base')||null}catch(e){}   /* DDXEM: cac lan khop dang mo Xem Cau */               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
+let DDSEL=null,DDHR=null,DDXEM=new Set();   /* DDXEM: cac lan khop dang mo Xem Cau */               /* ngay va gio dang mo trong thong ke theo ngay (null = dong) */
 const ddSrc=()=>Object.assign({},WEEKDB||{},DAYDB);
 const ddIsX=(src,k)=>+src[k][0].slice(-1)<=4;   /* Xiu = chu so cuoi 0-4 */
 function ddShow(on){
@@ -1426,19 +1425,13 @@ function ddRender(){
  const src=ddSrc(),ks=Object.keys(src).sort();
  if(!ks.length){root.innerHTML='<div class="dim">Đang tải dữ liệu…</div>';return}
  const X=k=>ddIsX(src,k),hh=k=>META[k]?META[k].slice(0,13):'';
- /* Xem Cau dang mo: moi ky moi so voi ket qua tiep theo cua cau lich su; sai thi dong, dung thi giu nguyen */
- {const ok0=[...DDXEM][0],e0=ok0?ks.indexOf(ok0):-1,bi=DDBASE?ks.indexOf(DDBASE):-1;
-  if(e0>=0&&bi>=0&&bi<ks.length-1){
-   let wrong=false;
-   for(let j=bi+1;j<ks.length&&!wrong;j++){const pe=e0+(j-bi);if(pe>=ks.length)break;if(X(ks[j])!==X(ks[pe]))wrong=true}
-   if(wrong){DDXEM.clear();DDBASE=null}else DDBASE=ks[ks.length-1];
-   try{localStorage.setItem('dd_xem',JSON.stringify([...DDXEM]));localStorage.setItem('dd_base',DDBASE||'')}catch(e){}
-  }}
  const W=root.clientWidth||(window.innerWidth-16);
  const last=ks[ks.length-1],lx=X(last),lt=META[last]?' '+META[last].slice(11,19):'';
  const cur=hh(last),cks=cur?ks.filter(k=>hh(k)===cur):ks.slice(-48);
  const hl=cur?cur.slice(11,13)+'h · ':'';
  const cSeq=cks.map(X),nX=cSeq.filter(Boolean).length,nT=cSeq.length-nX;
+ const mt0=cSeq.length?ddMatch(ks.map(X),cSeq):null;
+ if(!mt0||mt0.hits.length!==1)DDXEM.clear();   /* chi giu Xem Cau khi cau khop dung 1 lan */
  /* ket qua ky moi nhat (chu Tai/Xiu cung mau voi Tai Xiu) */
  let h='<div class="rbig"><div class="rb-l">KẾT QUẢ ĐUÔI · kỳ #'+kNo(last)+lt+'</div>'+
   '<span class="rb-n '+(lx?'xiu':'tai')+'">'+src[last][0].slice(-1)+'</span>'+
@@ -1449,21 +1442,6 @@ function ddRender(){
   roadFixedHTML(cSeq,'dd-cur',W,'xiu','tai',false,DDXEM.size?[cSeq.length-1]:null);
  /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
  const A=ks.map(X),mt=cSeq.length?ddMatch(A,cSeq):null;
- /* dong Xem Cau: ky khop + ky sau + bang cau cua gio do; dung cho ca dong trong danh sach va dong dang mo da bi day khoi danh sach */
- const openK=[...DDXEM][0],oe=openK?ks.indexOf(openK):-1;
- const rowH=(e,opened)=>{const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16);
-  let r='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span>'+
-   '<button type="button" class="cpb" data-dd-xem="'+k+'">'+(opened?'Ẩn Cầu':'Xem Cầu')+'</button>'+
-   (nx===undefined?'':'<span class="ddk">kỳ sau <span class="ddb '+(nx?'xiu':'tai')+'">'+(nx?'Xỉu':'Tài')+'</span></span>')+'</div>';
-  if(opened){
-   const hkH=hh(k),sub=[];let ei=-1;
-   ks.forEach((q,j)=>{if(hh(q)===hkH){sub.push(A[j]);if(j===e)ei=sub.length-1}});
-   let si=ei+1,idx=[];
-   if(nx!==undefined&&si>=sub.length){sub.push(nx);si=sub.length-1}
-   if(ei>=0)idx.push(ei);if(ei>=0&&si<sub.length&&nx!==undefined)idx.push(si);
-   r+='<div class="ddx">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',false,idx)+'</div>';
-  }
-  return r};
  if(mt){
   let xs=0,ts=0;
   mt.hits.forEach(e=>{if(A[e+1])xs++;else ts++});
@@ -1471,11 +1449,22 @@ function ddRender(){
   const sugX=xs>ts||(xs===ts&&!!A[lastHit+1]);   /* de xuat: ben nhieu hon; hoa thi theo ky khop gan nhat */
   h+='<div class="sec">LỊCH SỬ CẦU <span>khớp '+mt.m+' kỳ · '+mt.hits.length+' lần</span></div>'+
    '<div class="dim" style="margin-bottom:4px">Cầu đang chạy đã từng xuất hiện trong dữ liệu lưu 7 ngày. Kỳ ngay sau những lần khớp đó: Tài <b style="color:var(--red)">'+ts+'</b> · Xỉu <b style="color:#3b9eff">'+xs+'</b>.</div><div class="ddl">';
-  mt.hits.slice(-DD_HITS).reverse().forEach(e=>{h+=rowH(e,DDXEM.has(ks[e]))});
-  if(oe>=0&&!mt.hits.slice(-DD_HITS).includes(oe))h+=rowH(oe,true);   /* bang dang mo van giu khi co ky moi lam cau doi */
+  const canXem=mt.hits.length===1;   /* Xem Cau chi co khi cau khop dung 1 lan */
+  mt.hits.slice(-DD_HITS).reverse().forEach(e=>{
+   const k=ks[e],nx=A[e+1],tm=(META[k]||'').slice(11,16),open=canXem&&DDXEM.has(k);
+   h+='<div class="ddr"><span class="dim">'+k.slice(8,10)+'/'+k.slice(5,7)+' '+tm+' · #'+kNo(k)+'</span>'+
+    (canXem?'<button type="button" class="cpb" data-dd-xem="'+k+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>':'')+
+    '<span class="ddk">kỳ sau <span class="ddb '+(nx?'xiu':'tai')+'">'+(nx?'Xỉu':'Tài')+'</span></span></div>';
+   if(open){
+    const hkH=hh(k),sub=[];let ei=-1;
+    ks.forEach((q,j)=>{if(hh(q)===hkH){sub.push(A[j]);if(j===e)ei=sub.length-1}});   /* ca gio cua lan khop */
+    let si=ei+1;
+    if(si>=sub.length){sub.push(nx);si=sub.length-1}   /* ky sau nam ngoai gio nay: them o cuoi */
+    h+='<div class="ddx">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',false,[ei,si])+'</div>';
+   }
+  });
   h+='</div>';
  }
- else if(oe>=0){h+='<div class="sec">XEM CẦU <span>đang mở</span></div><div class="ddl">'+rowH(oe,true)+'</div>'}
  /* thong ke theo 7 ngay gan nhat, mo tung gio de xem bang cau (khong co lai/lo) */
  const days=[...new Set(ks.map(k=>k.slice(0,10)))].slice(-7);
  if(DDSEL&&days.indexOf(DDSEL)<0)DDSEL=null;
@@ -1497,7 +1486,7 @@ function ddRender(){
  root.innerHTML=h;
  requestAnimationFrame(()=>ddLinks(root));
  root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
- root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v);DDBASE=ks[ks.length-1]||null}try{localStorage.setItem('dd_xem',JSON.stringify([...DDXEM]));localStorage.setItem('dd_base',DDBASE||'')}catch(e){}ddRender()});
+ root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v)}ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  }
 function pull(){
