@@ -1442,7 +1442,7 @@ function ddRender(){
     '<button type="button" class="cpb" data-dd-xem="'+e+'">'+(open?'Ẩn Cầu':'Xem Cầu')+'</button>'+
     '<span>kỳ sau: '+(nx?'<b style="color:#3b9eff">Xỉu</b>':'<b style="color:var(--red)">Tài</b>')+'</span></div>';
    if(open){
-    const hk=hh(k),sub=[];for(let j=0;j<=e;j++)if(hh(ks[j])===hk)sub.push(X(ks[j]));
+    const sub=[];for(let j=e-mt.m+1;j<=e;j++)sub.push(A[j]);   /* chuoi cau da khop: mt.m ky ket thuc tai ky khop */
     sub.push(sugX);
     h+='<div style="padding:4px 8px 8px;border-bottom:1px dotted var(--line)">'+roadFixedHTML(sub,'dd-xem-'+e,W,'xiu','tai',true)+'</div>';
    }
