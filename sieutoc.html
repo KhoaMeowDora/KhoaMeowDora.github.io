@@ -1483,8 +1483,8 @@ function ddRender(){
  }
  /* ---- Lai/Lo De Duoi: cau khop dung 1 lan thi dat 5 so (Tai hoac Xiu), trung 1 so tra 9.9 ---- */
  {const DD_STK=5,DD_PAY=9.9,WIN=240,allX=ks.map(X);
-  const rowAt=t=>{const s0=Math.max(0,t-WIN),Ap=allX.slice(s0,t),hr0=hh(ks[t-1]),cur=[];
-   for(let j=s0;j<t;j++)if(hh(ks[j])===hr0)cur.push(allX[j]);
+  const rowAt=t=>{const Ap=allX.slice(0,t),hr0=hh(ks[t-1]),cur=[];   /* dung TOAN BO du lieu truoc ky t (giong Lich Su Cau), khong gioi han 240 ky */
+   for(let j=0;j<t;j++)if(hh(ks[j])===hr0)cur.push(allX[j]);
    const m2=cur.length>=2?ddMatch(Ap,cur):null;
    if(!m2||m2.hits.length!==1)return {k:ks[t],skip:true};
    const side=Ap[m2.hits[0]+1],win=allX[t]===side;
