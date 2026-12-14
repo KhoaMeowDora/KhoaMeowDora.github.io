@@ -280,6 +280,10 @@ small{color:var(--dim)}
 .ddb.xiu{color:#3b9eff;border-color:#3b9eff}
 .ddb.tai{color:#e5384a;border-color:#e5384a}
 .ddx{padding:0;background:#000;border-bottom:1px dotted var(--line)}
+.hct{display:block;width:100%;border:1px solid var(--line);background:#000;color:var(--fg);font:inherit;padding:6px 2px;text-align:center;font-size:12px;line-height:1.5;cursor:pointer}
+.hct b{color:var(--amber);font-weight:normal}
+.hct.on{border-color:var(--green);color:var(--gbright)}
+.hct.off{opacity:.35;cursor:default}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1430,16 +1434,6 @@ function ddRender(){
  h+='<div class="sec">BẢNG CẦU ĐỀ ĐUÔI <span>giờ '+hl+cks.length+' kỳ</span></div>'+
   '<div class="dim tx2" style="margin-bottom:4px">Tài <b style="color:var(--red)">'+nT+'</b> · Xỉu <b style="color:#3b9eff">'+nX+'</b> · Xanh dương = Xỉu (0–4), đỏ = Tài (5–9).</div>'+
   roadFixedHTML(cSeq,'dd-cur',W,'xiu','tai',false,DDXEM.size?new Set([cSeq.length-1]):null);
- /* thong ke theo 7 ngay gan nhat, mo tung gio de xem bang cau (khong co lai/lo) */
- const days=[...new Set(ks.map(k=>k.slice(0,10)))].slice(-7);
- if(DDSEL&&days.indexOf(DDSEL)<0)DDSEL=null;
- h+='<div class="sec">THỐNG KÊ THEO '+days.length+' NGÀY <span>Đề Đuôi</span></div><div class="wkd">';
- days.forEach(x=>{h+='<button type="button" class="cpb'+(x===DDSEL?' on':'')+'" data-dd-d="'+x+'">[ '+x.slice(8,10)+'/'+x.slice(5,7)+' ]</button>'});
- h+='</div>';
- if(DDSEL){
-  const hk=ks.filter(k=>k.slice(0,10)===DDSEL),dd=DDSEL.slice(8,10)+'/'+DDSEL.slice(5,7),dX=hk.filter(k=>X(k)).length;
-  h+='<div>Ngày <b>'+dd+'</b>: '+hk.length+' kỳ · Tài <b style="color:var(--red)">'+(hk.length-dX)+'</b> · Xỉu <b style="color:#3b9eff">'+dX+'</b></div>';
- }
  /* lich su cau: chi hien khi cau dang chay khop voi cau da co trong ky da luu */
  const A=ks.map(X),mt=cSeq.length?ddMatch(A,cSeq):null;
  if(mt){
@@ -1464,8 +1458,27 @@ function ddRender(){
   });
   h+='</div>';
  }
+ /* thong ke theo 7 ngay gan nhat, mo tung gio de xem bang cau (khong co lai/lo) */
+ const days=[...new Set(ks.map(k=>k.slice(0,10)))].slice(-7);
+ if(DDSEL&&days.indexOf(DDSEL)<0)DDSEL=null;
+ h+='<div class="sec">THỐNG KÊ THEO '+days.length+' NGÀY <span>Đề Đuôi</span></div><div class="wkd">';
+ days.forEach(x=>{h+='<button type="button" class="cpb'+(x===DDSEL?' on':'')+'" data-dd-d="'+x+'">[ '+x.slice(8,10)+'/'+x.slice(5,7)+' ]</button>'});
+ h+='</div>';
+ if(DDSEL){
+  const hk=ks.filter(k=>k.slice(0,10)===DDSEL),dd=DDSEL.slice(8,10)+'/'+DDSEL.slice(5,7),dX=hk.filter(k=>X(k)).length;
+  const H=Array.from({length:24},()=>({t:0,x:0}));
+  hk.forEach(k=>{const hr=META[k]?+META[k].slice(11,13):NaN;if(!isNaN(hr)){if(X(k))H[hr].x++;else H[hr].t++}});
+  h+='<div>Ngày <b>'+dd+'</b>: '+hk.length+' kỳ · Tài <b style="color:var(--red)">'+(hk.length-dX)+'</b> · Xỉu <b style="color:#3b9eff">'+dX+'</b></div><div class="wkh">';
+  H.forEach((v,i)=>{const n=v.t+v.x;h+='<button type="button" class="hct'+(i===DDHR?' on':'')+(n?'':' off')+'" data-dd-h="'+i+'"'+(n?'':' disabled')+'><b>'+String(i).padStart(2,'0')+'h</b><div><span style="color:var(--red)">'+v.t+'</span> · <span style="color:#3b9eff">'+v.x+'</span></div></button>'});
+  h+='</div>';
+  if(DDHR!==null&&H[DDHR]&&(H[DDHR].t+H[DDHR].x)){
+   const seqH=hk.filter(k=>META[k]&&+META[k].slice(11,13)===DDHR).map(X);
+   h+='<div class="ddx" style="margin-top:8px">'+roadFixedHTML(seqH,'dd-day-h-'+DDSEL+'-'+DDHR,W,'xiu','tai')+'</div>';
+  }
+ }
  root.innerHTML=h;
  requestAnimationFrame(()=>ddLinks(root));
+ root.querySelectorAll('button[data-dd-h]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddH;DDHR=(DDHR===v)?null:v;ddRender()});
  root.querySelectorAll('button[data-dd-xem]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ddXem;if(DDXEM.has(v))DDXEM.delete(v);else{DDXEM.clear();DDXEM.add(v)}ddRender()});
  root.querySelectorAll('button[data-dd-d]').forEach(b=>b.onclick=()=>{DDSEL=(DDSEL===b.dataset.ddD)?null:b.dataset.ddD;DDHR=null;ddRender()});
  }
