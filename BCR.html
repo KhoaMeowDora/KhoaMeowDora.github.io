@@ -12,6 +12,13 @@ html{zoom:.75}
 html,body{background:#000}
 body{margin:0;min-height:100vh;color:var(--fg);padding:0 8px calc(24px + env(safe-area-inset-bottom,0px));font:14px/1.45 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace}
 .app{max-width:760px;margin:0 auto}
+.nv{display:grid;grid-template-columns:repeat(5,1fr);border-left:1px solid var(--line);border-top:1px solid var(--line);margin:8px 0 6px}
+.nv a{display:block;text-align:center;padding:12px 2px;font-size:12px;white-space:nowrap;background:#000;color:var(--fg);text-decoration:none;font-weight:bold;letter-spacing:.04em;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.nv a:active{background:var(--green);color:#000}
+.nv a.on{color:var(--gbright);box-shadow:inset 0 0 0 1px var(--green)}
+.wv{font-weight:bold;color:var(--gbright);text-shadow:0 0 8px rgba(77,255,122,.6);letter-spacing:.04em}
+.wv span{display:inline-block;animation:wave 1.6s ease-in-out infinite;animation-delay:calc(var(--i)*.09s)}
+@keyframes wave{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(-5px);opacity:.35}}
 .sec{margin:16px 0 6px;color:var(--cyan);font-weight:bold;letter-spacing:.02em}
 .sec::before{content:"▍";color:var(--green)}
 .sec span{color:var(--dim);font-weight:normal}
@@ -142,6 +149,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 </head>
 <body>
 <div class="app">
+<div class="nv"><a href="xsmn.html">XSMN</a><a href="xsmt.html">XSMT</a><a href="xsmb.html#loto">XSMB</a><a href="sieutoc.html">SIEU TOC</a><a href="BCR.html" class="on">BCR</a></div>
 
 <div id="top">
  <div class="logo" id="lgLogo"><span class="sp sp1">*</span><span class="sp sp2">*</span><span class="lw"><svg class="hat" viewBox="0 0 44 26" aria-hidden="true"><path d="M4 20 Q18 14 34 4 Q30 14 36 20 Z" fill="#e5384a"/><circle cx="34" cy="4" r="4" fill="#fff"/><rect x="2" y="18" width="36" height="6" rx="3" fill="#fff"/></svg><span class="lg-meow">Meow</span><span class="lg-dora">Dora</span></span><span class="sp sp3">*</span></div>
@@ -151,7 +159,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 
 <div class="title">Thống Kê Baccarat (BCR)</div>
 
-<div id="gate" class="cd" hidden><div class="l">BẮT BUỘC</div><div style="margin:8px 0">Nhập số bàn đã chơi của Onsexy trong shoe hiện tại</div><input id="nIn" type="number" inputmode="numeric" min="0" style="font:inherit;width:120px;padding:6px;background:#000;color:var(--fg);border:1px solid var(--line)"> <button type="button" class="cpb go" id="nOk">Xác nhận</button><div id="gErr" style="color:var(--red);margin-top:6px;font-size:12px"></div></div>
+<div id="gate" class="cd" hidden><div class="l">BẮT BUỘC</div><div style="margin:8px 0">Nhập số bàn đã chơi của Onsexy trong shoe hiện tại</div><div style="color:var(--red);font-weight:bold;margin:6px 0 10px;line-height:1.4">⚠ Nhập CHÍNH XÁC số bàn đã chơi trong shoe hiện tại. Nhập sai sẽ làm sai toàn bộ kết quả shoe và cầu!</div><input id="nIn" type="number" inputmode="numeric" min="0" style="font:inherit;width:120px;padding:6px;background:#000;color:var(--fg);border:1px solid var(--red)"> <button type="button" class="cpb go" id="nOk">Xác nhận</button><div id="gErr" style="color:var(--red);margin-top:6px;font-size:12px"></div></div>
 <div id="shoe" class="cd" hidden></div>
 <div id="entry">
 <div class="sec">NHẬP SỐ LÁ BÀI <span>chạm lá bài để nhập</span></div>
@@ -179,6 +187,16 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  <div class="road" id="road"><div class="rg" id="rg"></div></div>
  <div class="rbar" id="rbar"></div>
 </div>
+<div style="margin-top:8px;font-size:12px;line-height:1.5;text-align:center"><div class="wv"><span style="--i:0">&lt;</span><span style="--i:1">A</span><span style="--i:2">P</span><span style="--i:3">I</span><span style="--i:4">&nbsp;</span><span style="--i:5">O</span><span style="--i:6">n</span><span style="--i:7">b</span><span style="--i:8">e</span><span style="--i:9">t</span><span style="--i:10">&gt;</span></div><div style="color:var(--red);font-weight:bold;margin-top:4px">⚠ Nếu bạn nhập sai lá bài, đồng nghĩa với việc cầu sẽ không chính xác! Dữ liệu này chỉ có ở sảnh OnSexy.</div></div>
+<details class="dim" style="margin:10px 0;text-align:center;font-size:12px">
+  <summary style="cursor:pointer">Điều khoản sử dụng</summary>
+  <div style="margin-top:6px;text-align:left">
+   © 2026 khoameowdora. Mọi quyền được bảo lưu.<br>
+   Không được sao chép, chỉnh sửa, đăng lại hoặc sử dụng mã nguồn và nội dung của trang này (kể cả cho mục đích cá nhân hay thương mại) nếu chưa được chủ trang cho phép.<br>
+   Số liệu chỉ mang tính thống kê quá khứ, không đảm bảo kết quả kỳ sau. Người dùng tự chịu trách nhiệm khi sử dụng thông tin.<br>
+   Xin phép sử dụng: liên hệ chủ trang qua github.com/khoameowdora
+  </div>
+ </details>
 </div>
 
 <script>
@@ -239,7 +257,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  }
  function renderRoad(){
   var seq=seqAll().slice(-300),pv=complete()?result(cur.P,cur.B):null;
-  var br=bigRoad(pv?seq.concat([pv]):seq),cols=Math.max(br.maxC+2,22),h='';
+  var br=bigRoad(pv?seq.concat([pv]):seq),cols=Math.max(br.maxC+2,Math.ceil($('road').clientWidth/24)+2),h='';
   for(var cc=0;cc<cols;cc++)for(var rr2=0;rr2<6;rr2++){
    var k=cc+','+rr2,cell=br.cells[k];
    h+='<i>'+(cell?'<u class="'+cell.s+(cell.t?' t':'')+(pv&&k===br.last?' pre':'')+'"'+(cell.t>1?' data-n="'+cell.t+'"':'')+'></u>':'')+'</i>';
