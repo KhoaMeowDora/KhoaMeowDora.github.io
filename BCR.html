@@ -115,7 +115,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .rg u.pre{animation:rbl .9s steps(1,end) infinite}
 @keyframes rbl{50%{opacity:.25}}
 .rbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:6px 8px;border-top:1px solid #e3e6ea;font-size:13px;font-variant-numeric:tabular-nums}
-.rbar .no{color:#666;font-weight:bold}
+.rbar .no{color:#111;font-weight:bold;font-size:15px}
 .rbar .it{display:flex;align-items:center;gap:4px;font-weight:bold}
 .bd{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:bold;font-size:12px}
 .bd.P{background:#1a7de0}.bd.B{background:#e8404a}.bd.T{background:#2fb34a}
@@ -154,8 +154,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  <button type="button" class="cpb" id="reset">Xóa hết</button>
 </div>
 
-<div class="sec">KHỚP CẦU <span id="patH"></span></div>
-<div id="pat"></div>
+<div id="patSec" hidden><div class="sec">KHỚP CẦU <span id="patH"></span></div>
+<div id="pat"></div></div>
 
 <div class="sec">BIG ROAD <span>tự điền khi nhập</span></div>
 <div class="rwrap">
@@ -167,7 +167,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 <script>
 (function(){
  try{localStorage.removeItem('bcr_v2')}catch(e){}
- var KEY='bcr_man',NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ var SHOW_PAT=false,KEY='bcr_man',NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
  var hist=[],hands=[],cur={P:[],B:[]},mode='all',armed=null,AUTO=3000,autoT=null,autoI=null,hold=false;
  function stopAuto(){clearTimeout(autoT);clearInterval(autoI);autoT=autoI=null}
  function commitNow(){stopAuto();if(!complete())return;hands.push({r:result(cur.P,cur.B),p:cur.P.slice(),b:cur.B.slice()});cur={P:[],B:[]};hold=false;save();render()}
@@ -374,7 +374,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   })();
  }
  /* ===== Khớp cầu: lấy K ván Con/Cái gần nhất (Hòa không tính, gồm ván đang nhập nếu đã đủ lá), dò trong lịch sử API, thống kê ván kế tiếp ===== */
- function renderPat(){
+ function renderPat(){if(!SHOW_PAT)return;
   var H=[],ix=[],el=$('pat');hist.forEach(function(x,q){if(x!=='T'){H.push(x);ix.push(q)}});
   $('patH').textContent='lịch sử API: '+hist.length+' ván';
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
@@ -385,9 +385,9 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Cầu '+K+' kỳ: '+chips+' · chưa từng xuất hiện trong lịch sử.</div>';return}
   var mx=Math.max(a,b,t),o=function(v){return v<mx?' style="opacity:.3"':''};
-  el.innerHTML='<div style="margin:6px 0">Cầu '+K+': '+chips+(pv&&pv!=='T'?' <span class="dim">(gồm ván đang nhập)</span>':'')+' · khớp <b>'+n+'</b> lần</div><div class="hands" style="grid-template-columns:1fr 1fr 1fr"><div class="cd"'+o(a)+'><div class="l">CON (P)</div><div class="n P">'+pct(a,n)+'%</div><div class="dim">'+a+' lần</div></div><div class="cd"'+o(b)+'><div class="l">CÁI (B)</div><div class="n B">'+pct(b,n)+'%</div><div class="dim">'+b+' lần</div></div><div class="cd"'+o(t)+'><div class="l">HÒA (T)</div><div class="n">'+pct(t,n)+'%</div><div class="dim">'+t+' lần</div></div></div>';
+  el.innerHTML='<div style="margin:6px 0">Cầu '+K+': '+chips+(pv&&pv!=='T'?' <span class="dim">(gồm ván đang nhập)</span>':'')+' · khớp <b>'+n+'</b> lần</div><div class="hands" style="grid-template-columns:1fr 1fr 1fr"><div class="cd"'+o(a)+'><div class="l">CON (P)</div><div class="n P">'+pct(a,n)+'%</div><div class="dim">'+a+' lần</div></div><div class="cd"'+o(t)+'><div class="l">HÒA (T)</div><div class="n">'+pct(t,n)+'%</div><div class="dim">'+t+' lần</div></div><div class="cd"'+o(b)+'><div class="l">CÁI (B)</div><div class="n B">'+pct(b,n)+'%</div><div class="dim">'+b+' lần</div></div></div>';
  }
- (async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
+ if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
 
  render();
 })();
