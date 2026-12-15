@@ -194,7 +194,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 <script>
 (function(){
  try{localStorage.removeItem('bcr_v2')}catch(e){}
- var SHOW_PAT=true,SHOW_TBL=false,KEY='bcr_man',DECK_CARDS=416,CUT_RATIO=0.8,DROP=1,AVG=4.9,WARN_CARDS=50,startN=null,shoeStart=0,flipK=null,NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ var SHOW_PAT=true,KEY='bcr_man',DECK_CARDS=416,CUT_RATIO=0.8,DROP=1,AVG=4.9,WARN_CARDS=50,startN=null,shoeStart=0,flipK=null,NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
  var hist=[],hands=[],cur={P:[],B:[]},mode='all',armed=null,AUTO=2000,autoT=null,autoI=null,hold=false;
  function stopAuto(){clearTimeout(autoT);clearInterval(autoI);autoT=autoI=null}
  function commitNow(){stopAuto();if(!complete())return;if(startN!==null&&shoeCalc().cut<=0)return;hands.push({r:result(cur.P,cur.B),p:cur.P.slice(),b:cur.B.slice()});cur={P:[],B:[]};hold=false;save();render()}
@@ -423,21 +423,12 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
   if(pv&&pv!=='T')m.push(pv);
   if(m.length<K){el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập 4 ván đầu tiên để xác định vị trí lá bài trong shoe.</div>';return}
-  /* tự nâng chuỗi không giới hạn: tăng từ K lên cho tới khi không còn kỳ khớp, dùng chuỗi dài nhất còn khớp */
-  var a=0,b=0,t=0,n=0,pat=m.slice(-K),KK=K,rows=[];
-  for(var L2=K;L2<=m.length;L2++){
-   var p2=m.slice(-L2),a2=0,b2=0,t2=0,n2=0;
-   for(var i=0;i+L2<=H.length;i++){var ok=true;for(var j=0;j<L2;j++)if(H[i+j]!==p2[j]){ok=false;break}if(ok){var nx=hist[ix[i+L2-1]+1];if(!nx)continue;n2++;if(nx==='P')a2++;else if(nx==='B')b2++;else t2++}}
-   rows.push({L:L2,n:n2,a:a2,b:b2,t:t2});
-   if(!n2){if(L2===K){pat=p2;KK=L2}break}
-   pat=p2;KK=L2;a=a2;b=b2;t=t2;n=n2;
-  }
-  $('patH').textContent='lịch sử API: '+hist.length+' ván'+(SHOW_TBL?' · chuỗi '+KK:'');
+  var pat=m.slice(-K),a=0,b=0,t=0,n=0;
+  for(var i=0;i+K<=H.length;i++){var ok=true;for(var j=0;j<K;j++)if(H[i+j]!==pat[j]){ok=false;break}if(ok){var nx=hist[ix[i+K-1]+1];if(!nx)continue;n++;if(nx==='P')a++;else if(nx==='B')b++;else t++}}
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
   var mx=Math.max(a,b),o=function(v){return v<mx?' style="opacity:.3"':''};
-  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(a===mx&&mx>0?' cdP':'')+'"'+o(a)+'><div class="n P">CON</div></div><div class="cd'+(b===mx&&mx>0?' cdB':'')+'"'+o(b)+'><div class="n B">CÁI</div></div></div>'+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
-   rows.map(function(r){var use=r.L===KK&&r.n>0;return '<div class="pr" style="font-size:12px;text-align:center;'+(use?'color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)':(r.n?'':'color:var(--dim)'))+'"><span style="flex:1;padding:4px">'+r.L+'</span><span style="flex:1">'+r.n+'</span><span style="flex:1">'+r.a+'</span><span style="flex:1">'+r.b+'</span><span style="flex:1">'+r.t+'</span></div>'}).join('')+'</div>':'');
+  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(a===mx&&mx>0?' cdP':'')+'"'+o(a)+'><div class="n P">CON</div></div><div class="cd'+(b===mx&&mx>0?' cdB':'')+'"'+o(b)+'><div class="n B">CÁI</div></div></div>';
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
  render();
