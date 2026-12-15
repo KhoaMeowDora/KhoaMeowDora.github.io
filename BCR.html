@@ -424,7 +424,10 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   $('patH').textContent='lịch sử API: '+hist.length+' ván';
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
   if(pv&&pv!=='T')m.push(pv);
-  if(m.length<K){el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập 1 ván để xác định vị trí lá bài trong shoe.</div>';return}
+  if(m.length<K){var lr0=pv!==null?pv:(hands.length?hands[hands.length-1].r:null);
+   if(lr0==='T'){var pk0=tieRoll('T|'+(hands.length+(pv!==null?1:0))+'|start');
+    el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk0==='P'?' cdP':'')+'"'+(pk0==='P'?'':' style="opacity:.3"')+'><div class="n P">CON</div></div><div class="cd'+(pk0==='B'?' cdB':'')+'"'+(pk0==='B'?'':' style="opacity:.3"')+'><div class="n B">CÁI</div></div></div>';return}
+   el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập 1 ván để xác định vị trí lá bài trong shoe.</div>';return}
   /* tự nâng chuỗi không giới hạn: tăng từ K lên, chỉ nâng khi còn ít nhất MINN kỳ khớp; dừng ở chuỗi dài nhất còn đủ MINN */
   var a=0,b=0,t=0,n=0,pat=m.slice(-K),KK=K,rows=[];
   for(var L2=K;L2<=m.length;L2++){
@@ -437,7 +440,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   $('patH').textContent='lịch sử API: '+hist.length+' ván'+(SHOW_TBL?' · chuỗi '+KK:'');
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
-  var pk=a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b),o=function(v){return v===pk?'':' style="opacity:.3"'};
+  var lastR=pv!==null?pv:(hands.length?hands[hands.length-1].r:null),pk=lastR==='T'?tieRoll('T|'+(hands.length+(pv!==null?1:0))+'|'+pat.join('')):(a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b)),o=function(v){return v===pk?'':' style="opacity:.3"'};
   el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk==='P'?' cdP':'')+'"'+o('P')+'><div class="n P">CON</div></div><div class="cd'+(pk==='B'?' cdB':'')+'"'+o('B')+'><div class="n B">CÁI</div></div></div>'+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
    rows.map(function(r){var use=r.L===KK&&r.n>0;return '<div class="pr" style="font-size:12px;text-align:center;'+(use?'color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)':(r.n?'':'color:var(--dim)'))+'"><span style="flex:1;padding:4px">'+r.L+'</span><span style="flex:1">'+r.n+'</span><span style="flex:1">'+r.a+'</span><span style="flex:1">'+r.b+'</span><span style="flex:1">'+r.t+'</span></div>'}).join('')+'</div>':'');
  }
