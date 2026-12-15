@@ -52,9 +52,10 @@ button{font:inherit;cursor:pointer}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 .pc{position:relative;display:block;aspect-ratio:5/7;border-radius:4px;background:#f4f4f2;color:var(--cc);border:0;padding:0;overflow:hidden;font:bold 12px/1 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
 .pc .tl{position:absolute;left:3px;top:3px;display:flex;flex-direction:column;align-items:center;line-height:1}
-.pc .tl s{text-decoration:none;font-size:11px;margin-top:1px}
+.pc .tl s{display:block;width:10px;height:10px;margin-top:2px;text-decoration:none}
+.pc .tl s svg,.pc .pp svg{display:block;width:100%;height:100%;fill:currentColor}
 .pc .tl.br{left:auto;top:auto;right:3px;bottom:3px;transform:rotate(180deg)}
-.pc .pp{position:absolute;transform:translate(-50%,-50%);font-size:16px;line-height:1}
+.pc .pp{position:absolute;display:block;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);font-size:0;line-height:0}
 .pc .ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1}
 .pc.face .ct{font-size:26px}
 .pc.empty{background:transparent;box-shadow:none;border:1px dashed var(--line)}
@@ -154,7 +155,6 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 </div>
 
 <div class="sec">KHỚP CẦU <span id="patH"></span></div>
-<div class="row" id="kRow"></div>
 <div id="pat"></div>
 
 <div class="sec">BIG ROAD <span>tự điền khi nhập</span></div>
@@ -192,10 +192,12 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  /* tạo 13 lá bài thật: Con = Bích (♠ xanh), Cái = Cơ (♥ đỏ) */
  var SU={P:'♠',B:'♥'};
  function face(c){return c==='J'||c==='Q'||c==='K'}
- var L=37,R=63,C=50,PIP={'2':[[C,20],[C,80]],'3':[[C,20],[C,50],[C,80]],'4':[[L,20],[R,20],[L,80],[R,80]],'5':[[L,20],[R,20],[C,50],[L,80],[R,80]],'6':[[L,20],[R,20],[L,50],[R,50],[L,80],[R,80]],'7':[[L,20],[R,20],[C,35],[L,50],[R,50],[L,80],[R,80]],'8':[[L,20],[R,20],[C,35],[L,50],[R,50],[C,65],[L,80],[R,80]],'9':[[L,20],[R,20],[L,40],[R,40],[C,50],[L,60],[R,60],[L,80],[R,80]],'10':[[L,20],[R,20],[C,30],[L,40],[R,40],[L,60],[R,60],[C,70],[L,80],[R,80]]};
- function inner(c,k){var cn='<span class="tl">'+c+'<s>'+SU[k]+'</s></span>',mid;
-  if(PIP[c])mid=PIP[c].map(function(p){return '<span class="pp" style="left:'+p[0]+'%;top:'+p[1]+'%'+(p[1]>50?';transform:translate(-50%,-50%) rotate(180deg)':'')+'">'+SU[k]+'</span>'}).join('');
-  else mid='<span class="ct">'+(face(c)?c:SU[k])+'</span>';
+ var L=32,R=68,C=50,PIP={'2':[[C,20],[C,80]],'3':[[C,20],[C,50],[C,80]],'4':[[L,22],[R,22],[L,78],[R,78]],'5':[[L,22],[R,22],[C,50],[L,78],[R,78]],'6':[[L,22],[R,22],[L,50],[R,50],[L,78],[R,78]],'7':[[L,22],[R,22],[C,36],[L,50],[R,50],[L,78],[R,78]],'8':[[L,22],[R,22],[C,36],[L,50],[R,50],[C,64],[L,78],[R,78]],'9':[[L,20],[R,20],[L,40],[R,40],[C,50],[L,60],[R,60],[L,80],[R,80]],'10':[[L,20],[R,20],[C,30],[L,40],[R,40],[L,60],[R,60],[C,70],[L,80],[R,80]]};
+ var SVG={P:'<svg viewBox="0 0 24 24"><path d="M12 2C12 2 3 9 3 14c0 2.8 2.2 4.5 4.6 4.5 1.7 0 3.1-.8 3.8-2-.1 2.3-.8 3.9-2.4 5.5h6c-1.6-1.6-2.3-3.2-2.4-5.5.7 1.2 2.1 2 3.8 2 2.4 0 4.6-1.7 4.6-4.5C21 9 12 2 12 2z"/></svg>',B:'<svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.1 3 6.7 3 9 3 11 4.4 12 6.3 13 4.4 15 3 17.3 3 19.9 3 22 5 22 7.8c0 3.2-2 6.7-10 13.2z"/></svg>'};
+ function inner(c,k){var cn='<span class="tl">'+c+'<s>'+SVG[k]+'</s></span>',mid;
+  if(PIP[c])mid=PIP[c].map(function(p){return '<span class="pp" style="left:'+p[0]+'%;top:'+p[1]+'%'+(p[1]>50?';transform:translate(-50%,-50%) rotate(180deg)':'')+'">'+SVG[k]+'</span>'}).join('');
+  else if(c==='A')mid='<span class="pp" style="left:50%;top:50%;width:46%">'+SVG[k]+'</span>';
+  else mid='<span class="ct">'+c+'</span>';
   return cn+mid+cn.replace('class="tl"','class="tl br"')}
  ['P','B'].forEach(function(k){
   $('cd'+k).innerHTML=RANKS.map(function(c){return '<button type="button" class="pc'+(face(c)?' face':'')+'" data-k="'+k+'" data-c="'+c+'" aria-label="'+c+' '+(k==='P'?'Bích':'Cơ')+'">'+inner(c,k)+'</button>'}).join('');
@@ -324,7 +326,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  var APIS=['https://xoso.ws/api/front/open/lottery/history/list/game?limitNum=30&gameCode=miba45','https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba45'];
  var HIST='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=miba45&from=';
  var apiLast=null,apiBusy=false,apiIdx=0,K=4;
- try{apiLast=localStorage.getItem('bcr_api_last');K=parseInt(localStorage.getItem('bcr_k'),10)||4}catch(e){}
+ try{apiLast=localStorage.getItem('bcr_api_last')}catch(e){}
  function setLast(k){apiLast=k;try{localStorage.setItem('bcr_api_last',k)}catch(e){}}
  function getJSON(u,ms){return Promise.race([fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise(function(_,rej){setTimeout(function(){rej(new Error('hết thời gian'))},ms||8000)})])}
  function parseList(j){
@@ -372,21 +374,19 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   })();
  }
  /* ===== Khớp cầu: lấy K ván Con/Cái gần nhất (Hòa không tính, gồm ván đang nhập nếu đã đủ lá), dò trong lịch sử API, thống kê ván kế tiếp ===== */
- function kBtns(){$('kRow').innerHTML=[3,4,5,6,7,8].map(function(k){return '<button type="button" class="cpb'+(k===K?' go':'')+'" data-k="'+k+'">'+k+' kỳ</button>'}).join('')}
- $('kRow').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;K=+b.dataset.k;try{localStorage.setItem('bcr_k',K)}catch(x){}kBtns();renderPat()});
  function renderPat(){
-  var H=hist.filter(function(x){return x!=='T'}),el=$('pat');
+  var H=[],ix=[],el=$('pat');hist.forEach(function(x,q){if(x!=='T'){H.push(x);ix.push(q)}});
   $('patH').textContent='lịch sử API: '+hist.length+' ván';
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
   if(pv&&pv!=='T')m.push(pv);
   if(m.length<K){el.innerHTML='<div class="dim">Nhập thêm '+(K-m.length)+' ván Con/Cái (Hòa không tính) để dò cầu '+K+' kỳ.</div>';return}
-  var pat=m.slice(-K),a=0,b=0,n=0;
-  for(var i=0;i+K<H.length;i++){var ok=true;for(var j=0;j<K;j++)if(H[i+j]!==pat[j]){ok=false;break}if(ok){n++;if(H[i+K]==='P')a++;else b++}}
+  var pat=m.slice(-K),a=0,b=0,t=0,n=0;
+  for(var i=0;i+K<=H.length;i++){var ok=true;for(var j=0;j<K;j++)if(H[i+j]!==pat[j]){ok=false;break}if(ok){var nx=hist[ix[i+K-1]+1];if(!nx)continue;n++;if(nx==='P')a++;else if(nx==='B')b++;else t++}}
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Cầu '+K+' kỳ: '+chips+' · chưa từng xuất hiện trong lịch sử.</div>';return}
-  el.innerHTML='<div style="margin:6px 0">Cầu '+K+' kỳ: '+chips+(pv&&pv!=='T'?' <span class="dim">(gồm ván đang nhập)</span>':'')+' · khớp <b>'+n+'</b> lần</div><div class="hands"><div class="cd"><div class="l">CON (P)</div><div class="n P">'+pct(a,n)+'%</div><div class="dim">'+a+' lần</div></div><div class="cd"><div class="l">CÁI (B)</div><div class="n B">'+pct(b,n)+'%</div><div class="dim">'+b+' lần</div></div></div>';
+  var mx=Math.max(a,b,t),o=function(v){return v<mx?' style="opacity:.3"':''};
+  el.innerHTML='<div style="margin:6px 0">Cầu '+K+': '+chips+(pv&&pv!=='T'?' <span class="dim">(gồm ván đang nhập)</span>':'')+' · khớp <b>'+n+'</b> lần</div><div class="hands" style="grid-template-columns:1fr 1fr 1fr"><div class="cd"'+o(a)+'><div class="l">CON (P)</div><div class="n P">'+pct(a,n)+'%</div><div class="dim">'+a+' lần</div></div><div class="cd"'+o(b)+'><div class="l">CÁI (B)</div><div class="n B">'+pct(b,n)+'%</div><div class="dim">'+b+' lần</div></div><div class="cd"'+o(t)+'><div class="l">HÒA (T)</div><div class="n">'+pct(t,n)+'%</div><div class="dim">'+t+' lần</div></div></div>';
  }
- kBtns();
  (async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
 
  render();
