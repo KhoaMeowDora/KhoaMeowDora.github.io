@@ -432,7 +432,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
    if(!n2){if(L2===K){pat=p2;KK=L2}break}
    pat=p2;KK=L2;a=a2;b=b2;t=t2;n=n2;
   }
-  $('patH').textContent='lịch sử API: '+hist.length+' ván · chuỗi '+KK;
+  $('patH').textContent='lịch sử API: '+hist.length+' ván'+(SHOW_TBL?' · chuỗi '+KK:'');
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
   var mx=Math.max(a,b),o=function(v){return v<mx?' style="opacity:.3"':''};
