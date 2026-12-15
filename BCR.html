@@ -64,14 +64,14 @@ button{font:inherit;cursor:pointer}
 .hp.P{--cc:#111}.hp.B{--cc:#d6202f}
 .sl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.pc{position:relative;display:block;aspect-ratio:5/7;border-radius:4px;background:#f4f4f2;color:var(--cc);border:0;padding:0;overflow:hidden;font:bold 12px/1 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.pc{position:relative;display:block;aspect-ratio:5/7;border-radius:4px;background:#f4f4f2;color:var(--cc);border:0;padding:0;overflow:hidden;font:bold 13.2px/1 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
 .pc .tl{position:absolute;left:3px;top:3px;display:flex;flex-direction:column;align-items:center;line-height:1}
 .pc .tl s{display:block;width:10px;height:10px;margin-top:2px;text-decoration:none}
 .pc .tl s svg,.pc .pp svg{display:block;width:100%;height:100%;fill:currentColor}
 .pc .tl.br{left:auto;top:auto;right:3px;bottom:3px;transform:rotate(180deg)}
 .pc .pp{position:absolute;display:block;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);font-size:0;line-height:0}
-.pc .ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1}
-.pc.face .ct{font-size:26px}
+.pc .ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:33px;line-height:1}
+.pc.face .ct{font-size:28.6px}
 .pc.empty{background:transparent;box-shadow:none;border:1px dashed var(--line)}
 button.pc{cursor:pointer}
 .pc.flip{animation:flipin .45s cubic-bezier(.2,.8,.3,1) both;backface-visibility:hidden}
@@ -418,13 +418,13 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   $('patH').textContent='lịch sử API: '+hist.length+' ván';
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
   if(pv&&pv!=='T')m.push(pv);
-  if(m.length<K){el.innerHTML='<div class="dim">Nhập thêm '+(K-m.length)+' ván Con/Cái (Hòa không tính) để dò cầu '+K+' kỳ.</div>';return}
+  if(m.length<K){el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập 4 ván đầu tiên để xác định vị trí lá bài trong shoe.</div>';return}
   var pat=m.slice(-K),a=0,b=0,t=0,n=0;
   for(var i=0;i+K<=H.length;i++){var ok=true;for(var j=0;j<K;j++)if(H[i+j]!==pat[j]){ok=false;break}if(ok){var nx=hist[ix[i+K-1]+1];if(!nx)continue;n++;if(nx==='P')a++;else if(nx==='B')b++;else t++}}
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
   var mx=Math.max(a,b),o=function(v){return v<mx?' style="opacity:.3"':''};
-  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd"'+o(a)+'><div class="l">CON (P)</div><div class="n P">CON</div><div class="dim">'+a+' lần</div></div><div class="cd"'+o(b)+'><div class="l">CÁI (B)</div><div class="n B">CÁI</div><div class="dim">'+b+' lần</div></div></div>';
+  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd"'+o(a)+'><div class="n P">CON</div></div><div class="cd"'+o(b)+'><div class="n B">CÁI</div></div></div>';
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
  render();
