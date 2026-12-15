@@ -153,6 +153,10 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  <button type="button" class="cpb" id="reset">Xóa hết</button>
 </div>
 
+<div class="sec">KHỚP CẦU <span id="patH"></span></div>
+<div class="row" id="kRow"></div>
+<div id="pat"></div>
+
 <div class="sec">BIG ROAD <span>tự điền khi nhập</span></div>
 <div class="rwrap">
  <div class="road" id="road"><div class="rg" id="rg"></div></div>
@@ -162,8 +166,9 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 
 <script>
 (function(){
- var KEY='bcr_v2',NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
- var hands=[],cur={P:[],B:[]},mode='all',armed=null,AUTO=3000,autoT=null,autoI=null,hold=false;
+ try{localStorage.removeItem('bcr_v2')}catch(e){}
+ var KEY='bcr_man',NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ var hist=[],hands=[],cur={P:[],B:[]},mode='all',armed=null,AUTO=3000,autoT=null,autoI=null,hold=false;
  function stopAuto(){clearTimeout(autoT);clearInterval(autoI);autoT=autoI=null}
  function commitNow(){stopAuto();if(!complete())return;hands.push({r:result(cur.P,cur.B),p:cur.P.slice(),b:cur.B.slice()});cur={P:[],B:[]};hold=false;save();render()}
  function armAuto(){
@@ -297,6 +302,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   $('lh').textContent=lh?'Con '+fmt(lh.p)+' ('+pts(lh.p)+') · Cái '+fmt(lh.b)+' ('+pts(lh.b)+')':'';
   $('undo').disabled=!all;$('reset').disabled=!all;
   renderRoad();
+  renderPat();
   armAuto();
  }
 
@@ -312,13 +318,13 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   if(!armed){b.textContent='Bấm lần nữa để xóa';armed=setTimeout(function(){b.textContent='Xóa hết';armed=null},3000);return}
   clearTimeout(armed);armed=null;b.textContent='Xóa hết';hands=[];cur={P:[],B:[]};hold=false;save();render();
  });
- /* ===== Lá bài từ Giải Đặc Biệt (API XSMB 45 giây), chạy ngầm, lưu 7 ngày từ Worker /history =====
+ /* ===== Lịch sử Giải Đặc Biệt (API XSMB 45 giây): chỉ để dò cầu, KHÔNG tự chơi =====
     số 1,2 -> Con · số 4,5 -> Cái · số 3 -> lá 3 (Con rút thì của Con; Con đứng mà Cái rút thì của Cái)
-    cả hai cùng rút: lá 3 của Cái = số cuối Giải Nhì đầu tiên · 0 = 10/J/Q/K (chọn cố định theo kỳ), 1 = A */
+    cả hai cùng rút: lá 3 của Cái = số cuối Giải Nhì đầu tiên · 0 = 10/J/Q/K, 1 = A */
  var APIS=['https://xoso.ws/api/front/open/lottery/history/list/game?limitNum=30&gameCode=miba45','https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba45'];
  var HIST='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=miba45&from=';
- var apiLast=null,apiBusy=false,apiIdx=0;
- try{apiLast=localStorage.getItem('bcr_api_last')}catch(e){}
+ var apiLast=null,apiBusy=false,apiIdx=0,K=4;
+ try{apiLast=localStorage.getItem('bcr_api_last');K=parseInt(localStorage.getItem('bcr_k'),10)||4}catch(e){}
  function setLast(k){apiLast=k;try{localStorage.setItem('bcr_api_last',k)}catch(e){}}
  function getJSON(u,ms){return Promise.race([fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise(function(_,rej){setTimeout(function(){rej(new Error('hết thời gian'))},ms||8000)})])}
  function parseList(j){
@@ -338,12 +344,11 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   if(n.P){cur.P.push(mid);n=need();if(n.B===1)cur.B.push(ext)}else if(n.B===1)cur.B.push(mid);
   var r=cur;cur=old;return r;
  }
- function handOf(v,k){var c=dealObj(v,k);return {r:result(c.P,c.B),p:c.P,b:c.B}}
- function dealFrom(v,k){if(complete()&&!hold)commitNow();cur=dealObj(v,k);hold=false;render()}
+ function resOf(v,k){var c=dealObj(v,k);return result(c.P,c.B)}
  async function histLoad(){
   var D=parseList(await getJSON(HIST+new Date(Date.now()-6*864e5).toISOString().slice(0,10),30000)),ks=Object.keys(D).sort();
   if(!ks.length)throw new Error('không có dữ liệu');
-  hands=ks.map(function(k){return handOf(D[k],k)});setLast(ks[ks.length-1]);save();cur={P:[],B:[]};hold=false;render();
+  hist=ks.map(function(k){return resOf(D[k],k)});setLast(ks[ks.length-1]);renderPat();
  }
  function apiPoll(){
   if(apiBusy)return;apiBusy=true;
@@ -357,8 +362,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
      if(apiLast===null)setLast(last);
      else if(last>apiLast){
       var nw=ks.filter(function(k){return k>apiLast});
-      if(nw.length>=ks.length&&ks.length>=30)await histLoad();   /* lỡ quá nhiều kỳ: nạp lại 7 ngày */
-      else{nw.slice(0,-1).forEach(function(k){hands.push(handOf(D[k],k))});setLast(last);dealFrom(D[last],last)}
+      if(nw.length>=ks.length&&ks.length>=30)await histLoad();
+      else{nw.forEach(function(k){hist.push(resOf(D[k],k))});setLast(last);renderPat()}
      }
      break;
     }catch(e){}
@@ -366,6 +371,22 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
    apiBusy=false;
   })();
  }
+ /* ===== Khớp cầu: lấy K ván Con/Cái gần nhất (Hòa không tính, gồm ván đang nhập nếu đã đủ lá), dò trong lịch sử API, thống kê ván kế tiếp ===== */
+ function kBtns(){$('kRow').innerHTML=[3,4,5,6,7,8].map(function(k){return '<button type="button" class="cpb'+(k===K?' go':'')+'" data-k="'+k+'">'+k+' kỳ</button>'}).join('')}
+ $('kRow').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;K=+b.dataset.k;try{localStorage.setItem('bcr_k',K)}catch(x){}kBtns();renderPat()});
+ function renderPat(){
+  var H=hist.filter(function(x){return x!=='T'}),el=$('pat');
+  $('patH').textContent='lịch sử API: '+hist.length+' ván';
+  var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
+  if(pv&&pv!=='T')m.push(pv);
+  if(m.length<K){el.innerHTML='<div class="dim">Nhập thêm '+(K-m.length)+' ván Con/Cái (Hòa không tính) để dò cầu '+K+' kỳ.</div>';return}
+  var pat=m.slice(-K),a=0,b=0,n=0;
+  for(var i=0;i+K<H.length;i++){var ok=true;for(var j=0;j<K;j++)if(H[i+j]!==pat[j]){ok=false;break}if(ok){n++;if(H[i+K]==='P')a++;else b++}}
+  var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
+  if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Cầu '+K+' kỳ: '+chips+' · chưa từng xuất hiện trong lịch sử.</div>';return}
+  el.innerHTML='<div style="margin:6px 0">Cầu '+K+' kỳ: '+chips+(pv&&pv!=='T'?' <span class="dim">(gồm ván đang nhập)</span>':'')+' · khớp <b>'+n+'</b> lần</div><div class="hands"><div class="cd"><div class="l">CON (P)</div><div class="n P">'+pct(a,n)+'%</div><div class="dim">'+a+' lần</div></div><div class="cd"><div class="l">CÁI (B)</div><div class="n B">'+pct(b,n)+'%</div><div class="dim">'+b+' lần</div></div></div>';
+ }
+ kBtns();
  (async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
 
  render();
