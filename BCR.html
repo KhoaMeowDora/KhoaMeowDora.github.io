@@ -22,6 +22,15 @@ button{font:inherit;cursor:pointer}
 
 /* thanh trên cùng */
 #top{position:sticky;top:0;z-index:20;background:#000;text-align:center;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;border-bottom:1px solid var(--line)}
+#top .logo{position:relative;display:inline-block;margin:6px 0 4px;font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;letter-spacing:0}
+#top .lw{position:relative;display:inline-block;padding-top:10px}
+#top .hat{position:absolute;left:-10px;top:-2px;width:40px;height:24px}
+#top .lg-meow{color:#e5384a}
+#top .lg-dora{color:#2fb34a}
+#top .sp{position:absolute;color:#cfd8dc;font-size:12px;font-weight:normal}
+#top .sp1{left:-30px;top:4px}
+#top .sp2{left:-14px;top:-8px}
+#top .sp3{right:-22px;top:2px}
 #top .lg{font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:var(--gbright);text-shadow:0 0 8px rgba(77,255,122,.45);margin:4px 0}
 #top .lg.P{color:var(--bl);text-shadow:0 0 18px rgba(59,158,255,.55)}
 #top .lg.B{color:var(--rd);text-shadow:0 0 18px rgba(229,56,74,.55)}
@@ -60,6 +69,8 @@ button{font:inherit;cursor:pointer}
 .pc.face .ct{font-size:26px}
 .pc.empty{background:transparent;box-shadow:none;border:1px dashed var(--line)}
 button.pc{cursor:pointer}
+.pc.flip{animation:flipin .45s cubic-bezier(.2,.8,.3,1) both;backface-visibility:hidden}
+@keyframes flipin{0%{transform:perspective(420px) rotateY(-180deg) scale(.9);opacity:0}60%{opacity:1}100%{transform:perspective(420px) rotateY(0) scale(1);opacity:1}}
 button.pc:active{transform:scale(.94);background:#cfe9d6}
 button.pc:disabled{opacity:.3}
 button.pc:disabled:active{transform:none;background:#f4f4f2}
@@ -114,6 +125,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .rg u[data-n]::before{content:attr(data-n);position:absolute;inset:-3px;display:flex;align-items:center;justify-content:center;font:bold 11px/1 "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,monospace;color:#222;z-index:1}
 .rg u.pre{animation:rbl .9s steps(1,end) infinite}
 @keyframes rbl{50%{opacity:.25}}
+.sec .onsexy{font:700 20px/1 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:#ff4fa3;text-shadow:0 0 8px rgba(255,79,163,.6);animation:ons 1s steps(1,end) infinite}
+@keyframes ons{50%{opacity:.2}}
 .rbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:6px 8px;border-top:1px solid #e3e6ea;font-size:13px;font-variant-numeric:tabular-nums}
 .rbar .no{color:#111;font-weight:bold;font-size:15px}
 .rbar .it{display:flex;align-items:center;gap:4px;font-weight:bold}
@@ -131,13 +144,16 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 <div class="app">
 
 <div id="top">
- <div class="lg" id="lg">--</div>
- <div class="st" id="st">Chưa có ván nào</div>
+ <div class="logo" id="lgLogo"><span class="sp sp1">*</span><span class="sp sp2">*</span><span class="lw"><svg class="hat" viewBox="0 0 44 26" aria-hidden="true"><path d="M4 20 Q18 14 34 4 Q30 14 36 20 Z" fill="#e5384a"/><circle cx="34" cy="4" r="4" fill="#fff"/><rect x="2" y="18" width="36" height="6" rx="3" fill="#fff"/></svg><span class="lg-meow">Meow</span><span class="lg-dora">Dora</span></span><span class="sp sp3">*</span></div>
+ <div class="st" id="st"></div>
  <div class="lh" id="lh"></div>
 </div>
 
 <div class="title">Thống Kê Baccarat (BCR)</div>
 
+<div id="gate" class="cd" hidden><div class="l">BẮT BUỘC</div><div style="margin:8px 0">Nhập số bàn đã chơi của Onsexy trong shoe hiện tại</div><input id="nIn" type="number" inputmode="numeric" min="0" style="font:inherit;width:120px;padding:6px;background:#000;color:var(--fg);border:1px solid var(--line)"> <button type="button" class="cpb go" id="nOk">Xác nhận</button><div id="gErr" style="color:var(--red);margin-top:6px;font-size:12px"></div></div>
+<div id="shoe" class="cd" hidden></div>
+<div id="entry">
 <div class="sec">NHẬP SỐ LÁ BÀI <span>chạm lá bài để nhập</span></div>
 <div class="hands">
  <div class="hp P" id="hpP"><div class="hh"><b>Con ♠</b><span class="pt" id="ptP">--</span></div><div class="wn" id="wnP"></div><div class="sl" id="slP"></div><div class="cards" id="cdP"></div></div>
@@ -154,7 +170,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  <button type="button" class="cpb" id="reset">Xóa hết</button>
 </div>
 
-<div class="sec">KHỚP CẦU <span id="patH"></span></div>
+</div>
+<div class="sec">Dữ Liệu <span class="onsexy">OnSexy</span> <span id="patH"></span></div>
 <div id="pat"></div>
 
 <div class="sec">BIG ROAD <span>tự điền khi nhập</span></div>
@@ -167,10 +184,10 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 <script>
 (function(){
  try{localStorage.removeItem('bcr_v2')}catch(e){}
- var SHOW_PAT=true,KEY='bcr_man',NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
- var hist=[],hands=[],cur={P:[],B:[]},mode='all',armed=null,AUTO=3000,autoT=null,autoI=null,hold=false;
+ var SHOW_PAT=true,KEY='bcr_man',DECK_CARDS=416,CUT_RATIO=0.8,DROP=1,AVG=4.9,WARN_CARDS=50,startN=null,shoeStart=0,flipK=null,NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ var hist=[],hands=[],cur={P:[],B:[]},mode='all',armed=null,AUTO=2000,autoT=null,autoI=null,hold=false;
  function stopAuto(){clearTimeout(autoT);clearInterval(autoI);autoT=autoI=null}
- function commitNow(){stopAuto();if(!complete())return;hands.push({r:result(cur.P,cur.B),p:cur.P.slice(),b:cur.B.slice()});cur={P:[],B:[]};hold=false;save();render()}
+ function commitNow(){stopAuto();if(!complete())return;if(startN!==null&&shoeCalc().cut<=0)return;hands.push({r:result(cur.P,cur.B),p:cur.P.slice(),b:cur.B.slice()});cur={P:[],B:[]};hold=false;save();render()}
  function armAuto(){
   stopAuto();
   if(!complete()||hold)return;
@@ -179,7 +196,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   autoI=setInterval(function(){var el=$('cnt');if(el)el.textContent='tự ghi sau '+Math.max(0,Math.ceil((AUTO-(Date.now()-t0))/1000))+'s'},200);
  }
  var $=function(id){return document.getElementById(id)};
- try{var s=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(s))hands=s.filter(function(h){return h&&NAME[h.r]})}catch(e){}
+ try{localStorage.removeItem(KEY)}catch(e){}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(hands))}catch(e){}}
  function val(c){return c==='A'?1:(c==='10'||c==='J'||c==='Q'||c==='K')?0:parseInt(c,10)}
  function pts(a){return a.reduce(function(t,c){return t+val(c)},0)%10}
@@ -203,7 +220,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   $('cd'+k).innerHTML=RANKS.map(function(c){return '<button type="button" class="pc'+(face(c)?' face':'')+'" data-k="'+k+'" data-c="'+c+'" aria-label="'+c+' '+(k==='P'?'Bích':'Cơ')+'">'+inner(c,k)+'</button>'}).join('');
  });
  document.querySelectorAll('.cards button').forEach(function(b){b.addEventListener('click',function(){
-  var k=b.dataset.k;if(!canAdd(k))return;hold=false;cur[k].push(b.dataset.c);render();
+  var k=b.dataset.k;if(!canAdd(k))return;hold=false;cur[k].push(b.dataset.c);flipK=k;render();flipK=null;
  })});
 
  /* Big Road: chuỗi dài hơn 6 thì rẽ phải (chữ L); cụm mới bắt đầu ở cột kế bên cột đầu của cụm trước */
@@ -271,12 +288,25 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   return '';
  }
 
- function render(){
+ function shoeCalc(){var n=startN+(hands.length-shoeStart);var used=DROP+AVG*n;return {n:n,left:DECK_CARDS-used,cut:CUT_RATIO*DECK_CARDS-used}}
+ function renderGate(){
+  if(shoeStart>hands.length)shoeStart=hands.length;
+  var on=startN!==null;
+  $('gate').hidden=on;$('entry').hidden=!on;$('shoe').hidden=!on;
+  if(!on){$('nIn').value='';return}
+  var s=shoeCalc();
+  var h='<div class="l">SHOE HIỆN TẠI</div><div class="n" style="font-size:28px">'+Math.max(0,Math.round(s.cut))+' lá</div><div class="dim">còn trước cut card · bàn đã chơi: '+s.n+' · còn trong shoe ≈ '+Math.max(0,Math.round(s.left))+' lá</div>';
+  if(s.cut<=0)h+='<div style="color:var(--red);margin-top:8px;font-weight:bold">Đã tới cut card, shoe mới sắp xáo</div>';
+  else if(s.cut<=WARN_CARDS)h+='<div style="color:var(--amber);margin-top:8px">⚠ Lá bài trong shoe còn ít (≈ '+Math.round(s.cut)+' lá tới cut card)</div>';
+  h+='<div><button type="button" class="cpb" id="newShoe" style="margin-top:8px">Shoe mới</button></div>';
+  $('shoe').innerHTML=h;
+ }
+ function render(){renderGate();
   var q=seqAll(),all=q.length,a=view(),n=a.length;
 
   /* ô lá đang nhập */
   ['P','B'].forEach(function(k){
-   var h='';for(var i=0;i<3;i++){var c=cur[k][i];h+=c?'<span class="pc'+(face(c)?' face':'')+'">'+inner(c,k)+'</span>':'<span class="pc empty"></span>'}
+   var h='';for(var i=0;i<3;i++){var c=cur[k][i];h+=c?'<span class="pc'+(face(c)?' face':'')+(k===flipK&&i===cur[k].length-1?' flip':'')+'">'+inner(c,k)+'</span>':'<span class="pc empty"></span>'}
    $('sl'+k).innerHTML=h;
    $('pt'+k).textContent=cur[k].length?pts(cur[k])+' điểm':'--';
    document.querySelectorAll('#cd'+k+' button').forEach(function(b){b.disabled=!canAdd(k)});
@@ -292,15 +322,15 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
    $('wn'+k).textContent=rr===k?(k==='P'?'Player Win':'Banker Win'):(rr==='T'?'Tie':'');
   });
   $('sum').classList.toggle('tie',rr==='T');
-  $('commit').disabled=!complete();
+  $('commit').disabled=!complete()||(startN!==null&&shoeCalc().cut<=0);
   $('undoCard').disabled=!(cur.P.length||cur.B.length);
   $('clearHand').disabled=!(cur.P.length||cur.B.length);
 
   /* thanh trên cùng */
-  var end=q[all-1],lg=$('lg'),lh=hands[all-1];
-  lg.textContent=end?NAME[end]:'--';lg.className='lg'+(end?' '+end:'');
+  var lh=hands[all-1];
+  
   var c={P:0,B:0,T:0};q.forEach(function(x){c[x]++});
-  $('st').innerHTML=all?'Ván <b>'+all+'</b> · Con '+c.P+' · Cái '+c.B+' · Hòa '+c.T:'Chưa có ván nào';
+  try{var stEl=$('st');if(all){stEl.style.display='';stEl.innerHTML='Ván <b>'+all+'</b> · Con '+c.P+' · Cái '+c.B+' · Hòa '+c.T}else{stEl.innerHTML='';stEl.style.display='none'}}catch(e){var stErr=$('st');if(stErr)stErr.style.display='none'}
   $('lh').textContent=lh?'Con '+fmt(lh.p)+' ('+pts(lh.p)+') · Cái '+fmt(lh.b)+' ('+pts(lh.b)+')':'';
   $('undo').disabled=!all;$('reset').disabled=!all;
   renderRoad();
@@ -309,6 +339,13 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  }
 
  $('commit').addEventListener('click',commitNow);
+ $('nOk').addEventListener('click',function(){
+  var v=parseInt($('nIn').value,10);
+  if(isNaN(v)||v<0){$('gErr').textContent='Nhập số bàn hợp lệ (số nguyên từ 0 trở lên)';return}
+  if(CUT_RATIO*DECK_CARDS-DROP-AVG*v<=0){$('gErr').textContent='Số bàn này đã vượt cut card (shoe tối đa khoảng '+Math.floor((CUT_RATIO*DECK_CARDS-DROP)/AVG)+' ván). Hãy bấm Shoe mới rồi nhập lại.';return}
+  $('gErr').textContent='';startN=v;shoeStart=hands.length;render();
+ });
+ $('shoe').addEventListener('click',function(e){if(e.target&&e.target.id==='newShoe'){startN=null;render()}});
  $('undoCard').addEventListener('click',function(){
   /* bỏ lá nhập sau cùng: ưu tiên bên có nhiều lá hơn, hoà thì bỏ Cái */
   hold=false;if(cur.B.length>=cur.P.length)cur.B.pop();else cur.P.pop();render();
@@ -383,9 +420,9 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   var pat=m.slice(-K),a=0,b=0,t=0,n=0;
   for(var i=0;i+K<=H.length;i++){var ok=true;for(var j=0;j<K;j++)if(H[i+j]!==pat[j]){ok=false;break}if(ok){var nx=hist[ix[i+K-1]+1];if(!nx)continue;n++;if(nx==='P')a++;else if(nx==='B')b++;else t++}}
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
-  if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Cầu '+K+' kỳ: '+chips+' · chưa từng xuất hiện trong lịch sử.</div>';return}
-  var mx=Math.max(a,b,t),o=function(v){return v<mx?' style="opacity:.3"':''};
-  el.innerHTML='<div style="margin:6px 0">Cầu '+K+': '+chips+(pv&&pv!=='T'?' <span class="dim">(gồm ván đang nhập)</span>':'')+' · khớp <b>'+n+'</b> lần</div><div class="hands" style="grid-template-columns:1fr 1fr 1fr"><div class="cd"'+o(a)+'><div class="l">CON (P)</div><div class="n P">'+pct(a,n)+'%</div><div class="dim">'+a+' lần</div></div><div class="cd"'+o(t)+'><div class="l">HÒA (T)</div><div class="n">'+pct(t,n)+'%</div><div class="dim">'+t+' lần</div></div><div class="cd"'+o(b)+'><div class="l">CÁI (B)</div><div class="n B">'+pct(b,n)+'%</div><div class="dim">'+b+' lần</div></div></div>';
+  if(!n){el.innerHTML='';return}
+  var mx=Math.max(a,b),o=function(v){return v<mx?' style="opacity:.3"':''};
+  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd"'+o(a)+'><div class="l">CON (P)</div><div class="n P">CON</div><div class="dim">'+a+' lần</div></div><div class="cd"'+o(b)+'><div class="l">CÁI (B)</div><div class="n B">CÁI</div><div class="dim">'+b+' lần</div></div></div>';
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
 
