@@ -263,7 +263,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
    h+='<i>'+(cell?'<u class="'+cell.s+(cell.t?' t':'')+(pv&&k===br.last?' pre':'')+'"'+(cell.t>1?' data-n="'+cell.t+'"':'')+'></u>':'')+'</i>';
   }
   $('rg').innerHTML=h;
-  var road=$('road');road.scrollLeft=road.scrollWidth;
+  var road=$('road');road.scrollLeft=Math.max(0,(br.maxC+2)*24-road.clientWidth);
   var c={P:0,B:0,T:0},pp=0,bp=0;
   hands.forEach(function(x){c[x.r]++;if(x.p[0]===x.p[1])pp++;if(x.b[0]===x.b[1])bp++});
   $('rbar').innerHTML='<span class="no">#'+hands.length+'</span>'+
@@ -306,7 +306,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   return '';
  }
 
- function shoeCalc(){var n=startN+(hands.length-shoeStart);var used=DROP+AVG*n;return {n:n,left:DECK_CARDS-used,cut:CUT_RATIO*DECK_CARDS-used}}
+ function shoeCalc(){var n=startN+(hands.length-shoeStart);var shoeCards=hands.slice(shoeStart).reduce(function(t,h){return t+h.p.length+h.b.length},0);var curCards=cur.P.length+cur.B.length;var used=DROP+AVG*startN+shoeCards+curCards;return {n:n,left:DECK_CARDS-used,cut:CUT_RATIO*DECK_CARDS-used}}
  function renderGate(){
   if(shoeStart>hands.length)shoeStart=hands.length;
   var on=startN!==null;
@@ -438,7 +438,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   var pat=m.slice(-K),a=0,b=0,t=0,n=0;
   for(var i=0;i+K<=H.length;i++){var ok=true;for(var j=0;j<K;j++)if(H[i+j]!==pat[j]){ok=false;break}if(ok){var nx=hist[ix[i+K-1]+1];if(!nx)continue;n++;if(nx==='P')a++;else if(nx==='B')b++;else t++}}
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
-  if(!n){el.innerHTML='';return}
+  if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
   var mx=Math.max(a,b),o=function(v){return v<mx?' style="opacity:.3"':''};
   el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd"'+o(a)+'><div class="l">CON (P)</div><div class="n P">CON</div><div class="dim">'+a+' lần</div></div><div class="cd"'+o(b)+'><div class="l">CÁI (B)</div><div class="n B">CÁI</div><div class="dim">'+b+' lần</div></div></div>';
  }
