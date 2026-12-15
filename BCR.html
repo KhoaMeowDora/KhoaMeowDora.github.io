@@ -96,6 +96,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .cd{margin:6px 0;padding:8px 10px 10px;border:1px solid var(--line);text-align:center}
 .cd .l{color:var(--dim);font-size:12px;letter-spacing:.06em}
 .cd .n{font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;color:#2fb34a;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.cd.cdP{border-color:var(--bl);box-shadow:inset 0 0 0 1px var(--bl)}
+.cd.cdB{border-color:var(--rd);box-shadow:inset 0 0 0 1px var(--rd)}
 .cd .n.P{color:var(--bl)}.cd .n.B{color:var(--rd)}
 /* thống kê */
 .tb{border:1px solid var(--line)}
@@ -426,7 +428,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
   var mx=Math.max(a,b),o=function(v){return v<mx?' style="opacity:.3"':''};
-  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd"'+o(a)+'><div class="n P">CON</div></div><div class="cd"'+o(b)+'><div class="n B">CÁI</div></div></div>';
+  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(a===mx&&mx>0?' cdP':'')+'"'+o(a)+'><div class="n P">CON</div></div><div class="cd'+(b===mx&&mx>0?' cdB':'')+'"'+o(b)+'><div class="n B">CÁI</div></div></div>';
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
  render();
