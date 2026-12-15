@@ -154,8 +154,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  <button type="button" class="cpb" id="reset">Xóa hết</button>
 </div>
 
-<div id="patSec" hidden><div class="sec">KHỚP CẦU <span id="patH"></span></div>
-<div id="pat"></div></div>
+<div class="sec">KHỚP CẦU <span id="patH"></span></div>
+<div id="pat"></div>
 
 <div class="sec">BIG ROAD <span>tự điền khi nhập</span></div>
 <div class="rwrap">
@@ -167,7 +167,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 <script>
 (function(){
  try{localStorage.removeItem('bcr_v2')}catch(e){}
- var SHOW_PAT=false,KEY='bcr_man',NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+ var SHOW_PAT=true,KEY='bcr_man',NAME={P:'Con',B:'Cái',T:'Hòa'},RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
  var hist=[],hands=[],cur={P:[],B:[]},mode='all',armed=null,AUTO=3000,autoT=null,autoI=null,hold=false;
  function stopAuto(){clearTimeout(autoT);clearInterval(autoI);autoT=autoI=null}
  function commitNow(){stopAuto();if(!complete())return;hands.push({r:result(cur.P,cur.B),p:cur.P.slice(),b:cur.B.slice()});cur={P:[],B:[]};hold=false;save();render()}
