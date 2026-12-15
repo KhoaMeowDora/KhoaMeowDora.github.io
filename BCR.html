@@ -369,6 +369,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  var APIS=['https://xoso.ws/api/front/open/lottery/history/list/game?limitNum=30&gameCode=miba45','https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba45'];
  var HIST='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=miba45&from=';
  var apiLast=null,apiBusy=false,apiIdx=0,K=4;
+ var tieKey=null,tieVal='P';
+ function tieRoll(k){if(k!==tieKey){tieKey=k;tieVal=Math.random()<0.5?'P':'B'}return tieVal}
  try{apiLast=localStorage.getItem('bcr_api_last')}catch(e){}
  function setLast(k){apiLast=k;try{localStorage.setItem('bcr_api_last',k)}catch(e){}}
  function getJSON(u,ms){return Promise.race([fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise(function(_,rej){setTimeout(function(){rej(new Error('hết thời gian'))},ms||8000)})])}
@@ -435,8 +437,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   $('patH').textContent='lịch sử API: '+hist.length+' ván'+(SHOW_TBL?' · chuỗi '+KK:'');
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
-  var mx=Math.max(a,b),o=function(v){return v<mx?' style="opacity:.3"':''};
-  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(a===mx&&mx>0?' cdP':'')+'"'+o(a)+'><div class="n P">CON</div></div><div class="cd'+(b===mx&&mx>0?' cdB':'')+'"'+o(b)+'><div class="n B">CÁI</div></div></div>'+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
+  var pk=a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b),o=function(v){return v===pk?'':' style="opacity:.3"'};
+  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk==='P'?' cdP':'')+'"'+o('P')+'><div class="n P">CON</div></div><div class="cd'+(pk==='B'?' cdB':'')+'"'+o('B')+'><div class="n B">CÁI</div></div></div>'+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
    rows.map(function(r){var use=r.L===KK&&r.n>0;return '<div class="pr" style="font-size:12px;text-align:center;'+(use?'color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)':(r.n?'':'color:var(--dim)'))+'"><span style="flex:1;padding:4px">'+r.L+'</span><span style="flex:1">'+r.n+'</span><span style="flex:1">'+r.a+'</span><span style="flex:1">'+r.b+'</span><span style="flex:1">'+r.t+'</span></div>'}).join('')+'</div>':'');
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
