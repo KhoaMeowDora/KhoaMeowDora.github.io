@@ -789,7 +789,38 @@ function drawLink(box){
  box.offsetHeight;   /* ep trinh duyet tinh style de animation ton tai */
  try{[...hs,svg].forEach(e=>e.getAnimations().forEach(a=>{a.startTime=0}))}catch(e){}   /* tat ca cung moc 0: o vuong va net noi doi mau cung luc */
 }
-function drawLinks(){document.querySelectorAll('#hist .dayt').forEach(drawLink)}
+function drawLinks(){
+ /* [TOI UU] 3 pha: (1) xoa svg cu (2) DOC toa do moi bang (3) GHI svg + dong bo animation 1 lan -> chi 1 lan tinh layout thay vi moi bang 1 lan */
+ const boxes=[...document.querySelectorAll('#hist .dayt')];
+ boxes.forEach(box=>box.querySelectorAll('svg.lnk').forEach(e=>e.remove()));
+ const plan=[];
+ boxes.forEach(box=>{
+  const hs=[...box.querySelectorAll('.hl')];if(hs.length<2)return;
+  const bb=box.getBoundingClientRect();
+  plan.push({box,hs,bb,ow:box.offsetWidth,rc:hs.map(e=>e.getBoundingClientRect())});
+ });
+ const ns='http://www.w3.org/2000/svg',sync=[];
+ plan.forEach(({box,hs,bb,ow,rc})=>{
+  const svg=document.createElementNS(ns,'svg'),zz=(ow?bb.width/ow:1)||1;
+  svg.setAttribute('class','lnk');svg.setAttribute('viewBox','0 0 '+bb.width+' '+bb.height);svg.setAttribute('width',bb.width/zz);svg.setAttribute('height',bb.height/zz);
+  svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none;overflow:visible;color:#00ff41;animation:rainbow .9s steps(1,end) infinite';
+  const cy=r=>r.top+r.height/2-bb.top,cx=r=>r.left+r.width/2-bb.left;
+  for(let q=0;q<rc.length-1;q++){
+   let a=rc[q],c=rc[q+1];
+   if(c.top<a.top){const t=a;a=c;c=t}
+   let x1,y1,x2,y2;
+   if(c.top>=a.bottom-1){x1=cx(a);y1=a.bottom-bb.top;x2=cx(c);y2=c.top-bb.top}
+   else{if(c.left<a.left){const t=a;a=c;c=t}x1=a.right-bb.left;y1=cy(a);x2=c.left-bb.left;y2=cy(c)}
+   const ln=document.createElementNS(ns,'line');
+   ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
+   ln.setAttribute('stroke','currentColor');ln.setAttribute('stroke-width','1');
+   svg.appendChild(ln);
+  }
+  box.appendChild(svg);sync.push(...hs,svg);
+ });
+ /* dong bo pha doi mau cua o vuong va net noi: lay het animation 1 luot roi dat startTime 1 luot */
+ try{const an=[];sync.forEach(e=>an.push(...e.getAnimations()));an.forEach(x=>{x.startTime=0})}catch(e){}
+}
 window.addEventListener('resize',()=>requestAnimationFrame(drawLinks));
 function resTable(iso,hl,dg){
  const nums=DB[iso];let idx=0,h='';
@@ -852,17 +883,23 @@ function run3(b,k){
  $('x2list').querySelectorAll('.gc').forEach(el=>el.onclick=()=>detail(+el.dataset.n,el.querySelector('.c')));
  OPEN=()=>{if(top.length)detail3(top[0],null)};
 }
+/* [TOI UU] Chi ve toi da HCAP ky dau cua lich su cau, con lai an sau nut "Xem them" (truoc day ve het: hang nghin node moi lan bam) */
+const HCAP=6;let HALL=false;
+function histLo(b,len){const lo=Math.max(0,b-len);return HALL?lo:Math.max(lo,b-HCAP+1)}
+function histMoreHtml(b,len){const tot=Math.min(b,len)+1,hid=HALL?0:Math.max(0,tot-HCAP);return hid?'<button type="button" class="cpb" id="hist-more" style="margin:8px 0">Xem them '+hid+' ky</button>':''}
+function histWire(fn){const bt=document.getElementById('hist-more');if(!bt)return;bt.onclick=()=>{HALL=true;window.NOSCROLL=true;try{fn()}finally{HALL=false;window.NOSCROLL=false}}}
 function showChain3(x,b,n,sc){
  
  const hl=hlSet(x);
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'-'+(x[3]+1)+'</em> · '+x[2]+' ky</div>';
- for(let d=b;d>=Math.max(0,b-x[2]);d--){
+ for(let d=b;d>=histLo(b,x[2]);d--){
   const iso=keys[d],nums=DB[iso],hit=d>b-x[2];
   h+='<div class="dayt"><div class="res-h"><b>'+(head(iso))+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+D[d][x[3]]+'</b></div>'+resTable(iso,hl,null)+
    '<div class="lt"><em>3 CANG LOTO</em>'+nums.filter(v=>v.length>=3).map(v=>{const t=v.slice(-3);return'<span'+(hit&&d>0&&t===D[d-1][x[0]]+D[d-1][x[1]]+D[d-1][x[3]]?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
  }
- $('hist').innerHTML=h;
+ h+=histMoreHtml(b,x[2]);$('hist').innerHTML=h;
  $('hist').style.display='block';
+ histWire(()=>showChain3(x,b,n,false));
  requestAnimationFrame(drawLinks);
  if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -966,14 +1003,15 @@ function showChainX2(c,b,sc){
  const x=c[0],y=c[1],r=c[2],hl=hlSetN([x[0],x[1],y[0],y[1]]);
  
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> + <em>'+(y[0]+1)+'-'+(y[1]+1)+'</em> · '+r+' '+U+'</div>';
- for(let d=b;d>=Math.max(0,b-r);d--){
+ for(let d=b;d>=histLo(b,r);d--){
   const iso=keys[d],nums=DB[iso],wd=WD[new Date(iso+'T00:00:00').getDay()];
   const S=new Set();if(d>b-r){S.add(D[d-1][x[0]]+D[d-1][x[1]]);S.add(D[d-1][y[0]]+D[d-1][y[1]])}
   h+='<div class="dayt"><div class="res-h"><b>'+wd+' '+fmt(iso)+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+'</b> + <b>'+D[d][y[0]]+D[d][y[1]]+'</b></div>'+resTable(iso,hl,null)+
    '<div class="lt"><em>LOTO</em>'+nums.map(v=>{const t=v.slice(-2);return '<span'+(S.has(t)?' class="lk"':'')+'>'+t+'</span>'}).join('')+'</div></div>';
  }
- $('hist').innerHTML=h;
+ h+=histMoreHtml(b,r);$('hist').innerHTML=h;
  $('hist').style.display='block';
+ histWire(()=>showChainX2(c,b,false));
  requestAnimationFrame(drawLinks);
  if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1152,14 +1190,15 @@ function showChain(x,b,n,sc){
  const A=posVQ(x[0]),B=posVQ(x[1]);
  const hl=new Set([A.v+':'+A.q,B.v+':'+B.q]);
  let h='<div class="t">Lich su tao cau: vi tri <em>'+(x[0]+1)+'-'+(x[1]+1)+'</em> · '+x[2]+' ky</div>';
- for(let d=b;d>=Math.max(0,b-x[2]);d--){
+ for(let d=b;d>=histLo(b,x[2]);d--){
   const iso=keys[d],nums=DB[iso];
   const S=new Set();let dbHit=0;if(d>b-x[2]){const pn=+(D[d-1][x[0]]+D[d-1][x[1]]);if(isDB()){const T=DBSET()[d],t0=nums[0].slice(-2),ex=(p2(pn)===t0||p2(rev(pn))===t0);dbHit=ex?2:((T.has(p2(pn))||T.has(p2(rev(pn))))?1:0)}else{S.add(p2(pn));if(MODE!=='bt')S.add(p2(rev(pn)))}}
   h+='<div class="dayt"><div class="res-h"><b>'+head(iso)+'</b> · so ghep <b>'+D[d][x[0]]+D[d][x[1]]+'</b></div>'+resTable(iso,hl,null)+
    '<div class="lt"><em>LOTO</em>'+nums.map((v,ix)=>{const t=v.slice(-2),cl=isDB()?((ix===0&&dbHit)?(dbHit===2?' class="lk"':' class="lg"'):''):(S.has(t)?' class="lk"':'');return '<span'+cl+'>'+t+'</span>'}).join('')+'</div></div>';
  }
- $('hist').innerHTML=h;
+ h+=histMoreHtml(b,x[2]);$('hist').innerHTML=h;
  $('hist').style.display='block';
+ histWire(()=>showChain(x,b,n,false));
  requestAnimationFrame(drawLinks);
  if(sc!==false&&!window.NOSCROLL)$('hist').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1333,6 +1372,13 @@ function weekCalc(DBW){
  close(G.db);close(G.tx);
  return G;
 }
+/* [TOI UU] weekCalc quet ca 7 ngay (hang chuc nghin ky x ~5.700 cap vi tri): chi tinh lai khi du lieu tuan doi, khong tinh lai moi lan bam nut ngay/gio hay doi muc */
+let _WC=null;
+function weekCalcC(DBW){
+ const ks=Object.keys(DBW),sig=ks.length+'|'+ks[ks.length-1]+'|'+Object.keys(META).length;
+ if(_WC&&_WC.o===DBW&&_WC.s===sig)return _WC.v;
+ const v=weekCalc(DBW);_WC={o:DBW,s:sig,v};return v;
+}
 let WKHR=null;   /* gio dang mo trong ngay dang chon (null = dong) */
 let WKSEL=null;   /* ngay dang mo trong "Thong ke theo N ngay" (null = dong) */
 function weekRender(){
@@ -1343,7 +1389,7 @@ function weekRender(){
  if(!nd){nd=document.createElement('div');nd.id='wkdays';anchor.insertAdjacentElement('afterend',nd)}
  nd.style.display=show;
  if(DOSO!==null&&isDB()){dosoWeek(nd);return}
- const TXM=(MODE==='tx'),R=weekCalc(WEEKDB)[GAME()];
+ const TXM=(MODE==='tx'),R=weekCalcC(WEEKDB)[GAME()];
  /* ---- Thong ke theo N ngay: moi ngay 1 muc [dd/mm], toi da 7 ngay gan nhat, ngay xa nhat tu bi bo ---- */
  const days=Object.keys(R.DAYS).sort().slice(-7);
  if(!days.length){nd.innerHTML='';return}
