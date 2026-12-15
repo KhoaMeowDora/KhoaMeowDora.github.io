@@ -74,6 +74,7 @@ button{font:inherit;cursor:pointer}
 .pc.face .ct{font-size:28.6px}
 .pc.empty{background:transparent;box-shadow:none;border:1px dashed var(--line)}
 button.pc{cursor:pointer}
+#entry.locked .cards{pointer-events:none;opacity:.35}
 .pc.flip{animation:flipin .45s cubic-bezier(.2,.8,.3,1) both;backface-visibility:hidden}
 @keyframes flipin{0%{transform:perspective(420px) rotateY(-180deg) scale(.9);opacity:0}60%{opacity:1}100%{transform:perspective(420px) rotateY(0) scale(1);opacity:1}}
 button.pc:active{transform:scale(.94);background:#cfe9d6}
@@ -225,7 +226,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  ['P','B'].forEach(function(k){
   $('cd'+k).innerHTML=RANKS.map(function(c){return '<button type="button" class="pc'+(face(c)?' face':'')+'" data-k="'+k+'" data-c="'+c+'" aria-label="'+c+' '+(k==='P'?'Bích':'Cơ')+'">'+inner(c,k)+'</button>'}).join('');
  });
- document.querySelectorAll('.cards button').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('.cards button').forEach(function(b){b.addEventListener('click',function(){if(startN!==null&&shoeCalc().cut<=0)return;
   var k=b.dataset.k;if(!canAdd(k))return;hold=false;cur[k].push(b.dataset.c);flipK=k;render();flipK=null;
  })});
  /* Big Road: chuỗi dài hơn 6 thì rẽ phải (chữ L); cụm mới bắt đầu ở cột kế bên cột đầu của cụm trước */
@@ -298,6 +299,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   if(shoeStart>hands.length)shoeStart=hands.length;
   var on=startN!==null;
   $('gate').hidden=on;$('entry').hidden=!on;$('shoe').hidden=!on;
+  $('entry').classList.toggle('locked',on&&shoeCalc().cut<=0);
   if(!on){$('nIn').value='';return}
   var s=shoeCalc();
   var h='<div class="l">SHOE HIỆN TẠI</div><div class="n" style="font-size:28px">'+Math.max(0,Math.round(s.cut))+' lá</div><div class="dim">còn trước cut card · bàn đã chơi: '+s.n+' · còn trong shoe ≈ '+Math.max(0,Math.round(s.left))+' lá</div>';
@@ -347,7 +349,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   if(CUT_RATIO*DECK_CARDS-DROP-AVG*v<=0){$('gErr').textContent='Số bàn này đã vượt cut card (shoe tối đa khoảng '+Math.floor((CUT_RATIO*DECK_CARDS-DROP)/AVG)+' ván). Hãy bấm Shoe mới rồi nhập lại.';return}
   $('gErr').textContent='';startN=v;shoeStart=hands.length;render();
  });
- $('shoe').addEventListener('click',function(e){if(e.target&&e.target.id==='newShoe'){startN=null;render()}});
+ $('shoe').addEventListener('click',function(e){if(e.target&&e.target.id==='newShoe'){startN=null;shoeStart=0;hands=[];cur={P:[],B:[]};hold=false;save();render()}});
  $('undoCard').addEventListener('click',function(){
   /* bỏ lá nhập sau cùng: ưu tiên bên có nhiều lá hơn, hoà thì bỏ Cái */
   hold=false;if(cur.B.length>=cur.P.length)cur.B.pop();else cur.P.pop();render();
