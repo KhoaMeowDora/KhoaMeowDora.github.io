@@ -193,6 +193,18 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .ddx{padding:0;background:#000;border-bottom:1px dotted var(--line)}
 .rg i.hm{outline:1px solid rgba(229,192,123,.6);outline-offset:-1px}
 .rg i.hn{outline:2px solid #e5c07b;outline-offset:-2px}
+/* giao diện tối: lá bài + bảng cầu */
+.pc{background:#1b1e24;box-shadow:inset 0 0 0 1px #3a404b}
+.pc.empty{background:transparent;box-shadow:none}
+.hp.P,#cdP{--cc:#e8eaee}
+.hp.B,#cdB{--cc:#ff5566}
+button.pc:active{background:#24382c}
+button.pc:disabled:active{background:#1b1e24}
+.rwrap{background:#101216;color:#c9ced6}
+.rg i{border-color:#272b33}
+.rg u[data-n]::before{color:#f0f0f0}
+.rbar{border-color:#272b33}
+.rbar .no{color:#f0f0f0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -567,7 +579,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván'+(SHOW_TBL?' · chuỗi '+KK:'');
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){hideOdds();hideLs();delete sug[hands.length+(pv!==null?1:0)];el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
-  var lastR=pv!==null?pv:(hands.length?hands[hands.length-1].r:null),pk=lastR==='T'?tieRoll('T|'+(hands.length+(pv!==null?1:0))+'|'+pat.join('')):(a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b)),o;pk=dicePick(pk,hands.length+(pv!==null?1:0),lastR);o=function(v){return v===pk?'':' style="opacity:.3"'};
+  var lastR=pv!==null?pv:(hands.length?hands[hands.length-1].r:null),pk=lastR==='T'?tieRoll('T|'+(hands.length+(pv!==null?1:0))+'|'+pat.join('')):(a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b)),o;var nx=hist[ix[hits[hits.length-1]]+1];if(nx!=='T')pk=nx;o=function(v){return v===pk?'':' style="opacity:.3"'};
   el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk==='P'?' cdP':'')+'"'+o('P')+'><div class="n P">CON</div></div><div class="cd'+(pk==='B'?' cdB':'')+'"'+o('B')+'><div class="n B">CÁI</div></div></div>'+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
    rows.map(function(r){var use=r.L===KK&&r.n>0;return '<div class="pr" style="font-size:12px;text-align:center;'+(use?'color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)':(r.n?'':'color:var(--dim)'))+'"><span style="flex:1;padding:4px">'+r.L+'</span><span style="flex:1">'+r.n+'</span><span style="flex:1">'+r.a+'</span><span style="flex:1">'+r.b+'</span><span style="flex:1">'+r.t+'</span></div>'}).join('')+'</div>':'');
   /* Con đôi / Cái đôi / Hòa: tỉ lệ ở ván kế tiếp của các kỳ khớp trong API */
