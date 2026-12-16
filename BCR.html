@@ -191,6 +191,63 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   </div>
  </details>
 </div>
+<div class="app" id="thu">
+<div class="sec">THỬ CẦU <span>chạy trên bài giả lập 8 bộ</span></div>
+<div class="row"><button type="button" class="cpb go" id="simRun">Chạy 1.000 shoe</button></div>
+<div class="dim">Mỗi lần gợi ý đặt 1 đơn vị. Con thắng +1, Cái thắng +0,95, Hòa hoàn tiền.</div>
+<div id="simOut" aria-live="polite" style="margin-top:6px"></div>
+</div>
+<script>
+(function(){
+var MIN=25,SHOES=1000;
+function rnd(n){return Math.random()*n|0}
+function newShoe(){var s=[],i,j,t;for(i=0;i<416;i++)s.push(Math.min(i%13+1,10)%10);for(i=415;i>0;i--){j=rnd(i+1);t=s[i];s[i]=s[j];s[j]=t}return s}
+function deal(s){
+ var p=(s.pop()+s.pop())%10,b=(s.pop()+s.pop())%10,x=null,d;
+ if(p<8&&b<8){
+  if(p<=5){x=s.pop();p=(p+x)%10}
+  d=x===null?b<=5:(b<=2||(b===3&&x!==8)||(b===4&&x>=2&&x<=7)||(b===5&&x>=4&&x<=7)||(b===6&&(x===6||x===7)));
+  if(d)b=(b+s.pop())%10;
+ }
+ return p>b?'P':b>p?'B':'T';
+}
+function coin(){return rnd(2)?'P':'B'}
+/* khớp cầu như phần dò cầu: chuỗi dài nhất (không tính Hòa) còn ít nhất MIN lần khớp */
+function pick(map,m,last){
+ if(last==='T'||!m)return coin();
+ var best=null,L,c;
+ for(L=1;L<=Math.min(m.length,20);L++){c=map.get(m.slice(-L));if(!c)break;if(L===1||c.n>=MIN)best=c;if(c.n<MIN)break}
+ if(!best)return null;
+ return best.P>best.B?'P':best.B>best.P?'B':coin();
+}
+function learn(map,h,r){for(var L=1;L<=Math.min(h.length,20);L++){var k=h.slice(-L),c=map.get(k);if(!c){c={n:0,P:0,B:0,T:0};map.set(k,c)}c.n++;c[r]++}}
+var btn=document.getElementById('simRun'),out=document.getElementById('simOut');
+function num(x,d){return x.toLocaleString('vi-VN',{maximumFractionDigits:d})}
+btn.onclick=function(){
+ btn.disabled=true;
+ var map=new Map(),H='',done=0,total=0,S=[['Khớp cầu'],['Luôn đặt Cái'],['Ngẫu nhiên']].map(function(a){return {name:a[0],win:0,lose:0,money:0}});
+ function score(x,pk,r){if(!pk||r==='T')return;if(pk===r){x.win++;x.money+=r==='B'?0.95:1}else{x.lose++;x.money--}}
+ function show(){
+  out.innerHTML='<div class="dim">Đã chạy '+num(done,0)+' shoe, '+num(total,0)+' ván</div><div class="tb" style="margin-top:4px">'+
+  [['Cách đặt','Đúng','Lời/lỗ','Trên mỗi ván']].concat(S.map(function(x){var n=x.win+x.lose;return [x.name,n?num(x.win*100/n,2)+'%':'-',num(x.money,0),total?num(x.money*100/total,2)+'%':'-']})).map(function(r){return '<div class="pr" style="font-size:12px">'+r.map(function(v,i){return '<span style="flex:'+(i?1:1.4)+';padding:6px 4px;text-align:'+(i?'right':'left')+'">'+v+'</span>'}).join('')+'</div>'}).join('')+'</div>';
+ }
+ (function step(){
+  for(var k=0;k<20&&done<SHOES;k++,done++){
+   var s=newShoe(),m='',last=null;
+   while(s.length>84){
+    var pk=pick(map,m,last),r=deal(s);total++;
+    score(S[0],pk,r);score(S[1],'B',r);score(S[2],coin(),r);
+    learn(map,H,r);
+    if(r!=='T'){m+=r;H=(H+r).slice(-20)}
+    last=r;
+   }
+  }
+  show();
+  if(done<SHOES)setTimeout(step,0);else{btn.disabled=false;btn.textContent='Chạy lại'}
+ })();
+};
+})();
+</script>
 <script>
 (function(){
  try{localStorage.removeItem('bcr_v2')}catch(e){}
