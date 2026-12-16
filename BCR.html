@@ -194,12 +194,12 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .rg i.hm{outline:1px solid rgba(229,192,123,.6);outline-offset:-1px}
 .rg i.hn{outline:2px solid #e5c07b;outline-offset:-2px}
 /* giao diện tối: lá bài + bảng cầu */
-.pc{background:#1b1e24;box-shadow:inset 0 0 0 1px #3a404b}
+.pc{background:#22252b;box-shadow:inset 0 0 0 1px #3a404b}
 .pc.empty{background:transparent;box-shadow:none}
-.hp.P,#cdP{--cc:#e8eaee}
-.hp.B,#cdB{--cc:#ff5566}
+.hp.P,#cdP{--cc:#b8bdc7}
+.hp.B,#cdB{--cc:#d9737c}
 button.pc:active{background:#24382c}
-button.pc:disabled:active{background:#1b1e24}
+button.pc:disabled:active{background:#22252b}
 .rwrap{background:#101216;color:#c9ced6}
 .rg i{border-color:#272b33}
 .rg u[data-n]::before{color:#f0f0f0}
@@ -539,7 +539,6 @@ button.pc:disabled:active{background:#1b1e24}
    h+='<i'+(cl?' class="'+cl+'"':'')+'>'+(cell?'<u class="'+cell.s+(cell.t?' t':'')+'"'+(cell.t>1?' data-n="'+cell.t+'"':'')+'></u>':'')+'</i>';
   }
   var ln='';
-  if(ke&&kn&&ke!==kn){var a1=ke.split(','),b1=kn.split(',');ln='<svg width="'+(cols*RC)+'" height="'+(6*RC)+'" style="position:absolute;left:0;top:0;pointer-events:none"><line x1="'+((+a1[0]+.5)*RC)+'" y1="'+((+a1[1]+.5)*RC)+'" x2="'+((+b1[0]+.5)*RC)+'" y2="'+((+b1[1]+.5)*RC)+'" stroke="#e5c07b" stroke-width="1.5"/></svg>'}
   return '<div class="rwrap"><div class="road"><div class="rg" style="position:relative">'+h+ln+'</div></div></div>';
  }
  function renderLs(){
@@ -589,6 +588,32 @@ button.pc:disabled:active{background:#1b1e24}
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
  render();
+})();
+</script>
+<script>
+/* nối ô đề xuất (viền vàng) lên chữ CON / CÁI: bằng đường thẳng */
+(function(){
+ var NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),path=document.createElementNS(NS,'path');
+ svg.setAttribute('style','position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5');
+ path.setAttribute('fill','none');path.setAttribute('stroke','#e5c07b');path.setAttribute('stroke-width','1.5');
+ svg.appendChild(path);document.body.appendChild(svg);
+ function draw(){
+  var cell=document.querySelector('#lsc .rg i.hn'),btn=document.querySelector('#pat .cd.cdP, #pat .cd.cdB'),d='';
+  if(cell&&btn&&cell.querySelector('u.'+(btn.classList.contains('cdP')?'P':'B'))){
+   var c=cell.getBoundingClientRect(),b=btn.getBoundingClientRect(),r=cell.closest('.road').getBoundingClientRect(),o=svg.getBoundingClientRect();
+   if(c.right<=r.right+1&&c.left>=r.left-1){
+    var X=function(x){return x-o.left},Y=function(y){return y-o.top};
+    d='M'+X(c.left+c.width/2)+' '+Y(c.top)+'L'+X(b.left+b.width/2)+' '+Y(b.bottom);
+   }
+  }
+  path.setAttribute('d',d);
+ }
+ var t=0;function later(){cancelAnimationFrame(t);t=requestAnimationFrame(draw)}
+ var mo=new MutationObserver(later);
+ ['pat','lsc','odds'].forEach(function(id){mo.observe(document.getElementById(id),{childList:true,subtree:true})});
+ addEventListener('resize',later);document.addEventListener('scroll',later,true);
+ if(window.ResizeObserver)new ResizeObserver(later).observe(document.body);
+ later();
 })();
 </script>
 </body>
