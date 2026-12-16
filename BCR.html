@@ -173,6 +173,16 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .cards .pc{font-size:30px}
 .cards .pc .tl s{width:19px;height:19px}
 .pc .pp{width:16%}
+
+.oc{position:relative;padding:8px 2px;transition:background .3s}
+.ov{font-size:20px}
+.od{position:absolute;left:63%;top:30px;font-size:12px;font-weight:bold;opacity:0;pointer-events:none;white-space:nowrap}
+.od.up{color:var(--gbright)}.od.dn{color:var(--red)}
+.od.show{animation:odFloat 2.4s ease-out forwards}
+.oc.odb{animation:odBlink 1s linear 1}
+.apin{color:var(--amber);font-weight:bold}
+@keyframes odFloat{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes odBlink{0%,100%{background:transparent}15%,55%{background:rgba(255,255,255,.22)}35%,75%{background:transparent}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -470,12 +480,29 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   sug[idx]={pk:pk,dice:use||actual==='T'};
   return pk;
  }
+ var odPrev=null,odBuilt=false,OD=[['P','Con đôi','var(--bl)'],['B','Cái đôi','var(--rd)'],['T','Hòa','var(--gbright)']];
+ function hideOdds(){$('odds').innerHTML='';odPrev=null;odBuilt=false}
+ function tweenNum(el,from,to){var t0=Date.now(),D=600;if(typeof cancelAnimationFrame==='function'&&el._r)cancelAnimationFrame(el._r);(function st(){var p=Math.min(1,(Date.now()-t0)/D);el.textContent=(from+(to-from)*p).toFixed(1)+'%';if(p<1)el._r=requestAnimationFrame(st)})()}
+ /* vals = [Con đôi %, Cái đôi %, Hòa %]; ô nào đổi thì nhấp nháy, số chạy tăng/giảm và hiện +x% / -x% */
+ function showOdds(vals){
+  if(!odBuilt){$('odds').innerHTML='<div class="tb" style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center">'+OD.map(function(r){return '<div class="oc" id="oc'+r[0]+'" style="color:'+r[2]+'">'+r[1]+'<br><b class="ov" id="ov'+r[0]+'"></b><span class="od" id="od'+r[0]+'"></span></div>'}).join('')+'</div>';odBuilt=true;odPrev=null}
+  OD.forEach(function(r,i){
+   var v=vals[i],old=odPrev?odPrev[i]:null,b=$('ov'+r[0]),c=$('oc'+r[0]),d=$('od'+r[0]);
+   if(old===null||old===undefined){b.textContent=v.toFixed(1)+'%';return}
+   if(v===old)return;
+   var df=Math.round((v-old)*10)/10;
+   tweenNum(b,old,v);
+   d.textContent=(df>0?'+':'')+df.toFixed(1)+'%';d.className='od '+(df>0?'up':'dn');
+   c.classList.remove('odb');d.classList.remove('show');void c.offsetWidth;c.classList.add('odb');d.classList.add('show');
+  });
+  odPrev=vals.slice();
+ }
  function renderPat(){if(!SHOW_PAT)return;
   var H=[],ix=[],el=$('pat');hist.forEach(function(x,q){if(x!=='T'){H.push(x);ix.push(q)}});
-  $('patH').textContent='lịch sử API: '+hist.length+' ván';
+  $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván';
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
   if(pv&&pv!=='T')m.push(pv);
-  if(m.length<K){$('odds').innerHTML='';el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập 4 ván để hiển thị dữ liệu (đã có '+m.length+'/4, không tính Hòa).</div>';return}
+  if(m.length<K){hideOdds();el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập 4 ván để hiển thị dữ liệu (đã có '+m.length+'/4, không tính Hòa).</div>';return}
   /* tự nâng chuỗi không giới hạn: tăng từ K lên, chỉ nâng khi còn ít nhất MINN kỳ khớp; dừng ở chuỗi dài nhất còn đủ MINN */
   var a=0,b=0,t=0,n=0,pp=0,bp=0,pat=m.slice(-K),KK=K,rows=[];
   for(var L2=K;L2<=m.length;L2++){
@@ -485,15 +512,15 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
    if(L2===K||n2>=MINN){pat=p2;KK=L2;a=a2;b=b2;t=t2;n=n2;pp=pp2;bp=bp2}
    if(n2<MINN)break;
   }
-  $('patH').textContent='lịch sử API: '+hist.length+' ván'+(SHOW_TBL?' · chuỗi '+KK:'');
+  $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván'+(SHOW_TBL?' · chuỗi '+KK:'');
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
-  if(!n){$('odds').innerHTML='';delete sug[hands.length+(pv!==null?1:0)];el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
+  if(!n){hideOdds();delete sug[hands.length+(pv!==null?1:0)];el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
   var lastR=pv!==null?pv:(hands.length?hands[hands.length-1].r:null),pk=lastR==='T'?tieRoll('T|'+(hands.length+(pv!==null?1:0))+'|'+pat.join('')):(a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b)),o;pk=dicePick(pk,hands.length+(pv!==null?1:0),lastR);o=function(v){return v===pk?'':' style="opacity:.3"'};
   el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk==='P'?' cdP':'')+'"'+o('P')+'><div class="n P">CON</div></div><div class="cd'+(pk==='B'?' cdB':'')+'"'+o('B')+'><div class="n B">CÁI</div></div></div>'+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
    rows.map(function(r){var use=r.L===KK&&r.n>0;return '<div class="pr" style="font-size:12px;text-align:center;'+(use?'color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)':(r.n?'':'color:var(--dim)'))+'"><span style="flex:1;padding:4px">'+r.L+'</span><span style="flex:1">'+r.n+'</span><span style="flex:1">'+r.a+'</span><span style="flex:1">'+r.b+'</span><span style="flex:1">'+r.t+'</span></div>'}).join('')+'</div>':'');
   /* Con đôi / Cái đôi / Hòa: tỉ lệ ở ván kế tiếp của các kỳ khớp trong API */
-  var f=function(c){return (c/n*100).toFixed(1)+'%'};
-  $('odds').innerHTML='<div class="tb" style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center">'+[['Con đôi','var(--bl)',pp],['Cái đôi','var(--rd)',bp],['Hòa','var(--gbright)',t]].map(function(r){return '<div style="padding:8px 2px;color:'+r[1]+'">'+r[0]+'<br><b style="font-size:20px">'+f(r[2])+'</b></div>'}).join('')+'</div>';
+  var pc=function(c){return Math.round(c/n*1000)/10};
+  showOdds([pc(pp),pc(bp),pc(t)]);
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
  render();
