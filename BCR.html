@@ -606,7 +606,8 @@ button.pc:disabled:active{background:#22252b}
     d='M'+X(c.left+c.width/2)+' '+Y(c.top)+'L'+X(b.left+b.width/2)+' '+Y(b.bottom);
    }
   }
-  path.setAttribute('d',d);
+  path.setAttribute('d','M0 0H1000');var k=path.getBoundingClientRect().width/1000||1;
+  path.setAttribute('d',d.replace(/-?[0-9.]+/g,function(v){return (v/k).toFixed(1)}));
  }
  var t=0;function later(){cancelAnimationFrame(t);t=requestAnimationFrame(draw)}
  var mo=new MutationObserver(later);
