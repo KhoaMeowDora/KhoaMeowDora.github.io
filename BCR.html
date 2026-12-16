@@ -500,12 +500,14 @@ button.pc:disabled:active{background:#22252b}
  }
  /* ===== Khớp cầu: lấy K ván Con/Cái gần nhất (Hòa không tính, gồm ván đang nhập nếu đã đủ lá), dò trong lịch sử API, thống kê ván kế tiếp ===== */
  /* xúc xắc ẩn: khớp cầu vừa sai thì ván kế tiếp lấy theo xúc xắc, sau đó quay lại khớp cầu */
+ /* vòng lặp: gợi ý theo chuỗi sai -> xúc xắc; xúc xắc đúng -> gieo tiếp; xúc xắc sai -> về chuỗi; Hòa -> xúc xắc */
  var sug={},rolls={};
- function dicePick(base,idx,actual){
-  if(idx===0){sug={};rolls={}}
-  var pre=sug[idx-1],use=!!pre&&!pre.dice&&actual!=='T'&&pre.pk!==actual,pk=base;
-  if(use){var key=idx+'|'+actual+'|'+pre.pk;if(!rolls[key])rolls[key]=Math.floor(Math.random()*6)<3?'P':'B';pk=rolls[key]}
-  sug[idx]={pk:pk,dice:use||actual==='T'};
+ try{var dc=JSON.parse(localStorage.getItem('bcr_dice'))||{};sug=dc.s||{};rolls=dc.r||{}}catch(e){}
+ function saveDice(){try{localStorage.setItem('bcr_dice',JSON.stringify({s:sug,r:rolls}))}catch(e){}}
+ function dicePick(base,idx,actual,key){
+  var pre=sug[idx-1],use=actual==='T'||(!!pre&&pre.dice===(pre.pk===actual)),pk=base;
+  if(use){if(!rolls[key])rolls[key]=Math.random()<0.5?'P':'B';pk=rolls[key]}
+  sug[idx]={pk:pk,dice:use};saveDice();
   return pk;
  }
  var odPrev=null,odBuilt=false,OD=[['P','Con đôi','var(--bl)'],['T','Hòa','var(--gbright)'],['B','Cái đôi','var(--rd)']];
@@ -569,22 +571,26 @@ button.pc:disabled:active{background:#22252b}
   $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván';
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
   if(pv&&pv!=='T')m.push(pv);
-  if(m.length<K){hideOdds();hideLs();el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập '+K+' ván để hiển thị dữ liệu (đã có '+m.length+'/'+K+', không tính Hòa).</div>';return}
+  var tot=seqAll().length+(pv!==null?1:0);
+  if(!tot){sug={};rolls={};saveDice()}
+  if(tot<K||!m.length){hideOdds();hideLs();el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập '+K+' ván để hiển thị dữ liệu (đã có '+tot+'/'+K+').</div>';return}
+  var k=Math.min(K,m.length);
   /* tự nâng chuỗi không giới hạn: tăng từ K lên, chỉ nâng khi còn ít nhất MINN kỳ khớp; dừng ở chuỗi dài nhất còn đủ MINN */
-  var a=0,b=0,t=0,n=0,pp=0,bp=0,pat=m.slice(-K),KK=K,rows=[],qo={n:0,pp:0,bp:0,t:0},hits=[];
-  for(var L2=K;L2<=m.length;L2++){
+  var a=0,b=0,t=0,n=0,pp=0,bp=0,pat=m.slice(-k),KK=k,rows=[],qo={n:0,pp:0,bp:0,t:0},hits=[];
+  for(var L2=k;L2<=m.length;L2++){
    var p2=m.slice(-L2),a2=0,b2=0,t2=0,n2=0,pp2=0,bp2=0,hh2=[];
    for(var i=0;i+L2<=H.length;i++){var ok=true;for(var j=0;j<L2;j++)if(H[i+j]!==p2[j]){ok=false;break}if(ok){var q=ix[i+L2-1]+1,nx=hist[q];if(!nx)continue;n2++;hh2.push(i+L2-1);var pc=hpr[q]||0;if(pc&1)pp2++;if(pc&2)bp2++;if(nx==='P')a2++;else if(nx==='B')b2++;else t2++}}
    rows.push({L:L2,n:n2,a:a2,b:b2,t:t2});
-   if(L2<=OD_K&&(L2===K||n2>0))qo={n:n2,pp:pp2,bp:bp2,t:t2};
-   if(L2===K||n2>=MINN){pat=p2;KK=L2;a=a2;b=b2;t=t2;n=n2;pp=pp2;bp=bp2;hits=hh2}
+   if(L2<=OD_K&&(L2===k||n2>0))qo={n:n2,pp:pp2,bp:bp2,t:t2};
+   if(L2===k||n2>=MINN){pat=p2;KK=L2;a=a2;b=b2;t=t2;n=n2;pp=pp2;bp=bp2;hits=hh2}
    if(n2<MINN)break;
   }
   $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván'+(SHOW_TBL?' · chuỗi '+KK:'');
   var chips=pat.map(function(x){return '<span class="bd '+x+'">'+x+'</span>'}).join(' ');
   if(!n){hideOdds();hideLs();delete sug[hands.length+(pv!==null?1:0)];el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
-  var lastR=pv!==null?pv:(hands.length?hands[hands.length-1].r:null),pk=lastR==='T'?tieRoll('T|'+(hands.length+(pv!==null?1:0))+'|'+pat.join('')):(a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b)),o;var nx=hist[ix[hits[hits.length-1]]+1];if(nx!=='T')pk=nx;o=function(v){return v===pk?'':' style="opacity:.3"'};
-  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk==='P'?' cdP':'')+'"'+o('P')+'><div class="n P">CON</div></div><div class="cd'+(pk==='B'?' cdB':'')+'"'+o('B')+'><div class="n B">CÁI</div></div></div>'+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
+  var lastR=pv!==null?pv:(hands.length?hands[hands.length-1].r:null),pk=a>b?'P':b>a?'B':tieRoll(pat.join('')+'|'+hist.length+'|'+a+'|'+b),o;var nx=hist[ix[hits[hits.length-1]]+1];if(nx!=='T')pk=nx;
+  var idx=hands.length+(pv!==null?1:0);pk=dicePick(pk,idx,lastR,seqAll().join('')+(pv||''));var dc=sug[idx].dice;o=function(v){return v===pk?'':' style="opacity:.3"'};
+  el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk==='P'?' cdP':'')+(dc?' dice':'')+'"'+o('P')+'><div class="n P">CON</div></div><div class="cd'+(pk==='B'?' cdB':'')+(dc?' dice':'')+'"'+o('B')+'><div class="n B">CÁI</div></div></div>'+(dc?'<div style="text-align:center;color:var(--amber);font-size:12px;margin-top:4px">🎲 Đang theo xúc xắc</div>':'')+(SHOW_TBL?'<div class="tb" style="margin-top:6px"><div class="pr" style="color:var(--dim);font-size:11px"><span style="flex:1;text-align:center;padding:4px">Chuỗi</span><span style="flex:1;text-align:center">Khớp</span><span style="flex:1;text-align:center" class="pl P">Con</span><span style="flex:1;text-align:center" class="pl B">Cái</span><span style="flex:1;text-align:center;border-right:0" class="pl T">Hòa</span></div>'+
    rows.map(function(r){var use=r.L===KK&&r.n>0;return '<div class="pr" style="font-size:12px;text-align:center;'+(use?'color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)':(r.n?'':'color:var(--dim)'))+'"><span style="flex:1;padding:4px">'+r.L+'</span><span style="flex:1">'+r.n+'</span><span style="flex:1">'+r.a+'</span><span style="flex:1">'+r.b+'</span><span style="flex:1">'+r.t+'</span></div>'}).join('')+'</div>':'');
   /* Con đôi / Cái đôi / Hòa: tỉ lệ ở ván kế tiếp của các kỳ khớp trong API */
   /* Con đôi / Hòa / Cái đôi: chuỗi tăng dần từ K (4) tới tối đa OD_K (8), độc lập với chuỗi gợi ý CON/CÁI */
@@ -604,7 +610,7 @@ button.pc:disabled:active{background:#22252b}
  svg.appendChild(path);document.body.appendChild(svg);
  function draw(){
   var cell=document.querySelector('#lsc .rg i.hn'),btn=document.querySelector('#pat .cd.cdP, #pat .cd.cdB'),d='';
-  if(cell&&btn&&cell.querySelector('u.'+(btn.classList.contains('cdP')?'P':'B'))){
+  if(cell&&btn&&!btn.classList.contains('dice')&&cell.querySelector('u.'+(btn.classList.contains('cdP')?'P':'B'))){
    var c=cell.getBoundingClientRect(),b=btn.getBoundingClientRect(),r=cell.closest('.road').getBoundingClientRect(),o=svg.getBoundingClientRect();
    if(c.right<=r.right+1&&c.left>=r.left-1){
     var X=function(x){return x-o.left},Y=function(y){return y-o.top};
