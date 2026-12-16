@@ -139,12 +139,40 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .pi{position:relative;display:inline-block;width:20px;height:20px;border-radius:50%;background:#dde1e7}
 .pi::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%}
 .pi.p::after{right:0;bottom:0;background:#1a7de0}.pi.b::after{left:0;top:0;background:#e8404a}
-/* khung Bắt buộc: chữ và ô nhập lớn (trang đang zoom .75) */
-#gate{padding:22px 16px 24px;border:2px solid var(--red)}
-#gate .l{font-size:24px;font-weight:bold;color:var(--red)}
-#gate div:not(.l){font-size:22px!important;line-height:1.5!important;margin:14px 0!important}
-#gate input{width:100%!important;height:68px;font-size:30px!important;text-align:center}
-#gate button{width:100%;height:68px;margin:12px 0 0!important;font-size:24px!important}
+/* bàn phím lá bài: mỗi hàng 3 lá */
+.cards{grid-template-columns:repeat(3,1fr);gap:6px}
+.cards .pc{font-size:20px}
+.cards .pc .tl s{width:15px;height:15px}
+.cards .pc .ct{font-size:48px}
+.cards .pc.face .ct{font-size:42px}
+/* bài đã nhập: khung riêng, 3 lá lớn */
+.sl{grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px;padding:8px;border:2px solid var(--line);border-radius:8px}
+.hp.P .sl{border-color:var(--bl)}.hp.B .sl{border-color:var(--rd)}
+.sl .pc{font-size:22px}
+.sl .pc .tl s{width:16px;height:16px}
+.sl .pc .ct{font-size:54px}
+.sl .pc.face .ct{font-size:46px}
+.hp .pt{font-size:22px;font-weight:bold}
+/* lá rút thêm: đặt ngang, ô trống có chữ */
+.sl{grid-template-columns:5fr 5fr 7fr;align-items:center}
+.sl .pc:nth-child(3){width:71.43%;justify-self:center;rotate:90deg}
+.sl .pc.empty:nth-child(3){width:100%;aspect-ratio:7/5;rotate:none;display:flex;align-items:center;justify-content:center}
+.sl .pc.empty:nth-child(3)::after{content:"Rút thêm";font-size:18px;color:var(--amber);white-space:nowrap}
+/* lá lật lên cỡ lớn: 2 lá một hàng, lá rút thêm nằm ngang bên dưới */
+.sl{grid-template-columns:1fr 1fr;row-gap:8px}
+.sl .pc:nth-child(3){grid-column:1/-1;width:49%;margin:-9.8% 0}
+.sl .pc.empty:nth-child(3){width:69%;margin:0}
+.sl .pc{font-size:30px}
+.sl .pc .tl s{width:22px;height:22px}
+.sl .pc .ct{font-size:76px}
+.sl .pc.face .ct{font-size:66px}
+.sl .pc.empty:nth-child(3)::after{font-size:22px}
+/* lá K nằm ngang, chiếm trọn hàng cuối, cao bằng các lá khác */
+.cards .pc[data-c="K"]{grid-column:1/-1;aspect-ratio:15/7}
+/* số ở góc lá nhập +50%, hình chất thu vào giữa để không đè số */
+.cards .pc{font-size:30px}
+.cards .pc .tl s{width:19px;height:19px}
+.pc .pp{width:16%}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -186,7 +214,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  <div class="road" id="road"><div class="rg" id="rg"></div></div>
  <div class="rbar" id="rbar"></div>
 </div>
-<div style="margin-top:8px;font-size:12px;line-height:1.5;text-align:center"><div class="wv"><span style="--i:0">&lt;</span><span style="--i:1">A</span><span style="--i:2">P</span><span style="--i:3">I</span><span style="--i:4">&nbsp;</span><span style="--i:5">O</span><span style="--i:6">n</span><span style="--i:7">b</span><span style="--i:8">e</span><span style="--i:9">t</span><span style="--i:10">&gt;</span></div><div style="color:var(--red);font-weight:bold;margin-top:4px">⚠ Nếu bạn nhập sai lá bài, đồng nghĩa với việc shoe sẽ không chính xác! Dữ liệu này chỉ có ở sảnh OnSexy.</div></div>
+<div style="margin-top:8px;font-size:12px;line-height:1.5;text-align:center"><div class="wv"><span style="--i:0">&lt;</span><span style="--i:1">A</span><span style="--i:2">P</span><span style="--i:3">I</span><span style="--i:4">&nbsp;</span><span style="--i:5">O</span><span style="--i:6">n</span><span style="--i:7">b</span><span style="--i:8">e</span><span style="--i:9">t</span><span style="--i:10">&gt;</span></div><div style="color:var(--red);font-weight:bold;margin-top:4px">⚠ Nhập sai lá bài thì shoe sẽ không chính xác!</div></div>
 <details class="dim" style="margin:10px 0;text-align:center;font-size:12px">
   <summary style="cursor:pointer">Điều khoản sử dụng</summary>
   <div style="margin-top:6px;text-align:left">
@@ -224,7 +252,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
  /* tạo 13 lá bài thật: Con = Bích (♠ xanh), Cái = Cơ (♥ đỏ) */
  var SU={P:'♠',B:'♥'};
  function face(c){return c==='J'||c==='Q'||c==='K'}
- var L=32,R=68,C=50,PIP={'2':[[C,20],[C,80]],'3':[[C,20],[C,50],[C,80]],'4':[[L,22],[R,22],[L,78],[R,78]],'5':[[L,22],[R,22],[C,50],[L,78],[R,78]],'6':[[L,22],[R,22],[L,50],[R,50],[L,78],[R,78]],'7':[[L,22],[R,22],[C,36],[L,50],[R,50],[L,78],[R,78]],'8':[[L,22],[R,22],[C,36],[L,50],[R,50],[C,64],[L,78],[R,78]],'9':[[L,20],[R,20],[L,40],[R,40],[C,50],[L,60],[R,60],[L,80],[R,80]],'10':[[L,20],[R,20],[C,30],[L,40],[R,40],[L,60],[R,60],[C,70],[L,80],[R,80]]};
+ var L=40,R=60,C=50,PIP={'2':[[C,20],[C,80]],'3':[[C,20],[C,50],[C,80]],'4':[[L,22],[R,22],[L,78],[R,78]],'5':[[L,22],[R,22],[C,50],[L,78],[R,78]],'6':[[L,22],[R,22],[L,50],[R,50],[L,78],[R,78]],'7':[[L,22],[R,22],[C,36],[L,50],[R,50],[L,78],[R,78]],'8':[[L,22],[R,22],[C,36],[L,50],[R,50],[C,64],[L,78],[R,78]],'9':[[L,20],[R,20],[L,40],[R,40],[C,50],[L,60],[R,60],[L,80],[R,80]],'10':[[L,20],[R,20],[C,30],[L,40],[R,40],[L,60],[R,60],[C,70],[L,80],[R,80]]};
  var SVG={P:'<svg viewBox="0 0 24 24"><path d="M12 2C12 2 3 9 3 14c0 2.8 2.2 4.5 4.6 4.5 1.7 0 3.1-.8 3.8-2-.1 2.3-.8 3.9-2.4 5.5h6c-1.6-1.6-2.3-3.2-2.4-5.5.7 1.2 2.1 2 3.8 2 2.4 0 4.6-1.7 4.6-4.5C21 9 12 2 12 2z"/></svg>',B:'<svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.1 3 6.7 3 9 3 11 4.4 12 6.3 13 4.4 15 3 17.3 3 19.9 3 22 5 22 7.8c0 3.2-2 6.7-10 13.2z"/></svg>'};
  function inner(c,k){var cn='<span class="tl">'+c+'<s>'+SVG[k]+'</s></span>',mid;
   if(PIP[c])mid=PIP[c].map(function(p){return '<span class="pp" style="left:'+p[0]+'%;top:'+p[1]+'%'+(p[1]>50?';transform:translate(-50%,-50%) rotate(180deg)':'')+'">'+SVG[k]+'</span>'}).join('');
