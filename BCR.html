@@ -139,12 +139,6 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .pi{position:relative;display:inline-block;width:20px;height:20px;border-radius:50%;background:#dde1e7}
 .pi::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%}
 .pi.p::after{right:0;bottom:0;background:#1a7de0}.pi.b::after{left:0;top:0;background:#e8404a}
-/* bàn phím lá bài: mỗi hàng 3 lá */
-.cards{grid-template-columns:repeat(3,1fr);gap:6px}
-.cards .pc{font-size:20px}
-.cards .pc .tl s{width:15px;height:15px}
-.cards .pc .ct{font-size:48px}
-.cards .pc.face .ct{font-size:42px}
 /* bài đã nhập: khung riêng, 3 lá lớn */
 .sl{grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px;padding:8px;border:2px solid var(--line);border-radius:8px}
 .hp.P .sl{border-color:var(--bl)}.hp.B .sl{border-color:var(--rd)}
@@ -167,12 +161,6 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
 .sl .pc .ct{font-size:76px}
 .sl .pc.face .ct{font-size:66px}
 .sl .pc.empty:nth-child(3)::after{font-size:22px}
-/* lá K nằm ngang, chiếm trọn hàng cuối, cao bằng các lá khác */
-.cards .pc[data-c="K"]{grid-column:1/-1;aspect-ratio:15/7}
-/* số ở góc lá nhập +50%, hình chất thu vào giữa để không đè số */
-.cards .pc{font-size:30px}
-.cards .pc .tl s{width:19px;height:19px}
-.pc .pp{width:16%}
 
 .oc{position:relative;padding:8px 2px;transition:background .3s}
 .ov{font-size:20px}
@@ -205,6 +193,15 @@ button.pc:disabled:active{background:#22252b}
 .rg u[data-n]::before{color:#f0f0f0}
 .rbar{border-color:#272b33}
 .rbar .no{color:#f0f0f0}
+#quick{display:none}
+#entry.qmode #quick{display:block}
+#entry.qmode .hands:not(#pat .hands),#entry.qmode #sum,#entry.qmode .row{display:none}
+.qk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.qk button{background:#14161b;border:2px solid currentColor;border-radius:8px;padding:26px 4px;font:700 18px inherit;font-family:inherit}
+.qk button:active{background:#24382c}
+#entry.locked #quick{pointer-events:none;opacity:.35}
+#pat .cd.cdP,#pat .cd.cdB{border-color:#e5c07b;box-shadow:inset 0 0 0 1px #e5c07b}
+#secIn{display:flow-root}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -227,7 +224,8 @@ button.pc:disabled:active{background:#22252b}
 <div id="odds"></div>
 <div id="lsc"></div>
 <div id="entry">
-<div class="sec">NHẬP SỐ LÁ BÀI <span>chạm lá bài để nhập</span></div>
+<div class="sec" id="secIn"><b id="inT" style="font:inherit">NHẬP SỐ LÁ BÀI</b> <span id="inS">chạm lá bài để nhập</span><button type="button" class="cpb" id="modeBtn" style="float:right">⇄ Đổi</button></div>
+<div id="quick"><div class="qk"><button type="button" data-r="P" style="color:#4aa3ff">CON THẮNG</button><button type="button" data-r="T" style="color:#4ade80">HÒA</button><button type="button" data-r="B" style="color:#ff5566">CÁI THẮNG</button></div><button type="button" class="cpb" id="qUndo">↩ Hoàn tác ván</button></div>
 <div class="hands">
  <div class="hp P" id="hpP"><div class="hh"><b>Con ♠</b><span class="pt" id="ptP">--</span></div><div class="wn" id="wnP"></div><div class="sl" id="slP"></div><div class="cards" id="cdP"></div></div>
  <div class="hp B" id="hpB"><div class="hh"><b>Cái ♥</b><span class="pt" id="ptB">--</span></div><div class="wn" id="wnB"></div><div class="sl" id="slB"></div><div class="cards" id="cdB"></div></div>
@@ -323,7 +321,7 @@ button.pc:disabled:active{background:#22252b}
   $('rg').innerHTML=h;
   var road=$('road');road.scrollLeft=Math.max(0,(br.maxC+2)*24-road.clientWidth);
   var c={P:0,B:0,T:0},pp=0,bp=0;
-  hands.forEach(function(x){c[x.r]++;if(x.p[0]===x.p[1])pp++;if(x.b[0]===x.b[1])bp++});
+  hands.forEach(function(x){c[x.r]++;if(x.p.length&&x.p[0]===x.p[1])pp++;if(x.b.length&&x.b[0]===x.b[1])bp++});
   $('rbar').innerHTML='<span class="no">#'+handNo()+'</span>'+
    '<span class="it"><span class="bd P">P</span>'+c.P+'</span>'+
    '<span class="it"><span class="bd B">B</span>'+c.B+'</span>'+
@@ -364,7 +362,7 @@ button.pc:disabled:active{background:#22252b}
   return '';
  }
  function handNo(){return startN===null?hands.length:shoeCalc().n}
- function shoeCalc(){var n=startN+(hands.length-shoeStart);var shoeCards=hands.slice(shoeStart).reduce(function(t,h){return t+h.p.length+h.b.length},0);var curCards=cur.P.length+cur.B.length;var used=DROP+AVG*startN+shoeCards+curCards;return {n:n,left:DECK_CARDS-used,cut:CUT_RATIO*DECK_CARDS-used}}
+ function shoeCalc(){var n=startN+(hands.length-shoeStart);var shoeCards=hands.slice(shoeStart).reduce(function(t,h){return t+(h.p.length+h.b.length||AVG)},0);var curCards=cur.P.length+cur.B.length;var used=DROP+AVG*startN+shoeCards+curCards;return {n:n,left:DECK_CARDS-used,cut:CUT_RATIO*DECK_CARDS-used}}
  function renderGate(){
   if(shoeStart>hands.length)shoeStart=hands.length;
   var on=startN!==null;
@@ -406,7 +404,7 @@ button.pc:disabled:active{background:#22252b}
   
   var c={P:0,B:0,T:0};q.forEach(function(x){c[x]++});
   try{var stEl=$('st');if(all||startN!==null){stEl.style.display='';stEl.innerHTML='Ván <b>'+handNo()+'</b> · Con '+c.P+' · Cái '+c.B+' · Hòa '+c.T}else{stEl.innerHTML='';stEl.style.display='none'}}catch(e){var stErr=$('st');if(stErr)stErr.style.display='none'}
-  $('lh').textContent=lh?'Con '+fmt(lh.p)+' ('+pts(lh.p)+') · Cái '+fmt(lh.b)+' ('+pts(lh.b)+')':'';
+  $('lh').textContent=lh&&!lh.p.length?'Ván trước: '+(lh.r==='T'?'Hòa':NAME[lh.r]+' thắng'):lh?'Con '+fmt(lh.p)+' ('+pts(lh.p)+') · Cái '+fmt(lh.b)+' ('+pts(lh.b)+')':'';
   $('undo').disabled=!all;$('reset').disabled=!all;
   renderRoad();
   renderPat();
@@ -414,6 +412,13 @@ button.pc:disabled:active{background:#22252b}
   armAuto();
  }
  $('commit').addEventListener('click',commitNow);
+ /* nhập nhanh: chỉ ghi bên thắng, không có lá bài */
+ var quick=false;try{quick=localStorage.getItem('bcr_quick')==='1'}catch(e){}
+ function showMode(){$('entry').classList.toggle('qmode',quick);$('inT').textContent=quick?'NHẬP NHANH':'NHẬP SỐ LÁ BÀI';$('inS').textContent=quick?'chạm bên thắng':'chạm lá bài để nhập'}
+ $('modeBtn').addEventListener('click',function(){stopAuto();hold=true;quick=!quick;try{localStorage.setItem('bcr_quick',quick?'1':'0')}catch(e){}showMode();render()});
+ document.querySelectorAll('.qk button').forEach(function(b){b.addEventListener('click',function(){stopAuto();if(startN!==null&&shoeCalc().cut<=0)return;hands.push({r:b.getAttribute('data-r'),p:[],b:[]});cur={P:[],B:[]};hold=false;save();render()})});
+ $('qUndo').addEventListener('click',function(){$('undo').click()});
+ showMode();
  $('nOk').addEventListener('click',function(){
   var v=parseInt($('nIn').value,10);
   if(isNaN(v)||v<0){$('gErr').textContent='Nhập số bàn hợp lệ (số nguyên từ 0 trở lên)';return}
@@ -426,7 +431,7 @@ button.pc:disabled:active{background:#22252b}
   hold=false;if(cur.B.length>=cur.P.length)cur.B.pop();else cur.P.pop();render();
  });
  $('clearHand').addEventListener('click',function(){hold=false;cur={P:[],B:[]};render()});
- $('undo').addEventListener('click',function(){var h=hands.pop();if(h){cur={P:h.p.slice(),B:h.b.slice()};hold=true;save();render()}});
+ $('undo').addEventListener('click',function(){var h=hands.pop();if(h){cur={P:h.p.slice(),B:h.b.slice()};hold=!!h.p.length;save();render()}});
  $('reset').addEventListener('click',function(){
   var b=$('reset');
   if(!armed){b.textContent='Bấm lần nữa để xóa';armed=setTimeout(function(){b.textContent='Xóa hết';armed=null},3000);return}
@@ -437,7 +442,7 @@ button.pc:disabled:active{background:#22252b}
     cả hai cùng rút: lá 3 của Cái do xúc xắc · 0 = 10/J/Q/K, 1 = A */
  var APIS=['https://xoso.ws/api/front/open/lottery/history/list/game?limitNum=30&gameCode=miba45','https://xsmb-proxy.khoameowdora.workers.dev/?limitNum=30&gameCode=miba45'];
  var HIST='https://xsmb-proxy.khoameowdora.workers.dev/history?gameCode=miba45&from=';
- var apiLast=null,apiBusy=false,apiIdx=0,K=4,META={};
+ var apiLast=null,apiBusy=false,apiIdx=0,K=8,META={};
  var tieKey=null,tieVal='P';
  function tieRoll(k){if(k!==tieKey){tieKey=k;tieVal=Math.random()<0.5?'P':'B'}return tieVal}
  try{apiLast=localStorage.getItem('bcr_api_last')}catch(e){}
@@ -564,7 +569,7 @@ button.pc:disabled:active{background:#22252b}
   $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván';
   var m=seqAll().filter(function(x){return x!=='T'}),pv=complete()?result(cur.P,cur.B):null;
   if(pv&&pv!=='T')m.push(pv);
-  if(m.length<K){hideOdds();hideLs();el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập 4 ván để hiển thị dữ liệu (đã có '+m.length+'/4, không tính Hòa).</div>';return}
+  if(m.length<K){hideOdds();hideLs();el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập '+K+' ván để hiển thị dữ liệu (đã có '+m.length+'/'+K+', không tính Hòa).</div>';return}
   /* tự nâng chuỗi không giới hạn: tăng từ K lên, chỉ nâng khi còn ít nhất MINN kỳ khớp; dừng ở chuỗi dài nhất còn đủ MINN */
   var a=0,b=0,t=0,n=0,pp=0,bp=0,pat=m.slice(-K),KK=K,rows=[],qo={n:0,pp:0,bp:0,t:0},hits=[];
   for(var L2=K;L2<=m.length;L2++){
