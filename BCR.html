@@ -493,7 +493,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
    rows.map(function(r){var use=r.L===KK&&r.n>0;return '<div class="pr" style="font-size:12px;text-align:center;'+(use?'color:var(--gbright);font-weight:bold;box-shadow:inset 0 0 0 1px var(--green)':(r.n?'':'color:var(--dim)'))+'"><span style="flex:1;padding:4px">'+r.L+'</span><span style="flex:1">'+r.n+'</span><span style="flex:1">'+r.a+'</span><span style="flex:1">'+r.b+'</span><span style="flex:1">'+r.t+'</span></div>'}).join('')+'</div>':'');
   /* Con đôi / Cái đôi / Hòa: tỉ lệ ở ván kế tiếp của các kỳ khớp trong API */
   var f=function(c){return (c/n*100).toFixed(1)+'%'};
-  $('odds').innerHTML='<div class="tb" style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center">'+[['Con đôi','var(--bl)',pp],['Cái đôi','var(--rd)',bp],['Hòa','var(--gbright)',t]].map(function(r){return '<div style="padding:8px 2px;color:'+r[1]+'">'+r[0]+'<br><b style="font-size:20px">'+f(r[2])+'</b><br><span class="dim" style="font-size:11px">'+r[2]+'/'+n+'</span></div>'}).join('')+'</div>';
+  $('odds').innerHTML='<div class="tb" style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center">'+[['Con đôi','var(--bl)',pp],['Cái đôi','var(--rd)',bp],['Hòa','var(--gbright)',t]].map(function(r){return '<div style="padding:8px 2px;color:'+r[1]+'">'+r[0]+'<br><b style="font-size:20px">'+f(r[2])+'</b></div>'}).join('')+'</div>';
  }
  if(SHOW_PAT)(async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
  render();
