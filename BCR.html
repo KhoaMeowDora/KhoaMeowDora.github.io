@@ -385,7 +385,7 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   list.forEach(function(it){
    var m=String(it.turnNum).match(/(\d{2})\/(\d{2})\/(\d{4})-(\d+)/);if(!m)return;
    var vals=[];try{JSON.parse(it.detail).forEach(function(g){String(g).split(',').forEach(function(x){vals.push(x.trim())})})}catch(e){return}
-   if(vals.length===27&&vals[0].length===5&&vals[1].length===5&&vals[2].length===5&&vals[3].length===5)out[m[3]+'-'+m[2]+'-'+m[1]+'-'+m[4].padStart(4,'0')]=vals;
+   if(vals.length===27&&vals.slice(0,10).every(function(x){return x.length===5}))out[m[3]+'-'+m[2]+'-'+m[1]+'-'+m[4].padStart(4,'0')]=vals;
   });
   return out;
  }
@@ -400,8 +400,8 @@ button.pc:disabled:active{transform:none;background:#f4f4f2}
   var r=cur;cur=old;return r;
  }
  function resOf(v,k,g){var c=dealObj(v,k,g);return result(c.P,c.B)}
- /* mỗi kỳ 2 ván: giải Đặc Biệt, rồi giải Nhất (lá thứ 6 của cả hai ván do xúc xắc quyết định) */
- function resTwo(v,k){return [resOf(v,k),resOf([v[1]],k,'G1')]}
+ /* mỗi kỳ 10 ván: Đặc Biệt, Nhất, 2 số Nhì, 6 số Ba (lá thứ 6 do xúc xắc quyết định) */
+ function resTwo(v,k){return ['DB','G1','G2a','G2b','G3a','G3b','G3c','G3d','G3e','G3f'].map(function(g,i){return resOf([v[i]],k,g)})}
  async function histLoad(){
   var D=parseList(await getJSON(HIST+new Date(Date.now()-6*864e5).toISOString().slice(0,10),30000)),ks=Object.keys(D).sort();
   if(!ks.length)throw new Error('không có dữ liệu');
