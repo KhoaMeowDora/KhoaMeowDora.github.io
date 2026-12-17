@@ -281,6 +281,8 @@ button{font:inherit;cursor:pointer}
  /* bảng cầu API của lần khớp dùng để đề xuất: viền mờ = đoạn khớp, viền đậm = ván theo dữ liệu API (khi quay 50/50 có thể khác ô CON/CÁI) */
  function showLs(pk,hits,KK,ix){
   var box=$('lsc'),e=null;for(var i=hits.length-1;i>=0;i--)if(hist[ix[hits[i]]+1]===pk){e=hits[i];break}
+  /* ván sau đoạn khớp đều Hòa: vẫn hiện đoạn khớp gần nhất */
+  if(e===null)e=hits.length?hits[hits.length-1]:null;
   if(e===null){box.innerHTML='';return}
   box.innerHTML='<div style="margin-top:6px">'+lsRoad(e,KK,ix)+'</div>';
   var r=box.querySelector('.road');r.scrollLeft=r.scrollWidth;
