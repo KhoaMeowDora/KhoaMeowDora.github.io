@@ -82,8 +82,6 @@ button{font:inherit;cursor:pointer}
 #entry.locked #quick{pointer-events:none;opacity:.35}
 #pat .cd.cdP,#pat .cd.cdB{border-color:#e5c07b;box-shadow:inset 0 0 0 1px #e5c07b}
 #secIn{display:flow-root}
-.rg i.hm{outline:1px solid rgba(229,192,123,.6);outline-offset:-1px}
-.rg i.hn{outline:2px solid #e5c07b;outline-offset:-2px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -107,7 +105,6 @@ button{font:inherit;cursor:pointer}
 <div class="sec"><span class="onsexy">Onsexy</span> &amp; <span class="onsexy">Sexy</span> <span id="patH"></span></div>
 <div id="pat"></div>
 <div id="odds"></div>
-<div id="lsc"></div>
 <div id="entry">
 <div class="sec" id="secIn">NHẬP NHANH <span>chạm bên thắng</span></div>
 <div id="quick"><div class="qk"><button type="button" data-r="P" style="color:#4aa3ff">CON THẮNG</button><button type="button" data-r="T" style="color:#4ade80">HÒA</button><button type="button" data-r="B" style="color:#ff5566">CÁI THẮNG</button></div><button type="button" class="cpb" id="qUndo">↩ Hoàn tác ván</button></div>
@@ -155,7 +152,7 @@ button{font:inherit;cursor:pointer}
   var br=bigRoad(seq),cols=Math.max(br.maxC+2,Math.ceil($('road').clientWidth/24)+2),h='';
   for(var cc=0;cc<cols;cc++)for(var rr2=0;rr2<6;rr2++){
    var k=cc+','+rr2,cell=br.cells[k];
-   h+='<i'+(cell&&k===br.last?' class="hn"':'')+'>'+(cell?'<u class="'+cell.s+(cell.t?' t':'')+'"'+(cell.t>1?' data-n="'+cell.t+'"':'')+'></u>':'')+'</i>';
+   h+='<i>'+(cell?'<u class="'+cell.s+(cell.t?' t':'')+'"'+(cell.t>1?' data-n="'+cell.t+'"':'')+'></u>':'')+'</i>';
   }
   $('rg').innerHTML=h;
   var road=$('road');road.scrollLeft=Math.max(0,(br.maxC+2)*24-road.clientWidth);
@@ -259,39 +256,20 @@ button{font:inherit;cursor:pointer}
  var sug={},rolls={},MAXSAI=2;
  function quay(base,idx,key){
   var sai=0;for(var j=0;j<idx;j++){var r=hands[j]&&hands[j].r;if(sug[j]&&r!=='T')sai=sug[j]===r?0:sai+1}
-  quay.api=base;var rnd=sai>MAXSAI;
+  var rnd=sai>MAXSAI;
   if(rnd){if(!rolls[key])rolls[key]=Math.random()<0.5?'P':'B';base=rolls[key]}
   sug[idx]=base;return base;
  }
  var OD=[['P','Con đôi','var(--bl)'],['T','Hòa','var(--gbright)'],['B','Cái đôi','var(--rd)']];
  function hideOdds(){$('odds').innerHTML=''}
- function hideLs(){$('lsc').innerHTML=''}
  function showOdds(v){$('odds').innerHTML='<div class="tb" style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center">'+OD.map(function(r){return '<div class="oc" style="color:'+r[2]+'">'+r[1]+'<br><b class="ov">'+v[r[0]].toFixed(1)+'%</b></div>'}).join('')+'</div>'}
- function lsRoad(e,KKl,ixl){
-  var qEnd=ixl[e],qn=qEnd+1,qs=ixl[e-KKl+1];
-  var s0=Math.max(0,Math.min(qs-8,qn-59)),br=bigRoad(hist.slice(s0,qn+1)),hm={},j;
-  for(j=e-KKl+1;j<=e;j++){var kx=br.pos[ixl[j]-s0];if(kx)hm[kx]=1}
-  var kn=br.pos[qn-s0],ke=br.pos[qEnd-s0],RC=24,cols=Math.max(br.maxC+2,Math.ceil(($('lsc').clientWidth||360)/RC)+1),h='',cc,rr2;
-  for(cc=0;cc<cols;cc++)for(rr2=0;rr2<6;rr2++){
-   var k=cc+','+rr2,cell=br.cells[k],cl=k===kn?'hn':(hm[k]?'hm':'');
-   h+='<i'+(cl?' class="'+cl+'"':'')+'>'+(cell?'<u class="'+cell.s+(cell.t?' t':'')+'"'+(cell.t>1?' data-n="'+cell.t+'"':'')+'></u>':'')+'</i>';
-  }
-  return '<div class="rwrap"><div class="road"><div class="rg" style="position:relative">'+h+'</div></div></div>';
- }
- /* bảng cầu API của lần khớp dùng để đề xuất: viền mờ = đoạn khớp, viền đậm = ván theo dữ liệu API (khi quay 50/50 có thể khác ô CON/CÁI) */
- function showLs(pk,hits,KK,ix){
-  var box=$('lsc'),e=null;for(var i=hits.length-1;i>=0;i--)if(hist[ix[hits[i]]+1]===pk){e=hits[i];break}
-  if(e===null){box.innerHTML='';return}
-  box.innerHTML='<div style="margin-top:6px">'+lsRoad(e,KK,ix)+'</div>';
-  var r=box.querySelector('.road');r.scrollLeft=r.scrollWidth;
- }
  function renderPat(){
   var H=[],ix=[],el=$('pat');hist.forEach(function(x,q){if(x!=='T'){H.push(x);ix.push(q)}});
   $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván';
   var m=seqAll().filter(function(x){return x!=='T'});
   var tot=hands.length;
   if(!tot){sug={};rolls={}}
-  if(tot<K||!m.length){hideOdds();hideLs();el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập '+K+' ván để hiển thị dữ liệu (đã có '+tot+'/'+K+').</div>';return}
+  if(tot<K||!m.length){hideOdds();el.innerHTML='<div style="color:var(--red);font-weight:bold;margin:6px 0">⚠ Nhập '+K+' ván để hiển thị dữ liệu (đã có '+tot+'/'+K+').</div>';return}
   var k=Math.min(K,m.length);
   /* tự nâng chuỗi không giới hạn: tăng từ K lên, chỉ nâng khi còn ít nhất MINN kỳ khớp; dừng ở chuỗi dài nhất còn đủ MINN */
   var a=0,b=0,t=0,n=0,pp=0,bp=0,pat=m.slice(-k),KK=k,qo={n:0,pp:0,bp:0,t:0},hits=[];
@@ -303,43 +281,16 @@ button{font:inherit;cursor:pointer}
    if(n2<MINN)break;
   }
   $('patH').innerHTML='lịch sử API: <span class="apin">'+hist.length+'</span> ván';
-  if(!n){hideOdds();hideLs();delete sug[hands.length];el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
+  if(!n){hideOdds();delete sug[hands.length];el.innerHTML='<div class="dim" style="margin:6px 0">Chưa có kỳ khớp trong lịch sử API.</div>';return}
   var pk=a>b?'P':b>a?'B':null;if(!pk){for(var h9=hits.length-1;h9>=0&&!pk;h9--){var v9=hist[ix[hits[h9]]+1];if(v9!=='T')pk=v9}pk=pk||H[H.length-1]}var nx=hist[ix[hits[hits.length-1]]+1];if(nx!=='T')pk=nx;
   var idx=hands.length;pk=quay(pk,idx,idx+'|'+seqAll().join(''));var o=function(v){return v===pk?'':' style="opacity:.3"'};
   el.innerHTML='<div class="hands" style="grid-template-columns:1fr 1fr;margin-top:6px"><div class="cd'+(pk==='P'?' cdP':'')+'"'+o('P')+'><div class="n P">CON</div></div><div class="cd'+(pk==='B'?' cdB':'')+'"'+o('B')+'><div class="n B">CÁI</div></div></div>';
   /* Con đôi / Hòa / Cái đôi: chuỗi tăng dần từ K (4) tới tối đa OD_K (8), độc lập với chuỗi gợi ý CON/CÁI */
-  showLs(quay.api,hits,KK,ix);
+  
   if(!qo.n)hideOdds();else{var pc=function(c){return Math.round(c/qo.n*1000)/10};showOdds({P:pc(qo.pp),B:pc(qo.bp),T:pc(qo.t)})}
  }
  (async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
  render();
-})();
-</script>
-<script>
-/* nối ô đề xuất trên bảng cầu API với ván mới nhất của Big Road */
-(function(){
- var NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),path=document.createElementNS(NS,'path');
- svg.setAttribute('style','position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5');
- path.setAttribute('fill','none');path.setAttribute('stroke','#e5c07b');path.setAttribute('stroke-width','1.5');
- svg.appendChild(path);document.body.appendChild(svg);
- function draw(){
-  var cell=document.querySelector('#lsc .rg i.hn'),end=document.querySelector('#rg i.hn'),d='';
-  if(cell&&end){
-   var c=cell.getBoundingClientRect(),b=end.getBoundingClientRect(),r=cell.closest('.road').getBoundingClientRect(),o=svg.getBoundingClientRect();
-   if(c.right<=r.right+1&&c.left>=r.left-1){
-    var X=function(x){return x-o.left},Y=function(y){return y-o.top};
-    d='M'+X(c.left+c.width/2)+' '+Y(c.top)+'L'+X(b.left+b.width/2)+' '+Y(b.bottom);
-   }
-  }
-  path.setAttribute('d','M0 0H1000');var k=path.getBoundingClientRect().width/1000||1;
-  path.setAttribute('d',d.replace(/-?[0-9.]+/g,function(v){return (v/k).toFixed(1)}));
- }
- var t=0;function later(){cancelAnimationFrame(t);t=requestAnimationFrame(draw)}
- var mo=new MutationObserver(later);
- ['rg','pat','lsc','odds'].forEach(function(id){mo.observe(document.getElementById(id),{childList:true,subtree:true})});
- addEventListener('resize',later);document.addEventListener('scroll',later,true);
- if(window.ResizeObserver)new ResizeObserver(later).observe(document.body);
- later();
 })();
 </script>
 </body>
