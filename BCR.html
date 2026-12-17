@@ -76,11 +76,12 @@ button{font:inherit;cursor:pointer}
 #entry.locked #quick{pointer-events:none;opacity:.35}
 #pat .cd.cdP,#pat .cd.cdB{border-color:#e5c07b;box-shadow:inset 0 0 0 1px #e5c07b}
 #secIn{display:flow-root}
-.sec .dlb{color:#fff;font-weight:bold}
-.sec .apin{display:inline-block;color:var(--amber);font-weight:900;font-size:17px;transform-origin:50% 0;backface-visibility:hidden;animation:flipcal .7s ease-out}
+.sec .dlb{color:var(--dim);font-weight:normal;font-size:12px}
+.sec .apin{display:inline-block;color:var(--amber);font-weight:normal;font-size:12px;transform-origin:50% 0;backface-visibility:hidden;animation:flipcal .7s ease-out}
 @keyframes flipcal{0%{transform:perspective(160px) rotateX(-100deg);opacity:0}60%{transform:perspective(160px) rotateX(22deg);opacity:1}80%{transform:perspective(160px) rotateX(-10deg)}100%{transform:perspective(160px) rotateX(0)}}
 .sec .lgs{display:inline-flex;gap:6px;vertical-align:middle;margin-right:6px}
 .lgp{height:19px;width:auto;display:block}
+#patH{display:block;margin-top:6px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -263,7 +264,7 @@ button{font:inherit;cursor:pointer}
  var shownData=null;
  function showData(){
   if(shownData===hist.length)return;shownData=hist.length;
-  $('patH').innerHTML='<span class="dlb">Data</span> <span class="apin">'+shownData+'</span>';
+  $('patH').innerHTML='<span class="dlb">Data API đang save trên Server:</span> <span class="apin">'+shownData+'</span>';
  }
  function renderPat(){
   var H=[],ix=[],el=$('pat');hist.forEach(function(x,q){if(x!=='T'){H.push(x);ix.push(q)}});
