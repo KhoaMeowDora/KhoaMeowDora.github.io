@@ -437,7 +437,7 @@ function drawChart(){
  const AX=62,BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length);
  OFF=Math.max(0,Math.min(Math.round(OFF),ALL.length-V));
- const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/V;
+ const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/(V+1);
  const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
  let tlo,thi;
  if(!AUTO&&manLo!=null){tlo=manLo;thi=manHi}
@@ -477,13 +477,16 @@ function drawChart(){
  const si=selT?VK.findIndex(k=>k.t===selT):-1;
  if(si>=0){g.fillStyle='rgba(41,98,255,.12)';g.fillRect(si*step,TP,step,H)}
  smcDraw(g,start,end,step,W,Y);
- const bw=Math.max(1,Math.floor(step*.7));
+ const bw=Math.max(3,Math.floor(step*.72));
  VK.forEach((k,i)=>{
-  const col=k.c>=k.o?'#131722':'#f23645',x=Math.round(X(i))+.5;
+  const col=k.c>=k.o?'#12b76a':'#f23645',cx=Math.round(X(i))+.5;
   g.strokeStyle=g.fillStyle=col;
-  g.beginPath();g.moveTo(x,Y(k.h));g.lineTo(x,Y(k.l));g.stroke();
-  const y1=Y(Math.max(k.o,k.c)),y2=Y(Math.min(k.o,k.c));
-  g.fillRect(Math.round(X(i)-bw/2),y1,bw,Math.max(1,y2-y1));
+  g.lineWidth=.6;
+  g.beginPath();g.moveTo(cx,Y(k.h));g.lineTo(cx,Y(k.l));g.stroke();
+  const y1=Math.round(Y(Math.max(k.o,k.c))),y2=Math.round(Y(Math.min(k.o,k.c)));
+  const bx=Math.round(X(i)-bw/2),bh=Math.max(2,y2-y1);
+  g.fillRect(bx,y1,bw,bh);
+  g.lineWidth=1;g.strokeRect(bx+.5,y1+.5,bw-1,bh-1);
  });
  /* đánh dấu mô hình nến */
  VK.forEach((k,i)=>{
@@ -496,7 +499,7 @@ function drawChart(){
  });
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
- const L=ALL[ALL.length-1],yl=Y(L.c),col=L.c>=L.o?'#131722':'#f23645',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
+ const L=ALL[ALL.length-1],yl=Y(L.c),col=L.c>=L.o?'#12b76a':'#f23645',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
  if(yl>=TP&&yl<=TP+H){g.strokeStyle=col;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,Math.round(yl)+.5);g.lineTo(W,Math.round(yl)+.5);g.stroke();g.setLineDash([])}
  g.fillStyle=col;g.fillRect(W,ly-17,AX,34);
  g.fillStyle='#fff';g.textAlign='left';
