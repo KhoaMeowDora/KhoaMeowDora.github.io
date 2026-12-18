@@ -1,4 +1,37 @@
 <!DOCTYPE html>
+<!--
+=====================================================================
+GHI CHÚ CHO NGƯỜI VÀ AI ĐỌC CODE NÀY (đọc trước khi sửa)
+=====================================================================
+Ngôn ngữ giao diện và ghi chú: tiếng Việt.
+
+Yêu cầu của chủ dự án:
+1. Giao diện GỌN. Không hiện tất cả chỉ báo và bảng ra màn hình.
+   Chỉ báo và cài đặt nằm trong danh sách bấm mở (details), giống cách chọn coin:
+   - "Chọn chỉ báo ▾": Smart Money Concepts và ICT Concepts, tích từng mục con.
+   - "Mở cài đặt ▾": màu nến (thân, râu, viền) và kế hoạch lệnh trên biểu đồ.
+   Không thêm dropdown hay bảng trùng lặp.
+2. Biểu đồ chỉ hiện lớp cần thiết cho từng khung giờ (xem smcLayers).
+   Mặc định không vẽ mọi thứ. Trên biểu đồ chỉ có: BOS/CHoCH, OB còn hiệu lực,
+   LQ gần nhất, EQH/EQL gần nhất, killzone (khung ≤15m), một kế hoạch lệnh.
+3. Mọi lựa chọn (màu nến, bật/tắt chỉ báo và từng lớp con, kế hoạch lệnh)
+   phải được LƯU trên máy (localStorage key 'coinSettings') và đọc lại khi mở trang.
+4. Số nến hiển thị mặc định: 120. App tải tối đa 300 nến/khung từ OKX (giới hạn API).
+5. Biểu đồ: nến tăng/giảm có màu chỉnh được; nền kiểu giấy; trục giá không bị cắt;
+   người dùng có thể vuốt sang trái để thấy vùng trống bên phải (RB).
+6. Kịch bản LONG/SHORT chỉ hiện khi cấu trúc swing cùng hướng VÀ RR ≥ 1:2.
+   Nếu không đủ điều kiện, hiện lý do chứ không vẽ đường vào/cắt lỗ/chốt lời.
+
+Nguyên tắc khi sửa:
+- Không thêm chỉ báo mới vào biểu đồ mặc định nếu chủ dự án chưa yêu cầu.
+- Không sao chép mã của LuxAlgo (CC BY-NC-SA 4.0). Logic ICT/SMC được viết lại từ khái niệm.
+- Mọi thay đổi giao diện phải giữ đúng id đang được JS tham chiếu
+  (s_smc, s_bos, s_ob, s_lq, s_pd, s_ict, s_eq, s_kz, s_ictsig, s_plan, smcSub, ictSub, c_bu…c_kd, cReset, bS).
+- Sau khi sửa, kiểm tra cú pháp JS và cân bằng thẻ HTML.
+- Chưa được kiểm chứng trên trình duyệt thật; các ngưỡng (RR, ATR, 20 nến, 12%...) là lựa chọn ban đầu.
+=====================================================================
+-->
+
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -101,6 +134,10 @@ input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);
 .ck2{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid var(--line);cursor:pointer;color:var(--fg)}
 .ck2.sub{padding-left:30px;color:var(--dim)}
 input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-color:#3d7a5a;appearance:auto;-webkit-appearance:checkbox;background:none;border:0}
+.off{display:none!important}
+.indbox{margin-top:6px;border:1px solid var(--line);min-width:min(300px,100%)}
+details.ind summary{list-style:none;cursor:pointer;display:inline-block}
+details.ind summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -112,7 +149,18 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
  <div class="ctl"><label>Coin</label><select id="sym"></select></div>
  <div class="ctl"><label>Khung</label><select id="iv">
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
- <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="60" min="10" max="120"><button type="button" id="p">+</button></div></div>
+ <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="120"><button type="button" id="p">+</button></div></div>
+ <div class="ctl"><label>Chỉ báo</label><details class="ind"><summary class="btn">Chọn chỉ báo ▾</summary><div class="indbox">
+ <label class="ck2"><input type="checkbox" id="s_smc"><b>Smart Money Concepts</b></label>
+ <div id="smcSub"><label class="ck2 sub"><input type="checkbox" id="s_bos">Cấu trúc BOS / CHoCH</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_ob">Khối lệnh (OB)</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_lq">Quét thanh khoản (LQ)</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_pd">Vùng Premium / Discount (khung ngày)</label></div>
+ <label class="ck2"><input type="checkbox" id="s_ict"><b>ICT Concepts</b></label>
+ <div id="ictSub"><label class="ck2 sub"><input type="checkbox" id="s_eq">EQH / EQL trên biểu đồ</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_kz">Killzone (khung 15m trở xuống)</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_ictsig">Tín hiệu displacement và volume imbalance</label></div>
+</div></details></div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
  <div id="live" class="t">…</div>
@@ -122,21 +170,11 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
  <div class="cbar"><span class="dim">vuốt ngang để xem nến cũ</span>
   <span class="bt"><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
- <div class="sec">CÀI ĐẶT <span>tự lưu trên máy này</span></div>
-<div class="tb">
+ <div class="ctl"><label>Cài đặt</label><details class="ind"><summary class="btn">Mở cài đặt ▾</summary><div class="indbox">
  <div class="ck" style="cursor:default"><b>Màu nến</b></div>
  <div class="ctl" style="flex-wrap:wrap;gap:6px 10px;padding:6px 10px"><span class="dim">thân</span><input type="color" id="c_bu" title="Thân nến tăng"><input type="color" id="c_bd" title="Thân nến giảm"><span class="dim">râu</span><input type="color" id="c_wu" title="Râu nến tăng"><input type="color" id="c_wd" title="Râu nến giảm"><span class="dim">viền</span><input type="color" id="c_ku" title="Viền nến tăng"><input type="color" id="c_kd" title="Viền nến giảm"><button type="button" class="btn" id="cReset">Mặc định</button></div>
- <label class="ck2"><input type="checkbox" id="s_smc"><b>Smart Money Concepts</b></label>
- <label class="ck2 sub"><input type="checkbox" id="s_bos">Cấu trúc BOS / CHoCH</label>
- <label class="ck2 sub"><input type="checkbox" id="s_ob">Khối lệnh (OB)</label>
- <label class="ck2 sub"><input type="checkbox" id="s_lq">Quét thanh khoản (LQ)</label>
- <label class="ck2 sub"><input type="checkbox" id="s_pd">Vùng Premium / Discount (khung ngày)</label>
- <label class="ck2"><input type="checkbox" id="s_ict"><b>ICT Concepts</b></label>
- <label class="ck2 sub"><input type="checkbox" id="s_eq">EQH / EQL trên biểu đồ</label>
- <label class="ck2 sub"><input type="checkbox" id="s_kz">Killzone (khung 15m trở xuống)</label>
- <label class="ck2 sub"><input type="checkbox" id="s_ictsig">Tín hiệu displacement và volume imbalance</label>
  <label class="ck2"><input type="checkbox" id="s_plan"><b>Kế hoạch lệnh trên biểu đồ</b></label>
-</div>
+</div></details></div>
 
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
@@ -182,7 +220,7 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
 
 <script>
 const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK'];
-let sym='BTC',iv='1d',N=60,FETCH=300,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false,selH='';
+let sym='BTC',iv='1d',N=120,FETCH=300,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false,selH='';
 const $=id=>document.getElementById(id);
 
 /* ---- gọi API: OKX trước, lỗi thì chuyển sang Bybit (đều gọi thẳng từ trình duyệt, không cần khóa) ---- */
@@ -499,7 +537,9 @@ function smcSetups(a){
  const setup=isL=>{
   const z=isL?(touched.find(o=>o.up)||obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0])
              :(touched.find(o=>!o.up)||obs.filter(o=>!o.up&&o.bot>px).sort((x,y)=>x.bot-y.bot)[0]);
-  if(!z)return {isL,none:true};
+  const tOk=isL?S.trend===1:S.trend===-1;
+  const trTxt=S.trend===1?'tăng':S.trend===-1?'giảm':'chưa rõ';
+  if(!z)return {isL,none:true,reason:'Chưa có OB '+(isL?'tăng':'giảm')+' phù hợp để vào lệnh.'};
   const hit=touched.includes(z);
   const entry=hit?px:(isL?z.top:z.bot);
   const sl=isL?z.bot*.998:z.top*1.002;
@@ -510,7 +550,9 @@ function smcSetups(a){
   const reward=tp==null?null:Math.abs(tp-entry)/entry*100;
   const rr=reward==null||risk<=0?null:reward/risk;
   const sg=isL?upSig:dnSig;
-  const ready=hit&&sg&&rr!=null&&rr>=2;
+  if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+(isL?'LONG':'SHORT')+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
+  if(rr==null||rr<2)return {isL,none:true,reason:'Chưa có kịch bản '+(isL?'LONG':'SHORT')+' đủ điều kiện: RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:2.'};
+  const ready=hit&&sg;
   return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg,ready};
  };
  return {I,S,obs,touched,sigs,sets:[setup(true),setup(false)],upSig,dnSig,px};
@@ -604,7 +646,7 @@ function renderAlerts(){
  const dot={up:UPC,dn:DNC,neu:NEU};
  const card=s=>{
   const name=s.isL?'LONG':'SHORT',c=s.isL?UPC:DNC;
-  if(s.none)return '<div class="al-card" style="border-color:'+GRY+'"><div class="al-h"><span class="al-badge" style="background:'+GRY+'">'+name+'</span><span class="al-st" style="color:'+GRY+';border-color:'+GRY+'">KHÔNG CÓ OB</span></div><div class="al-zone">Chưa có OB '+(s.isL?'tăng':'giảm')+' phù hợp để vào lệnh.</div></div>';
+  if(s.none)return '<div class="al-card" style="border-color:'+GRY+'"><div class="al-h"><span class="al-badge" style="background:'+GRY+'">'+name+'</span><span class="al-st" style="color:'+GRY+';border-color:'+GRY+'">KHÔNG ĐỦ ĐIỀU KIỆN</span></div><div class="al-zone">'+s.reason+'</div></div>';
   let st,sc;
   if(s.ready){st='LỆNH ĐẸP';sc=UPC}
   else if(!s.hit){st='CHỜ · chưa chạm OB';sc=GRY}
@@ -911,7 +953,7 @@ const CB=[
  ['s_kz',()=>ICT.kz,v=>{ICT.kz=v}],
  ['s_ictsig',()=>ICT.sig,v=>{ICT.sig=v}],
  ['s_plan',()=>PLAN,v=>{PLAN=v}]];
-function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});$('bS').classList.toggle('on',SMC)}
+function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});$('bS').classList.toggle('on',SMC);$('smcSub').classList.toggle('off',!SMC);$('ictSub').classList.toggle('off',!ICT.on)}
 CB.forEach(([id,get,set])=>{$(id).onchange=e=>{set(e.target.checked);saveSettings();syncSet();drawChart();renderAlerts()}});
 syncSet();
 
@@ -919,7 +961,7 @@ syncSet();
 $('sym').innerHTML=COINS.map(c=>'<option>'+c+'</option>').join('');
 $('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';drawLive();drawList();pullKl()};
 $('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()};
-function setN(v){N=Math.max(10,Math.min(120,v||60));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()}
+function setN(v){N=Math.max(10,Math.min(120,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('grid').onclick=e=>{const c=e.target.closest('.hc');if(!c)return;selT=KL[+c.dataset.i].t;drawKl()};
 $('hgrid').onclick=e=>{const c=e.target.closest('.hc');if(!c)return;selH=(selH===c.dataset.k)?'':c.dataset.k;drawKl()};
