@@ -147,14 +147,15 @@ let sym='BTC',iv='1d',N=60,FETCH=300,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,
 const $=id=>document.getElementById(id);
 
 /* ---- gọi API: OKX trước, lỗi thì chuyển sang Bybit (đều gọi thẳng từ trình duyệt, không cần khóa) ---- */
-function jget(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),8000))])}
+function jget(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),15000))])}
 const OKX_BAR={'1m':'1m','5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'},BYB_BAR={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
 const EX=[
  {name:'OKX',
   async ticks(){
-   const j=await jget('https://www.okx.com/api/v5/market/tickers?instType=SPOT');
-   if(j.code!=='0')throw new Error('OKX '+j.msg);
-   const o={};j.data.forEach(d=>{const c=d.instId.replace('-USDT','');if(d.instId.endsWith('-USDT')&&COINS.includes(c))o[c]={lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:d.volCcy24h}});
+   const r=await Promise.allSettled(COINS.map(c=>jget('https://www.okx.com/api/v5/market/ticker?instId='+c+'-USDT')));
+   const o={};
+   r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.code!=='0'||!x.value.data||!x.value.data[0])return;const d=x.value.data[0];o[COINS[i]]={lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:d.volCcy24h}});
+   if(!Object.keys(o).length)throw new Error('không có dữ liệu');
    return o},
   async klines(c,iv,n){
    const j=await jget('https://www.okx.com/api/v5/market/candles?instId='+c+'-USDT&bar='+OKX_BAR[iv]+'&limit='+n);
@@ -162,9 +163,10 @@ const EX=[
    return j.data.slice().reverse().map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+(a[7]||a[6]*a[4])}))}},
  {name:'Bybit',
   async ticks(){
-   const j=await jget('https://api.bybit.com/v5/market/tickers?category=spot');
-   if(j.retCode!==0)throw new Error('Bybit '+j.retMsg);
-   const o={};j.result.list.forEach(d=>{const c=d.symbol.replace('USDT','');if(d.symbol===c+'USDT'&&COINS.includes(c))o[c]={lastPrice:d.lastPrice,openPrice:d.prevPrice24h,highPrice:d.highPrice24h,lowPrice:d.lowPrice24h,quoteVolume:d.turnover24h}});
+   const r=await Promise.allSettled(COINS.map(c=>jget('https://api.bybit.com/v5/market/tickers?category=spot&symbol='+c+'USDT')));
+   const o={};
+   r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.retCode!==0)return;const d=x.value.result.list[0];if(!d)return;o[COINS[i]]={lastPrice:d.lastPrice,openPrice:d.prevPrice24h,highPrice:d.highPrice24h,lowPrice:d.lowPrice24h,quoteVolume:d.turnover24h}});
+   if(!Object.keys(o).length)throw new Error('không có dữ liệu');
    return o},
   async klines(c,iv,n){
    const j=await jget('https://api.bybit.com/v5/market/kline?category=spot&symbol='+c+'USDT&interval='+BYB_BAR[iv]+'&limit='+n);
@@ -234,7 +236,7 @@ async function pullKl(){
   const s0=sym,v0=iv;
   ALL=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH);KL=ALL.slice(-N);KLK=s0+'|'+v0;
   drawKl();
- }catch(e){$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
+ KERR='';}catch(e){KERR='Không tải được nến: '+e.message;drawChart();$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
 }
 function drawKl(){
  if(!KL.length)return;
@@ -258,12 +260,18 @@ function drawKl(){
  drawDet();drawPat();drawChart();
 }
 /* ---- biểu đồ nến (vẽ canvas, kiểu TradingView) ---- */
-let PTA=[],CH=null,DR=null;
+let PTA=[],CH=null,DR=null,KERR='';
 const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
 function drawChart(){
- const cv=$('cv');if(!cv||!ALL.length)return;
+ const cv=$('cv');if(!cv)return;
+ if(!ALL.length){
+  const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+  const d=window.devicePixelRatio||1;cv.width=Math.round(w*d);cv.height=Math.round(h*d);
+  const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle='#fff';g0.fillRect(0,0,w,h);
+  g0.fillStyle=KERR?'#f23645':'#7d7d7d';g0.font='12px monospace';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
+ }
  $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);cv.classList.toggle('free',!AUTO);
  const dpr=window.devicePixelRatio||1,cw=cv.clientWidth,chh=cv.clientHeight;
  if(!cw)return;
