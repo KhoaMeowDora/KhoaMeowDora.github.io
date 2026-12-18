@@ -99,7 +99,7 @@ select option{background:#000}
 .err{color:var(--red)}
 .chw{border:1px solid #8a7f66;background:#f6efdc}
 #cv{display:block;width:100%;height:clamp(500px,80vh,860px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#cv.free{touch-action:none}
+#cv.free,#cv.xh{touch-action:none}
 .cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .cbar .bt{display:flex;gap:4px}
 .cbar button{font:inherit;font-size:12px;min-width:36px;height:30px;background:#000;color:var(--dim);border:1px solid var(--line);cursor:pointer;padding:0 6px}
@@ -196,7 +196,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
  <div class="chw"><canvas id="cv"></canvas></div>
  <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
-  <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+  <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
  
 
@@ -428,6 +428,7 @@ function drawKl(){
 }
 /* ---- biểu đồ nến (vẽ canvas, kiểu TradingView) ---- */
 let PTA=[],CH=null,DR=null,KERR='';
+let XH=null,XON=false;try{XON=matchMedia('(pointer:fine)').matches}catch(e){}   /* con trỏ chữ thập: máy tính bật sẵn, điện thoại bấm nút ✛ */
 const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
@@ -877,7 +878,7 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
   const rg0=(thi-tlo)||Math.abs(thi)*.01||1;tlo-=rg0*CHART.pb/100;thi+=rg0*CHART.pt/100;
  }
  RNG={tlo,thi};
- CH={step,W,n,start,V,RB,H};
+ CH={step,W,n,start,V,RB,H,TP,tlo,thi,U};
  const Y=v=>TP+(thi-T(v))/(thi-tlo)*H,X=i=>i*step+step/2;
  const lo=U(tlo),hi=U(thi);
  g.fillStyle=CHART.bg;g.fillRect(0,0,cw,chh);
@@ -942,7 +943,8 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  g.fillStyle='#fff';g.textAlign='left';
  g.fillText(fp(L.c),W+5,ly-6);g.fillText(cd(L.t+(DUR[iv]||0)-Date.now()),W+5,ly+8);
  /* dòng O H L C */
- const k=(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
+ const xi=(XON&&XH&&XH.x>=0&&XH.x<W&&XH.y>=TP&&XH.y<=TP+H)?Math.min(n-1,Math.max(0,Math.floor(XH.x/step))):-1;
+ const k=(xi>=0&&VK[xi])||(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
  g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';
  g.fillStyle=CHART.bg;g.fillRect(0,0,W,TP-4);
  sigDraw(g,start,end,step,TP,W,Y);
@@ -951,6 +953,16 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  g.fillText(head,6,12);
  g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
  g.fillText(pc(pc2),6+g.measureText(head).width,12);
+ /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
+ if(xi>=0){
+  const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(XH.y)+.5,price=U(thi-(XH.y-TP)/H*(thi-tlo));
+  g.save();g.strokeStyle='#3b3a36';g.lineWidth=1;g.setLineDash([4,3]);
+  g.beginPath();g.moveTo(0,cyp);g.lineTo(W,cyp);g.moveTo(cxp,TP);g.lineTo(cxp,TP+H);g.stroke();g.restore();
+  pill(g,cw-2,XH.y,fp(price),'#3b3a36');
+  const d=new Date(VK[xi].t),z2=q=>(q<10?'0':'')+q,tt=iv==='1d'||iv==='1w'||iv==='1M'?z2(d.getDate())+'/'+z2(d.getMonth()+1)+'/'+d.getFullYear():z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes());
+  g.font='bold 9px "DejaVu Sans Mono",monospace';const tw=g.measureText(tt).width+10,tx=Math.max(0,Math.min(W-tw,cxp-tw/2));
+  g.fillStyle='#3b3a36';g.fillRect(tx,TP+H+3,tw,13);g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(tt,tx+5,TP+H+9.5);
+ }
 }
 function applyPat(){
  $('patsec').style.display=SHOWPAT?'':'none';
@@ -1023,15 +1035,23 @@ function zoomTo(n,x,idx0){
  const PT=new Map();let PZ=null;
  const pts=()=>[...PT.values()],pdist=()=>{const a=pts();return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
  const left=()=>cv.getBoundingClientRect().left;
+ const xy=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+ cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&XH){XH=null;reqDraw()}});
+ const bX=$('bX');
+ const xSync=()=>{bX.classList.toggle('on',XON);let c=false;try{c=matchMedia('(pointer:coarse)').matches}catch(_){}cv.classList.toggle('xh',XON&&c)};
+ bX.onclick=()=>{XON=!XON;if(!XON)XH=null;xSync();reqDraw()};xSync();
  cv.addEventListener('pointerdown',e=>{
   if(!CH)return;
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  const tch=XON&&e.pointerType!=='mouse';
+  if(tch&&PT.size===1){XH=xy(e);reqDraw()}
   if(PT.size===2){const a=pts(),mx=(a[0].x+a[1].x)/2-left();DR=null;PZ={d:pdist(),n:N,idx:CH.start+mx/CH.step}}
-  else if(PT.size===1)DR={x:e.clientX,y:e.clientY,off:OFF,lo:manLo,hi:manHi,mv:false};
+  else if(PT.size===1&&!tch)DR={x:e.clientX,y:e.clientY,off:OFF,lo:manLo,hi:manHi,mv:false};
  });
  cv.addEventListener('pointermove',e=>{
   if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(XON&&(e.pointerType==='mouse'||(PT.has(e.pointerId)&&PT.size===1))){XH=xy(e);if(!DR)reqDraw()}
   if(PZ&&PT.size>=2){const a=pts();zoomTo(PZ.n*PZ.d/pdist(),(a[0].x+a[1].x)/2-left(),PZ.idx);return}
   if(!DR||!CH)return;
   const ddx=e.clientX-DR.x,ddy=e.clientY-DR.y;
