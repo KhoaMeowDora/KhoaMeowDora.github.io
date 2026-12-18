@@ -138,6 +138,28 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
 .indbox{margin-top:6px;border:1px solid var(--line);min-width:min(300px,100%)}
 details.ind summary{list-style:none;cursor:pointer;display:inline-block}
 details.ind summary::-webkit-details-marker{display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:50;padding:10px}
+.mbox{background:#fff;color:#131722;width:min(520px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:8px;font:14px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}
+.mhead b{font-size:20px}
+.mx{background:none;border:0;font-size:18px;cursor:pointer;color:#131722}
+.mtabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid #e0e3eb;overflow-x:auto}
+.mtab{background:none;border:0;padding:10px 12px;cursor:pointer;color:#787b86;border-bottom:2px solid transparent;white-space:nowrap;font:inherit}
+.mtab.on{color:#131722;border-bottom-color:#2962ff}
+.mbody{padding:4px 18px 12px;overflow:auto;flex:1}
+.mh{font-size:12px;color:#787b86;text-transform:uppercase;margin:14px 0 4px}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f0f3fa}
+.mbox input,.mbox select{background:#fff;color:#131722;border:1px solid #e0e3eb;border-radius:4px;font:inherit;padding:4px 6px}
+.mbox input[type=color]{width:40px;height:28px;padding:2px;cursor:pointer}
+.mbox input[type=number]{width:90px}
+.mbox input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#2962ff;appearance:auto;-webkit-appearance:checkbox;border:0}
+.mbox .ck2{color:#131722;border-top:1px solid #f0f3fa;padding:8px 0}
+.mbox .ck2.sub{color:#787b86;padding-left:24px}
+.mfoot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #e0e3eb}
+.mfoot button{padding:8px 16px;border:1px solid #e0e3eb;border-radius:4px;background:#fff;color:#131722;cursor:pointer;font:inherit}
+.mfoot .okb{background:#131722;color:#fff;border-color:#131722}
+.mbox .btn{background:#fff;color:#131722;border:1px solid #e0e3eb;font:inherit;padding:6px 12px;cursor:pointer}
+.off{display:none!important}
 </style>
 </head>
 <body>
@@ -150,17 +172,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="ctl"><label>Khung</label><select id="iv">
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
  <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="120"><button type="button" id="p">+</button></div></div>
- <div class="ctl"><label>Chỉ báo</label><details class="ind"><summary class="btn">Chọn chỉ báo ▾</summary><div class="indbox">
- <label class="ck2"><input type="checkbox" id="s_smc"><b>Smart Money Concepts</b></label>
- <div id="smcSub"><label class="ck2 sub"><input type="checkbox" id="s_bos">Cấu trúc BOS / CHoCH</label>
- <label class="ck2 sub"><input type="checkbox" id="s_ob">Khối lệnh (OB)</label>
- <label class="ck2 sub"><input type="checkbox" id="s_lq">Quét thanh khoản (LQ)</label>
- <label class="ck2 sub"><input type="checkbox" id="s_pd">Vùng Premium / Discount (khung ngày)</label></div>
- <label class="ck2"><input type="checkbox" id="s_ict"><b>ICT Concepts</b></label>
- <div id="ictSub"><label class="ck2 sub"><input type="checkbox" id="s_eq">EQH / EQL trên biểu đồ</label>
- <label class="ck2 sub"><input type="checkbox" id="s_kz">Killzone (khung 15m trở xuống)</label>
- <label class="ck2 sub"><input type="checkbox" id="s_ictsig">Tín hiệu displacement và volume imbalance</label></div>
-</div></details></div>
+ <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
  <div id="live" class="t">…</div>
@@ -170,11 +182,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="cbar"><span class="dim">vuốt ngang để xem nến cũ</span>
   <span class="bt"><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
- <div class="ctl"><label>Cài đặt</label><details class="ind"><summary class="btn">Mở cài đặt ▾</summary><div class="indbox">
- <div class="ck" style="cursor:default"><b>Màu nến</b></div>
- <div class="ctl" style="flex-wrap:wrap;gap:6px 10px;padding:6px 10px"><span class="dim">thân</span><input type="color" id="c_bu" title="Thân nến tăng"><input type="color" id="c_bd" title="Thân nến giảm"><span class="dim">râu</span><input type="color" id="c_wu" title="Râu nến tăng"><input type="color" id="c_wd" title="Râu nến giảm"><span class="dim">viền</span><input type="color" id="c_ku" title="Viền nến tăng"><input type="color" id="c_kd" title="Viền nến giảm"><button type="button" class="btn" id="cReset">Mặc định</button></div>
- <label class="ck2"><input type="checkbox" id="s_plan"><b>Kế hoạch lệnh trên biểu đồ</b></label>
-</div></details></div>
+ 
 
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
@@ -218,8 +226,56 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="tb" id="list"></div>
 </div>
 
+<div id="setModal" class="modal" style="display:none">
+ <div class="mbox">
+  <div class="mhead"><b>Cài đặt</b><button type="button" id="mClose" class="mx">✕</button></div>
+  <div class="mtabs">
+   <button type="button" class="mtab on" data-pane="pCandle">Nến</button>
+   <button type="button" class="mtab" data-pane="pChart">Biểu đồ</button>
+   <button type="button" class="mtab" data-pane="pInd">Chỉ báo</button>
+   <button type="button" class="mtab" data-pane="pPlan">Kế hoạch</button>
+  </div>
+  <div class="mbody">
+   <div class="mpane" id="pCandle">
+    <div class="mh">Thân nến</div>
+    <div class="mrow"><span>Tăng / giảm</span><span><input type="color" id="c_bu"> <input type="color" id="c_bd"></span></div>
+    <div class="mh">Râu nến</div>
+    <div class="mrow"><span>Tăng / giảm</span><span><input type="color" id="c_wu"> <input type="color" id="c_wd"></span></div>
+    <div class="mh">Viền nến</div>
+    <div class="mrow"><span>Tăng / giảm</span><span><input type="color" id="c_ku"> <input type="color" id="c_kd"></span></div>
+    <div class="mrow"><span></span><button type="button" class="btn" id="cReset">Mặc định nến</button></div>
+   </div>
+   <div class="mpane" id="pChart" style="display:none">
+    <div class="mh">Kiểu cơ bản</div>
+    <div class="mrow"><span>Nền biểu đồ</span><input type="color" id="c_bg"></div>
+    <div class="mrow"><span>Đường lưới dọc</span><input type="checkbox" id="g_v"></div>
+    <div class="mrow"><span>Đường lưới ngang</span><input type="checkbox" id="g_h"></div>
+    <div class="mrow"><span>Màu lưới</span><input type="color" id="g_color"></div>
+    <div class="mrow"><span>Kiểu lưới</span><select id="g_style"><option value="dotted">Chấm</option><option value="dashed">Đứt</option><option value="solid">Liền</option></select></div>
+    <div class="mrow"><span>Đường giá hiện tại</span><input type="color" id="p_color"></div>
+    <div class="mh">Chữ</div>
+    <div class="mrow"><span>Màu chữ</span><input type="color" id="c_txt"></div>
+    <div class="mrow"><span>Cỡ chữ</span><select id="t_size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></div>
+    <div class="mh">Lề</div>
+    <div class="mrow"><span>Trên đầu (%)</span><input type="number" id="m_top" min="0" max="50"></div>
+    <div class="mrow"><span>Đáy (%)</span><input type="number" id="m_bot" min="0" max="50"></div>
+    <div class="mrow"><span>Phải (số nến trống)</span><input type="number" id="m_right" min="0" max="30"></div>
+   </div>
+   <div class="mpane" id="pInd" style="display:none">
+    <label class="ck2 "><input type="checkbox" id="s_smc"><b>Smart Money Concepts</b></label>
+    <div id="smcSub"><label class="ck2 sub"><input type="checkbox" id="s_bos">Cấu trúc BOS / CHoCH</label><label class="ck2 sub"><input type="checkbox" id="s_ob">Khối lệnh (OB)</label><label class="ck2 sub"><input type="checkbox" id="s_lq">Quét thanh khoản (LQ)</label><label class="ck2 sub"><input type="checkbox" id="s_pd">Vùng Premium / Discount (khung ngày)</label></div>
+    <label class="ck2 "><input type="checkbox" id="s_ict"><b>ICT Concepts</b></label>
+    <div id="ictSub"><label class="ck2 sub"><input type="checkbox" id="s_eq">EQH / EQL trên biểu đồ</label><label class="ck2 sub"><input type="checkbox" id="s_kz">Killzone (khung 15m trở xuống)</label><label class="ck2 sub"><input type="checkbox" id="s_ictsig">Tín hiệu displacement và volume imbalance</label></div>
+   </div>
+   <div class="mpane" id="pPlan" style="display:none">
+    <label class="ck2 "><input type="checkbox" id="s_plan"><b>Kế hoạch lệnh trên biểu đồ</b></label>
+   </div>
+  </div>
+  <div class="mfoot"><button type="button" id="mReset">Mặc định</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
+ </div>
+</div>
 <script>
-const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK'];
+const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];
 let sym='BTC',iv='1d',N=120,FETCH=300,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false,selH='';
 const $=id=>document.getElementById(id);
 
@@ -231,7 +287,7 @@ const EX=[
   async ticks(){
    const r=await Promise.allSettled(COINS.map(c=>jget('https://www.okx.com/api/v5/market/ticker?instId='+c+'-USDT-SWAP')));
    const o={};
-   r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.code!=='0'||!x.value.data||!x.value.data[0])return;const d=x.value.data[0];o[COINS[i]]={lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:(+d.volCcy24h)*(+d.last)}});
+   r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.code!=='0'||!x.value.data||!x.value.data[0])return;const d=x.value.data[0];o[COINS[i]]={lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:(+d.volCcy24h)*(+d.last),src:'OKX'}});
    if(!Object.keys(o).length)throw new Error('không có dữ liệu');
    return o},
   async klines(c,iv,n){
@@ -242,7 +298,7 @@ const EX=[
   async ticks(){
    const r=await Promise.allSettled(COINS.map(c=>jget('https://api.bybit.com/v5/market/tickers?category=linear&symbol='+c+'USDT')));
    const o={};
-   r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.retCode!==0)return;const d=x.value.result.list[0];if(!d)return;o[COINS[i]]={lastPrice:d.lastPrice,openPrice:d.prevPrice24h,highPrice:d.highPrice24h,lowPrice:d.lowPrice24h,quoteVolume:d.turnover24h}});
+   r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.retCode!==0)return;const d=x.value.result.list[0];if(!d)return;o[COINS[i]]={lastPrice:d.lastPrice,openPrice:d.prevPrice24h,highPrice:d.highPrice24h,lowPrice:d.lowPrice24h,quoteVolume:d.turnover24h,src:'Bybit'}});
    if(!Object.keys(o).length)throw new Error('không có dữ liệu');
    return o},
   async klines(c,iv,n){
@@ -282,7 +338,7 @@ function drawList(){
  $('list').innerHTML=COINS.map(c=>{
   const k=TK[c];if(!k)return '';
   const ch=(+k.lastPrice/+k.openPrice-1)*100;
-  return '<div class="pr'+(c===sym?' on':'')+'" data-c="'+c+'"><span class="n">'+c+'</span><span class="p">'+fp(k.lastPrice)+'</span><span class="d '+cls(ch)+'">'+pc(ch)+'</span></div>';
+  return '<div class="pr'+(c===sym?' on':'')+'" data-c="'+c+'"><span class="n">'+c+' <small class="dim">'+(k.src||'')+'</small></span><span class="p">'+fp(k.lastPrice)+'</span><span class="d '+cls(ch)+'">'+pc(ch)+'</span></div>';
  }).join('')||'<div class="pr">Chưa có dữ liệu</div>';
 }
 async function pullTk(){
@@ -345,13 +401,17 @@ function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/360
 const CDEF={bu:'#3d7a5a',bd:'#b5462f',wu:'#3d7a5a',wd:'#b5462f',ku:'#3d7a5a',kd:'#b5462f'};
 let CANDLE={...CDEF};
 try{Object.assign(CANDLE,JSON.parse(localStorage.getItem('coinCandle')||'{}'))}catch(e){}
-function cSave(){saveSettings()}
+function cSave(){} /* chỉ lưu khi bấm Ok trong bảng Cài đặt */
 let SMC=true;
 try{SMC=localStorage.getItem('coinSmc')!=='0'}catch(e){}
 let SOPT={bos:true,ob:true,lq:true,pd:true};
 let ICT={on:true,eq:true,kz:true,sig:true};
 let PLAN=true;
-function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN}))}catch(e){}}
+let LAST_SIGS=[];
+const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10};
+let CHART={...CHART_DEF};
+function ldash(){return CHART.gridStyle==='solid'?[]:CHART.gridStyle==='dashed'?[6,4]:[1,3]}
+function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART}))}catch(e){}}
 function loadSettings(){
  try{
   const d=JSON.parse(localStorage.getItem('coinSettings')||'null');
@@ -359,6 +419,7 @@ function loadSettings(){
   if(d.candle)Object.assign(CANDLE,d.candle);
   if(typeof d.smc==='boolean')SMC=d.smc;
   if(d.sopt)Object.assign(SOPT,d.sopt);
+  if(d.chart)Object.assign(CHART,d.chart);
   if(d.ict)Object.assign(ICT,d.ict);
   if(typeof d.plan==='boolean')PLAN=d.plan;
  }catch(e){}
@@ -642,6 +703,7 @@ function renderAlerts(){
  const el=$('alerts');if(!el)return;
  if(ALL.length<40){el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';return}
  const R=smcSetups(ALL),px=R.px;
+ LAST_SIGS=R.sigs;
  const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
  const dot={up:UPC,dn:DNC,neu:NEU};
  const card=s=>{
@@ -670,12 +732,30 @@ function renderAlerts(){
   '<div class="al-list">'+R.sigs.map(x=>'<div class="al-item"><i style="background:'+dot[x.t]+'"></i><span>'+x.msg+'</span></div>').join('')+'</div>'+
   '<div class="al-foot">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
 }
+/* tín hiệu hiển thị ngay trên biểu đồ: góc trên trái, ưu tiên tín hiệu có chiều (tăng/giảm) */
+function sigDraw(g,start,end,step,TP,W){
+ if(!ALL.length||!LAST_SIGS.length||!ICT_OR_SMC_ON())return;
+ const col={up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66'};
+ const ordered=[...LAST_SIGS.filter(x=>x.t!=='neu'),...LAST_SIGS.filter(x=>x.t==='neu')].slice(0,4);
+ const maxW=Math.min(W-12,520),lh=14,x=6,y=TP+6;
+ const maxChars=Math.floor((maxW-16)/6.2);
+ const trunc=m=>m.length>maxChars?m.slice(0,maxChars-1)+'…':m;
+ g.fillStyle='rgba(246,239,220,.9)';
+ g.fillRect(x-2,y-2,maxW,ordered.length*lh+6);
+ g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';g.textBaseline='middle';
+ ordered.forEach((r,k)=>{
+  const yy=y+k*lh+lh/2;
+  g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill();
+  g.fillStyle='#3b3a36';g.fillText(trunc(r.msg),x+12,yy);
+ });
+}
+function ICT_OR_SMC_ON(){return SMC||ICT.on}
 function drawChart(){
  const cv=$('cv');if(!cv)return;
  if(!ALL.length){
   const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   const d=Math.max(2,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);
-  const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle='#f6efdc';g0.fillRect(0,0,w,h);
+  const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle=CHART.bg;g0.fillRect(0,0,w,h);
   g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font='12px monospace';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
  $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);$('bS').classList.toggle('on',SMC);cv.classList.toggle('free',!AUTO);
@@ -684,7 +764,7 @@ function drawChart(){
  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr)}
  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  const AX=78,BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
- const V=Math.min(N,ALL.length),RB=Math.max(3,Math.round(V*.12));
+ const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
  const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/V;
  const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
@@ -692,14 +772,14 @@ function drawChart(){
  if(!AUTO&&manLo!=null){tlo=manLo;thi=manHi}
  else{
   tlo=Math.min(...VK.map(k=>T(k.l)));thi=Math.max(...VK.map(k=>T(k.h)));
-  const pad=(thi-tlo)*.06||Math.abs(thi)*.01||1;tlo-=pad;thi+=pad;
+  const rg0=(thi-tlo)||Math.abs(thi)*.01||1;tlo-=rg0*CHART.pb/100;thi+=rg0*CHART.pt/100;
  }
  RNG={tlo,thi};
  CH={step,W,n,start,V,RB,H};
  const Y=v=>TP+(thi-T(v))/(thi-tlo)*H,X=i=>i*step+step/2;
  const lo=U(tlo),hi=U(thi);
- g.fillStyle='#f6efdc';g.fillRect(0,0,cw,chh);
- g.font='11px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textBaseline='middle';
+ g.fillStyle=CHART.bg;g.fillRect(0,0,cw,chh);
+ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textBaseline='middle';
  /* các mốc giá */
  let ticks=[];
  if(LOG){
@@ -710,14 +790,14 @@ function drawChart(){
   }
  }
  if(!LOG||ticks.length<2){const st=nice(hi-lo,6);ticks=[];for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)ticks.push(v)}
- g.strokeStyle='#c9bfa6';g.lineWidth=1;g.setLineDash([1,3]);g.fillStyle='#3b3a36';g.textAlign='left';
+ g.strokeStyle=CHART.gridH?CHART.gridColor:'rgba(0,0,0,0)';g.lineWidth=1;g.setLineDash(ldash());g.fillStyle=CHART.textColor;g.textAlign='left';
  ticks.forEach(v=>{const y=Math.round(Y(v))+.5;if(y<TP-2||y>TP+H+2)return;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.fillText(fp(v),W+6,y)});
  /* lưới + trục thời gian */
  g.textAlign='center';
  const every=Math.max(1,Math.ceil(76/step));
  for(let i=n-1;i>=0;i-=every){
   const x=Math.round(X(i))+.5,t=VK[i].t;
-  g.beginPath();g.moveTo(x,TP);g.lineTo(x,TP+H);g.stroke();
+  g.strokeStyle=CHART.gridV?CHART.gridColor:'rgba(0,0,0,0)';g.beginPath();g.moveTo(x,TP);g.lineTo(x,TP+H);g.stroke();
   if(x>18&&x<W-18)g.fillText(iv==='1d'||tlab(t)==='00:00'?dlab(t):tlab(t),x,TP+H+12);
  }
  g.setLineDash([]);
@@ -738,6 +818,7 @@ function drawChart(){
   g.fillRect(bx,y1,bw,bh);
   g.lineWidth=1;g.strokeStyle=up?CANDLE.ku:CANDLE.kd;g.strokeRect(bx+.5,y1+.5,bw-1,bh-1);
  });
+ sigDraw(g,start,end,step,TP,W);
  /* đánh dấu mô hình nến */
  VK.forEach((k,i)=>{
   const ps=SHOWPAT&&PTA[start+i];if(!ps||!ps.length)return;
@@ -750,15 +831,15 @@ function drawChart(){
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
  const L=ALL[ALL.length-1],yl=Y(L.c),col=L.c>=L.o?'#3d7a5a':'#b5462f',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
- if(yl>=TP&&yl<=TP+H){g.strokeStyle=col;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,Math.round(yl)+.5);g.lineTo(W,Math.round(yl)+.5);g.stroke();g.setLineDash([])}
+ if(yl>=TP&&yl<=TP+H){g.strokeStyle=CHART.priceColor;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,Math.round(yl)+.5);g.lineTo(W,Math.round(yl)+.5);g.stroke();g.setLineDash([])}
  g.fillStyle=col;g.fillRect(W,ly-17,AX,34);
  g.fillStyle='#fff';g.textAlign='left';
  g.fillText(fp(L.c),W+5,ly-6);g.fillText(cd(L.t+(DUR[iv]||0)-Date.now()),W+5,ly+8);
  /* dòng O H L C */
  const k=(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
  g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';
- g.fillStyle='#f6efdc';g.fillRect(0,0,W,TP-4);
- g.fillStyle='#3b3a36';
+ g.fillStyle=CHART.bg;g.fillRect(0,0,W,TP-4);
+ g.fillStyle=CHART.textColor;
  const head=sym+'USDT · '+iv+'  O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
  g.fillText(head,6,12);
  g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
@@ -954,7 +1035,41 @@ const CB=[
  ['s_ictsig',()=>ICT.sig,v=>{ICT.sig=v}],
  ['s_plan',()=>PLAN,v=>{PLAN=v}]];
 function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});$('bS').classList.toggle('on',SMC);$('smcSub').classList.toggle('off',!SMC);$('ictSub').classList.toggle('off',!ICT.on)}
-CB.forEach(([id,get,set])=>{$(id).onchange=e=>{set(e.target.checked);saveSettings();syncSet();drawChart();renderAlerts()}});
+CB.forEach(([id,get,set])=>{$(id).onchange=e=>{set(e.target.checked);syncSet();drawChart();renderAlerts()}});
+syncSet();
+
+
+/* ---- bảng Cài đặt: Ok lưu, Hủy bỏ khôi phục như lúc mở ---- */
+const CHARTIN=[['c_bg','bg','color'],['g_color','gridColor','color'],['p_color','priceColor','color'],['c_txt','textColor','color'],
+ ['g_v','gridV','bool'],['g_h','gridH','bool'],['g_style','gridStyle','str'],
+ ['t_size','textSize','int'],['m_top','pt','int'],['m_bot','pb','int'],['m_right','mr','int']];
+CHARTIN.forEach(([id,key,t])=>{
+ const h=e=>{const v=t==='bool'?e.target.checked:t==='int'?(parseInt(e.target.value,10)||0):e.target.value;CHART[key]=v;drawChart()};
+ $(id).oninput=h;$(id).onchange=h;
+});
+function syncChartUI(){
+ $('c_bg').value=CHART.bg;$('g_color').value=CHART.gridColor;$('p_color').value=CHART.priceColor;$('c_txt').value=CHART.textColor;
+ $('g_v').checked=CHART.gridV;$('g_h').checked=CHART.gridH;$('g_style').value=CHART.gridStyle;
+ $('t_size').value=CHART.textSize;$('m_top').value=CHART.pt;$('m_bot').value=CHART.pb;$('m_right').value=CHART.mr;
+}
+function snapState(){return JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART})}
+function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);SMC=d.smc;Object.assign(SOPT,d.sopt);Object.assign(ICT,d.ict);PLAN=d.plan;Object.assign(CHART,d.chart)}
+function syncModal(){cInit();syncChartUI();syncSet()}
+let SNAP=null;
+function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
+function closeSettings(keep){
+ if(keep)saveSettings();else if(SNAP)restoreState(SNAP);
+ SNAP=null;syncModal();$('setModal').style.display='none';drawChart();renderAlerts();
+}
+$('openSet').onclick=openSettings;
+$('mOk').onclick=()=>closeSettings(true);
+$('mCancel').onclick=()=>closeSettings(false);
+$('mClose').onclick=()=>closeSettings(false);
+$('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);Object.assign(SOPT,{bos:true,ob:true,lq:true,pd:true});Object.assign(ICT,{on:true,eq:true,kz:true,sig:true});PLAN=true;SMC=true;Object.assign(CHART,CHART_DEF);syncModal();drawChart();renderAlerts()};
+document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.mpane').forEach(pn=>pn.style.display=pn.id===b.dataset.pane?'':'none');
+});
 syncSet();
 
 /* ---- điều khiển ---- */
