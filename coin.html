@@ -310,6 +310,10 @@ details.ind summary::-webkit-details-marker{display:none}
 const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];
 let sym='BTC',iv='1d',N=120,FETCH=1000,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false,selH='';
 const $=id=>document.getElementById(id);
+/* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
+const IVS=['1m','5m','10m','15m','1h','4h','1d'];
+function viewSave(){try{localStorage.setItem('coinView',JSON.stringify({sym,iv,N,LOG}))}catch(e){}}
+try{const d=JSON.parse(localStorage.getItem('coinView')||'null');if(d){if(COINS.includes(d.sym))sym=d.sym;if(IVS.includes(d.iv))iv=d.iv;if(d.N>=10&&d.N<=300)N=Math.round(d.N);LOG=!!d.LOG}}catch(e){}
 
 /* ---- gọi API: chỉ dùng Bybit (gọi thẳng từ trình duyệt, không cần khóa) ---- */
 function jget(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),15000))])}
@@ -390,6 +394,7 @@ function agg10(a){
 }
 async function pullKl(){
  if(document.hidden)return;
+ viewSave();
  if(WSS!==sym)wsConnect();
  if(KLK!==sym+'|'+iv){ALL=[];KL=[];KERR='';drawChart()}   /* đổi coin/khung: bỏ dữ liệu cũ, hiện "Đang tải nến…" */
  try{
@@ -1008,7 +1013,7 @@ function zoomTo(n,x,idx0){
  const V2=Math.min(N,ALL.length);
  OFF=ALL.length-(idx-ax*V2/CH.W+V2);
  reqDraw();
- clearTimeout(zoomTo._h);zoomTo._h=setTimeout(()=>{if(KL.length)drawKl()},250);   /* cập nhật thống kê sau khi dừng thu phóng */
+ clearTimeout(zoomTo._h);zoomTo._h=setTimeout(()=>{viewSave();if(KL.length)drawKl()},250);   /* cập nhật thống kê sau khi dừng thu phóng */
 }
 /* ---- vuốt ngang để xem nến cũ; chạm để chọn nến; chụm 2 ngón để thu phóng ---- */
 (()=>{
@@ -1049,7 +1054,7 @@ function zoomTo(n,x,idx0){
  $('bZi').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
  $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
  $('bA').onclick=()=>{AUTO=!AUTO;if(!AUTO&&RNG){manLo=RNG.tlo;manHi=RNG.thi}drawChart()};
- $('bL').onclick=()=>{LOG=!LOG;AUTO=true;drawChart()};
+ $('bL').onclick=()=>{LOG=!LOG;AUTO=true;viewSave();drawChart()};
  $('bS').onclick=()=>{SMC=!SMC;saveSettings();syncSet();drawChart()};
  $('bR').onclick=()=>{OFF=0;drawChart()};
  $('bM').onclick=()=>{SHOWPAT=!SHOWPAT;try{localStorage.setItem('coinPat',SHOWPAT?'1':'0')}catch(e){}applyPat();if(KL.length)drawKl()};
@@ -1192,10 +1197,13 @@ function syncModal(){cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
- if(keep)saveSettings();else if(SNAP)restoreState(SNAP);
+ if(keep)saveSettings();else if(SNAP){restoreState(SNAP);saveSettings()}
  SNAP=null;syncModal();$('setModal').style.display='none';drawChart();renderAlerts();
 }
 $('openSet').onclick=openSettings;
+$('setModal').addEventListener('input',saveSettings);      /* lưu ngay mỗi lần đổi: tải lại trang giữa chừng vẫn không mất */
+$('setModal').addEventListener('change',saveSettings);
+$('setModal').addEventListener('click',e=>{if(e.target.closest('#mReset,#cReset'))saveSettings()});
 $('mOk').onclick=()=>closeSettings(true);
 $('mCancel').onclick=()=>closeSettings(false);
 $('mClose').onclick=()=>closeSettings(false);
@@ -1257,6 +1265,7 @@ setInterval(scanGoodTrades,60000);
 
 /* ---- điều khiển ---- */
 $('sym').innerHTML=COINS.map(c=>'<option>'+c+'</option>').join('');
+$('sym').value=sym;$('iv').value=iv;$('n').value=N;
 $('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';drawLive();drawList();pullKl()};
 $('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()};
 function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()}
