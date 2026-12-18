@@ -33,6 +33,7 @@ select option{background:#000}
 .num{font-size:34px;font-weight:bold;margin:4px 0 2px;text-shadow:0 0 8px rgba(77,255,122,.35)}
 .num.dn{text-shadow:0 0 8px rgba(255,92,92,.35)}
 .sub b{color:var(--amber)}
+.sub b.up{color:var(--gbright)}.sub b.dn{color:var(--red)}
 .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .chip{color:var(--dim);font-size:12px}
 .chip::before{content:"[ "}.chip::after{content:" ]"}
@@ -52,6 +53,15 @@ select option{background:#000}
 .pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:var(--red)}
+.c{position:relative}
+.mk{position:absolute;top:2px;right:3px;font-size:9px;line-height:1;color:#fff;text-shadow:0 0 3px #000}
+.pt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;border-top:1px solid var(--line);cursor:pointer;padding:5px 8px}
+.pt:first-child{border-top:0}
+.pt .d0{width:46px;color:var(--dim);font-size:12px}
+.pt .nm{font-weight:bold}
+.pt .ds{flex-basis:100%;padding-left:54px;color:var(--dim);font-size:12px}
+.pt.sel{background:#0d1a10}
+.tgl{display:inline-block;margin-left:6px;font-size:11px;font-weight:normal;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -74,6 +84,10 @@ select option{background:#000}
  <div class="sec">BẢNG NẾN <span>chạm vào ô để xem chi tiết</span></div>
  <div class="grid" id="grid"></div>
  <div id="det" class="t"></div>
+
+ <div class="sec">MÔ HÌNH NẾN <span id="ptl">15 nến gần nhất · chạm để chọn nến</span></div>
+ <div class="tb" id="pat"></div>
+ <div class="dim" style="margin-top:4px">▲ tăng · ▼ giảm · ◆ trung tính. Chỉ là tín hiệu tham khảo; nến cuối chưa đóng nên có thể đổi.</div>
 
  <div class="sec">TOP COIN <span>chạm để chọn</span></div>
  <div class="tb" id="list"></div>
@@ -121,12 +135,12 @@ async function viaEx(m,...args){
 function setSt(ok,msg){const s=$('st');s.textContent=msg;s.className=ok?'':'err'}
 
 /* ---- định dạng ---- */
-function fp(x){x=+x;return x>=1000?x.toLocaleString('en-US',{maximumFractionDigits:2}):x>=1?x.toFixed(4):x.toFixed(6)}
+function fp(x){x=+x;return x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:x>=100?2:x>=1?4:6})}
 function pc(x){return (x>0?'+':'')+x.toFixed(2)+'%'}
 function cls(x){return x>=0?'up':'dn'}
 function vol(x){x=+x;return x>=1e9?(x/1e9).toFixed(2)+' tỷ':x>=1e6?(x/1e6).toFixed(2)+' triệu':x.toLocaleString('en-US',{maximumFractionDigits:0})}
 const TZ={timeZone:'Asia/Ho_Chi_Minh'};
-function dlab(t){return new Date(t).toLocaleDateString('vi-VN',{...TZ,day:'2-digit',month:'2-digit'})}
+function dlab(t){const p=new Intl.DateTimeFormat('en-GB',{...TZ,day:'2-digit',month:'2-digit'}).formatToParts(new Date(t)),g=k=>p.find(x=>x.type===k).value;return g('day')+'/'+g('month')}
 function tlab(t){return new Date(t).toLocaleTimeString('en-GB',{...TZ,hour:'2-digit',minute:'2-digit',hour12:false})}
 
 /* ---- khối giá hiện tại + danh sách top coin ---- */
@@ -178,15 +192,68 @@ function drawKl(){
  $('grid').innerHTML=KL.map((k,i)=>{
   const a=(.1+.6*Math.min(1,Math.abs(P[i])/mx)).toFixed(2);
   const bg=P[i]>=0?'rgba(0,210,74,'+a+')':'rgba(255,92,92,'+a+')';
-  return '<div class="c'+(i===selIdx?' sel':'')+'" data-i="'+i+'" style="background:'+bg+'"><b>'+pc(P[i])+'</b><i>'+dlab(k.t)+(iv==='1d'?'':'<br>'+tlab(k.t))+'</i></div>';
+  return '<div class="c'+(i===selIdx?' sel':'')+'" data-i="'+i+'" style="background:'+bg+'"><b>'+pc(P[i])+'</b><i>'+dlab(k.t)+(iv==='1d'?'':'<br>'+tlab(k.t))+'</i>'+mkOf(pats(i))+'</div>';
  }).join('');
- drawDet();
+ drawDet();drawPat();
+}
+/* ---- mô hình nến ---- */
+const bd=x=>Math.abs(x.c-x.o),rg=x=>x.h-x.l,bu=x=>x.c>x.o,be=x=>x.c<x.o;
+function pats(i){
+ const k=KL[i],out=[],avg=KL.reduce((s,x)=>s+bd(x),0)/KL.length||1e-9;
+ const add=(n,t,d)=>out.push({n,t,d});
+ const trend=s=>s>=4?Math.sign(KL[s-1].c-KL[s-4].c):0;   /* 1 = đang tăng, -1 = đang giảm */
+ /* 1 nến */
+ if(rg(k)>0){
+  const b=bd(k),r=rg(k),u=k.h-Math.max(k.o,k.c),l=Math.min(k.o,k.c)-k.l,T=trend(i);
+  if(b<=r*.1)add('Doji','neu','Giá mở ≈ giá đóng, thị trường lưỡng lự');
+  else if(b>=r*.9&&b>avg){bu(k)?add('Marubozu tăng','up','Thân dài, gần như không có bóng: phe mua áp đảo'):add('Marubozu giảm','dn','Thân dài, gần như không có bóng: phe bán áp đảo')}
+  else if(l>=2*b&&u<=b*.5&&b<=r*.35){
+   if(T<0)add('Búa','up','Bóng dưới dài sau nhịp giảm: lực mua đỡ giá, có thể đảo chiều tăng');
+   else if(T>0)add('Người treo cổ','dn','Bóng dưới dài sau nhịp tăng: cảnh báo đảo chiều giảm')}
+  else if(u>=2*b&&l<=b*.5&&b<=r*.35){
+   if(T<0)add('Búa ngược','up','Bóng trên dài sau nhịp giảm: phe mua bắt đầu thử sức');
+   else if(T>0)add('Sao băng','dn','Bóng trên dài sau nhịp tăng: bị bán áp mạnh, có thể đảo chiều giảm')}
+  else if(b<=r*.3&&u>=b&&l>=b)add('Con quay','neu','Thân nhỏ, bóng hai đầu dài: chưa rõ hướng');
+ }
+ /* 2 nến */
+ if(i>=1){
+  const p=KL[i-1],T=trend(i-1),pb=bd(p),kb=bd(k),mid=(p.o+p.c)/2,top=Math.max(p.o,p.c),bot=Math.min(p.o,p.c);
+  if(pb>0&&kb>0){
+   if(be(p)&&bu(k)&&k.o<=p.c&&k.c>=p.o&&kb>pb&&T<0)add('Nhấn chìm tăng','up','Nến xanh bao trùm nến đỏ trước sau nhịp giảm');
+   else if(bu(p)&&be(k)&&k.o>=p.c&&k.c<=p.o&&kb>pb&&T>0)add('Nhấn chìm giảm','dn','Nến đỏ bao trùm nến xanh trước sau nhịp tăng');
+   else if(be(p)&&bu(k)&&k.o<p.c&&k.c>mid&&k.c<p.o&&T<0)add('Xuyên thấu','up','Nến xanh đóng cửa vượt quá nửa thân nến đỏ trước');
+   else if(bu(p)&&be(k)&&k.o>p.c&&k.c<mid&&k.c>p.o&&T>0)add('Mây đen che phủ','dn','Nến đỏ đóng cửa dưới nửa thân nến xanh trước');
+   else if(pb>avg&&kb<pb*.6&&Math.max(k.o,k.c)<=top&&Math.min(k.o,k.c)>=bot){
+    if(be(p)&&bu(k)&&T<0)add('Harami tăng','up','Nến xanh nhỏ nằm trong thân nến đỏ lớn: đà giảm yếu dần');
+    else if(bu(p)&&be(k)&&T>0)add('Harami giảm','dn','Nến đỏ nhỏ nằm trong thân nến xanh lớn: đà tăng yếu dần')}
+  }
+ }
+ /* 3 nến */
+ if(i>=2){
+  const a=KL[i-2],b=KL[i-1],T=trend(i-2),am=(a.o+a.c)/2;
+  if(be(a)&&bd(a)>avg&&bd(b)<=bd(a)*.5&&bu(k)&&k.c>am&&T<0)add('Sao mai','up','3 nến: giảm mạnh, lưỡng lự, rồi tăng mạnh: tín hiệu đảo chiều tăng');
+  else if(bu(a)&&bd(a)>avg&&bd(b)<=bd(a)*.5&&be(k)&&k.c<am&&T>0)add('Sao hôm','dn','3 nến: tăng mạnh, lưỡng lự, rồi giảm mạnh: tín hiệu đảo chiều giảm');
+  if(bu(a)&&bu(b)&&bu(k)&&b.c>a.c&&k.c>b.c&&b.o>a.o&&b.o<a.c&&k.o>b.o&&k.o<b.c&&bd(a)>avg*.6&&bd(b)>avg*.6&&bd(k)>avg*.6)add('Ba chiến binh trắng','up','3 nến xanh liên tiếp, đóng cửa cao dần: đà tăng mạnh');
+  if(be(a)&&be(b)&&be(k)&&b.c<a.c&&k.c<b.c&&b.o<a.o&&b.o>a.c&&k.o<b.o&&k.o>b.c&&bd(a)>avg*.6&&bd(b)>avg*.6&&bd(k)>avg*.6)add('Ba con quạ đen','dn','3 nến đỏ liên tiếp, đóng cửa thấp dần: đà giảm mạnh');
+ }
+ return out;
+}
+const MK={up:'▲',dn:'▼',neu:'◆'};
+function mkOf(ps){if(!ps.length)return '';const f=ps.find(x=>x.t!=='neu')||ps[0];return '<span class="mk">'+MK[f.t]+'</span>'}
+function drawPat(){
+ const rows=[];
+ for(let i=KL.length-1;i>=Math.max(0,KL.length-15);i--)pats(i).forEach(p=>rows.push({i,...p}));
+ $('pat').innerHTML=rows.length?rows.map(r=>{
+  const k=KL[r.i],cl=r.t==='neu'?'':r.t,live=r.i===KL.length-1?'<span class="tgl">nến đang chạy</span>':'';
+  return '<div class="pt'+(r.i===selIdx?' sel':'')+'" data-i="'+r.i+'"><span class="d0">'+dlab(k.t)+(iv==='1d'?'':' '+tlab(k.t))+'</span><span class="nm '+cl+'" style="'+(r.t==='neu'?'color:var(--amber)':'')+'">'+MK[r.t]+' '+r.n+'</span>'+live+'<span class="ds">'+r.d+'</span></div>';
+ }).join(''):'<div class="pt" style="cursor:default"><span class="dim">Chưa thấy mô hình rõ ràng trong 15 nến gần nhất</span></div>';
 }
 function drawDet(){
  const k=KL[selIdx];if(!k){$('det').innerHTML='';return}
  const ch=(k.c/k.o-1)*100;
  $('det').innerHTML='<em>'+dlab(k.t)+(iv==='1d'?'':' '+tlab(k.t))+'</em> · mở '+fp(k.o)+' → đóng '+fp(k.c)+' <b class="'+cls(ch)+'">'+pc(ch)+'</b><br>'+
-  '<small class="dim">cao '+fp(k.h)+' · thấp '+fp(k.l)+' · khối lượng '+vol(k.v)+' USDT</small>';
+  '<small class="dim">cao '+fp(k.h)+' · thấp '+fp(k.l)+' · khối lượng '+vol(k.v)+' USDT</small>'+
+  (()=>{const ps=pats(selIdx);return ps.length?'<br>'+ps.map(x=>'<span class="'+(x.t==='neu'?'':x.t)+'" style="'+(x.t==='neu'?'color:var(--amber)':'')+'">'+MK[x.t]+' '+x.n+'</span> <small class="dim">'+x.d+'</small>').join('<br>'):''})();
 }
 
 /* ---- điều khiển ---- */
@@ -196,6 +263,7 @@ $('iv').onchange=e=>{iv=e.target.value;selIdx=-1;pullKl()};
 function setN(v){N=Math.max(10,Math.min(60,v||30));$('n').value=N;selIdx=-1;pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('grid').onclick=e=>{const c=e.target.closest('.c');if(!c)return;selIdx=+c.dataset.i;drawKl()};
+$('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selIdx=+r.dataset.i;drawKl()};
 $('list').onclick=e=>{const r=e.target.closest('.pr');if(!r||!r.dataset.c)return;sym=r.dataset.c;$('sym').value=sym;selIdx=-1;drawLive();drawList();pullKl()};
 
 /* ---- đồng hồ + vòng cập nhật ---- */
