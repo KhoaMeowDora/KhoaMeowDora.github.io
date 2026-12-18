@@ -19,7 +19,7 @@ Yêu cầu của chủ dự án:
 4. Số nến hiển thị mặc định: 120. App tải tối đa 300 nến/khung từ OKX (giới hạn API).
 5. Biểu đồ: nến tăng/giảm có màu chỉnh được; nền kiểu giấy; trục giá không bị cắt;
    người dùng có thể vuốt sang trái để thấy vùng trống bên phải (RB).
-6. Kịch bản LONG/SHORT chỉ hiện khi cấu trúc swing cùng hướng VÀ RR ≥ 1:2.
+6. Kịch bản LONG/SHORT chỉ hiện khi cấu trúc swing cùng hướng VÀ RR ≥ 1:1.
    Nếu không đủ điều kiện, hiện lý do chứ không vẽ đường vào/cắt lỗ/chốt lời.
 
 Nguyên tắc khi sửa:
@@ -564,7 +564,7 @@ function smcSetups(a){
  const I=smcStruct(a,5),S=smcStruct(a,15);
  const obs=[...I.obs.map(o=>({...o,src:'nội bộ'})),...S.obs.map(o=>({...o,src:'swing'}))].filter(o=>o.e<0);
  const touched=obs.filter(o=>L.l<=o.top&&L.h>=o.bot);
- const sigs=[];const add=(t,msg)=>sigs.push({t,msg});
+ const sigs=[];const add=(t,msg,i)=>sigs.push({t,msg,i});
  const dist=v=>pc((v/px-1)*100);
  touched.forEach(o=>add(o.up?'up':'dn','Nến đang chạy chạm OB '+(o.up?'tăng (hỗ trợ)':'giảm (kháng cự)')+' '+o.src+': '+fp(o.bot)+' – '+fp(o.top)));
  if(!touched.length){
@@ -575,11 +575,11 @@ function smcSetups(a){
   if(!bl&&!ab)add('neu','Không có OB chưa bị phá gần giá');
  }
  const evs=[...I.ev,...S.ev].filter(e=>e.to>=n-5);
- evs.forEach(e=>add(e.up?'up':'dn',(e.up?'Phá đỉnh ':'Phá đáy ')+e.tag+(e.tag==='CHoCH'?' — đảo chiều '+(e.up?'TĂNG':'GIẢM'):' — tiếp diễn xu hướng')+(e.to===n-1?' (ngay nến đang chạy)':'')));
+ evs.forEach(e=>add(e.up?'up':'dn',(e.up?'Phá đỉnh ':'Phá đáy ')+e.tag+(e.tag==='CHoCH'?' — đảo chiều '+(e.up?'TĂNG':'GIẢM'):' — tiếp diễn xu hướng')+(e.to===n-1?' (ngay nến đang chạy)':''),e.to));
  const sig=[];
- [n-2,n-1].forEach((i,idx)=>pats(i).filter(p=>p.t!=='neu').forEach(p=>{sig.push(p.t);add(p.t,(idx?'Nến đang chạy: ':'Nến vừa đóng: ')+p.n+' — '+p.d)}));
+ [n-2,n-1].forEach((i,idx)=>pats(i).filter(p=>p.t!=='neu').forEach(p=>{sig.push(p.t);add(p.t,(idx?'Nến đang chạy: ':'Nến vừa đóng: ')+p.n+' — '+p.d,i)}));
  const sw=[...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-5);
- sw.forEach(x=>add(x.up?'up':'dn',(x.up?'Quét thanh khoản đáy ':'Quét thanh khoản đỉnh ')+fp(x.lvl)+': râu xuyên qua rồi đóng lại '+(x.up?'trên':'dưới')+' mức đó'+(x.i===n-1?' (nến đang chạy)':'')+(x.up?' — phe bán bị quét, dễ đảo tăng':' — phe mua bị quét, dễ đảo giảm')));
+ sw.forEach(x=>add(x.up?'up':'dn',(x.up?'Quét thanh khoản đáy ':'Quét thanh khoản đỉnh ')+fp(x.lvl)+': râu xuyên qua rồi đóng lại '+(x.up?'trên':'dưới')+' mức đó'+(x.i===n-1?' (nến đang chạy)':'')+(x.up?' — phe bán bị quét, dễ đảo tăng':' — phe mua bị quét, dễ đảo giảm'),x.i));
  const upSig=evs.some(e=>e.up&&e.tag==='CHoCH')||sig.includes('up')||sw.some(x=>x.up);
  const dnSig=evs.some(e=>!e.up&&e.tag==='CHoCH')||sig.includes('dn')||sw.some(x=>!x.up);
  if(!upSig&&!dnSig)add('neu','Chưa có dấu hiệu đảo chiều rõ ràng');
@@ -587,8 +587,8 @@ function smcSetups(a){
  if(ICT.on&&ICT.sig){/* ICT: killzone, displacement, volume imbalance, EQH/EQL gần nhất */
  const kzNow=kzAt(L.t);
  if(kzNow.length)add('neu','Đang trong killzone '+kzNow.map(z=>z.name).join(', ')+' (giờ VN)');
- for(let i=n-3;i<n;i++){const d=smcDisp(a,i);if(d)add(d>0?'up':'dn',(d>0?'Displacement tăng ':'Displacement giảm ')+(i===n-1?'(nến đang chạy)':'(nến vừa đóng)')+': nến thân lớn, ít râu, lực '+(d>0?'mua':'bán')+' mạnh')}
- for(let i=n-5;i<n;i++){const v=smcVI(a,i);if(v)add(v>0?'up':'dn',(v>0?'Volume imbalance tăng':'Volume imbalance giảm')+' quanh '+fp(a[i].c))}
+ for(let i=n-3;i<n;i++){const d=smcDisp(a,i);if(d)add(d>0?'up':'dn',(d>0?'Displacement tăng ':'Displacement giảm ')+(i===n-1?'(nến đang chạy)':'(nến vừa đóng)')+': nến thân lớn, ít râu, lực '+(d>0?'mua':'bán')+' mạnh',i)}
+ for(let i=n-5;i<n;i++){const v=smcVI(a,i);if(v)add(v>0?'up':'dn',(v>0?'Volume imbalance tăng':'Volume imbalance giảm')+' quanh '+fp(a[i].c),i)}
  const EQ=smcEQ(a),eqA=EQ.filter(e=>e.H&&e.lvl>px).sort((x,y)=>x.lvl-y.lvl)[0],eqB=EQ.filter(e=>!e.H&&e.lvl<px).sort((x,y)=>y.lvl-x.lvl)[0];
  if(eqA)add('neu','EQH (thanh khoản phía trên) gần nhất: '+fp(eqA.lvl)+' ('+dist(eqA.lvl)+')');
  if(eqB)add('neu','EQL (thanh khoản phía dưới) gần nhất: '+fp(eqB.lvl)+' ('+dist(eqB.lvl)+')');
@@ -612,7 +612,7 @@ function smcSetups(a){
   const rr=reward==null||risk<=0?null:reward/risk;
   const sg=isL?upSig:dnSig;
   if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+(isL?'LONG':'SHORT')+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
-  if(rr==null||rr<2)return {isL,none:true,reason:'Chưa có kịch bản '+(isL?'LONG':'SHORT')+' đủ điều kiện: RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:2.'};
+  if(rr==null||rr<1)return {isL,none:true,reason:'Chưa có kịch bản '+(isL?'LONG':'SHORT')+' đủ điều kiện: RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:1.'};
   const ready=hit&&sg;
   return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg,ready};
  };
@@ -713,7 +713,7 @@ function renderAlerts(){
   if(s.ready){st='LỆNH ĐẸP';sc=UPC}
   else if(!s.hit){st='CHỜ · chưa chạm OB';sc=GRY}
   else if(!s.sg){st='CHẠM OB · chưa có tín hiệu';sc=NEU}
-  else{st=s.rr==null?'CHẠM OB · chưa có chốt lời':'CHẠM OB · RR chưa đạt 1:2';sc=NEU}
+  else{st=s.rr==null?'CHẠM OB · chưa có chốt lời':'CHẠM OB · RR chưa đạt 1:1';sc=NEU}
   const rowTP=s.tp==null
    ?'<div class="al-row"><span>Chốt lời</span><b style="color:'+GRY+'">chưa xác định</b><small></small></div>'
    :'<div class="al-row"><span>Chốt lời</span><b style="color:'+UPC+'">'+fp(s.tp)+'</b><small style="color:'+UPC+'">+'+s.reward.toFixed(2)+'%</small></div>';
@@ -733,20 +733,18 @@ function renderAlerts(){
   '<div class="al-foot">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
 }
 /* tín hiệu hiển thị ngay trên biểu đồ: góc trên trái, ưu tiên tín hiệu có chiều (tăng/giảm) */
-function sigDraw(g,start,end,step,TP,W){
- if(!ALL.length||!LAST_SIGS.length||!ICT_OR_SMC_ON())return;
+function sigDraw(g,start,end,step,TP,W,Y){
+ if(!ALL.length||!LAST_SIGS.length)return;
  const col={up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66'};
- const ordered=[...LAST_SIGS.filter(x=>x.t!=='neu'),...LAST_SIGS.filter(x=>x.t==='neu')].slice(0,4);
- const maxW=Math.min(W-12,520),lh=14,x=6,y=TP+6;
- const maxChars=Math.floor((maxW-16)/6.2);
- const trunc=m=>m.length>maxChars?m.slice(0,maxChars-1)+'…':m;
- g.fillStyle='rgba(246,239,220,.9)';
- g.fillRect(x-2,y-2,maxW,ordered.length*lh+6);
- g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';g.textBaseline='middle';
- ordered.forEach((r,k)=>{
-  const yy=y+k*lh+lh/2;
-  g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill();
-  g.fillStyle='#3b3a36';g.fillText(trunc(r.msg),x+12,yy);
+ /* đánh dấu đúng nến có tín hiệu: ▲ tăng (dưới nến), ▼ giảm (trên nến);
+    D = displacement, V = volume imbalance, M = mô hình nến. Cấu trúc và thanh khoản đã có nhãn riêng nên bỏ qua */
+ LAST_SIGS.forEach(x=>{
+  if(x.t==='neu'||x.i==null||x.i<start||x.i>=end)return;
+  if(/^(Phá |Quét thanh khoản)/.test(x.msg))return;
+  const k=ALL[x.i],cxp=(x.i-start)*step+step/2,up=x.t==='up';
+  const tag=x.msg.startsWith('Displacement')?'D':x.msg.startsWith('Volume')?'V':'M';
+  g.fillStyle=up?col.up:col.dn;g.font='bold 9px "DejaVu Sans Mono",monospace';g.textAlign='center';g.textBaseline='alphabetic';
+  g.fillText((up?'▲':'▼')+tag,cxp,up?Y(k.l)+11:Y(k.h)-4);
  });
 }
 function ICT_OR_SMC_ON(){return SMC||ICT.on}
@@ -818,7 +816,7 @@ function drawChart(){
   g.fillRect(bx,y1,bw,bh);
   g.lineWidth=1;g.strokeStyle=up?CANDLE.ku:CANDLE.kd;g.strokeRect(bx+.5,y1+.5,bw-1,bh-1);
  });
- sigDraw(g,start,end,step,TP,W);
+ sigDraw(g,start,end,step,TP,W,Y);
  /* đánh dấu mô hình nến */
  VK.forEach((k,i)=>{
   const ps=SHOWPAT&&PTA[start+i];if(!ps||!ps.length)return;
@@ -851,7 +849,7 @@ function applyPat(){
 }
 try{SHOWPAT=localStorage.getItem('coinPat')==='1'}catch(e){}
 /* ---- kế hoạch lệnh: tính khối lượng, cắt lỗ, chốt lời + checklist ---- */
-const PLAN_CK=['Khung lớn (1D / 4H) cùng phe với lệnh','Giá ở vùng hỗ trợ / kháng cự rõ ràng','Có nến xác nhận và đã đóng cửa','Cắt lỗ đặt ở chỗ ý tưởng bị sai','Lời/lỗ tối thiểu 1:2','Rủi ro không quá 1% vốn','Đòn bẩy dưới 5x, tối đa 2–3 lệnh cùng lúc'];
+const PLAN_CK=['Khung lớn (1D / 4H) cùng phe với lệnh','Giá ở vùng hỗ trợ / kháng cự rõ ràng','Có nến xác nhận và đã đóng cửa','Cắt lỗ đặt ở chỗ ý tưởng bị sai','Lời/lỗ tối thiểu 1:1','Rủi ro không quá 1% vốn','Đòn bẩy dưới 5x, tối đa 2–3 lệnh cùng lúc'];
 const PF={pv:'v',pr:'r',pl:'l',pe:'e',ps:'s',pa:'a',pb:'b'};
 let PL={v:1000,r:1,l:5,e:'',s:'',a:2,b:3,ck:[]};
 try{Object.assign(PL,JSON.parse(localStorage.getItem('coinPlan')||'{}'))}catch(e){}
@@ -868,7 +866,7 @@ function plCalc(){
  if(lg?s<=liq:s>=liq)W.push('Cắt lỗ nằm sau mức thanh lý gần đúng ('+fp(liq)+'): sẽ bị thanh lý trước khi cắt lỗ');
  if(r>1)W.push('Rủi ro '+r+'% vốn/lệnh, cao hơn mức 1% trong kế hoạch');
  if(l>5)W.push('Đòn bẩy trên 5x, cao hơn kế hoạch');
- if(a<2)W.push('TP1 dưới 2R: lời/lỗ thấp hơn 1:2 trong kế hoạch');
+ if(a<1)W.push('TP1 dưới 1R: lời/lỗ thấp hơn 1:1 trong kế hoạch');
  o.innerHTML=
   '<div>Hướng: <b class="'+(lg?'up':'dn')+'">'+(lg?'LONG':'SHORT')+'</b> · cách cắt lỗ <em>'+fp(d)+'</em> ('+(d/e*100).toFixed(2)+'%)</div>'+
   '<div>Rủi ro: <em>'+fp(risk)+'</em> USDT · khối lượng <em>'+fp(q)+' '+sym+'</em></div>'+
