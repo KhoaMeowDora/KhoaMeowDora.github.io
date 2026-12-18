@@ -97,6 +97,7 @@ select option{background:#000}
 .al-item{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13px;line-height:1.4}
 .al-item i{width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%}
 .al-foot{padding:6px 10px;color:var(--dim);font-size:11px;border-top:1px solid var(--line)}
+input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);background:#000;cursor:pointer}
 </style>
 </head>
 <body>
@@ -117,6 +118,12 @@ select option{background:#000}
  <div class="chw"><canvas id="cv"></canvas></div>
  <div class="cbar"><span class="dim">vuốt ngang để xem nến cũ</span>
   <span class="bt"><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+
+ <div class="ctl" style="flex-wrap:wrap;gap:6px 10px"><label>Màu nến</label>
+  <span class="dim">thân</span><input type="color" id="c_bu" title="Thân nến tăng"><input type="color" id="c_bd" title="Thân nến giảm">
+  <span class="dim">râu</span><input type="color" id="c_wu" title="Râu nến tăng"><input type="color" id="c_wd" title="Râu nến giảm">
+  <span class="dim">viền</span><input type="color" id="c_ku" title="Viền nến tăng"><input type="color" id="c_kd" title="Viền nến giảm">
+  <button type="button" class="btn" id="cReset">Mặc định</button></div>
 
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
@@ -284,6 +291,10 @@ const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
 /* ---- Smart Money Concepts: BOS/CHoCH, khối lệnh (OB), khoảng trống giá (FVG), vùng Premium/Discount ---- */
+const CDEF={bu:'#3d7a5a',bd:'#b5462f',wu:'#3d7a5a',wd:'#b5462f',ku:'#3d7a5a',kd:'#b5462f'};
+let CANDLE={...CDEF};
+try{Object.assign(CANDLE,JSON.parse(localStorage.getItem('coinCandle')||'{}'))}catch(e){}
+function cSave(){try{localStorage.setItem('coinCandle',JSON.stringify(CANDLE))}catch(e){}}
 let SMC=true;
 try{SMC=localStorage.getItem('coinSmc')!=='0'}catch(e){}
 /* tìm đỉnh/đáy: nến là đỉnh (đáy) khi cao (thấp) hơn L nến hai bên; chỉ xác nhận sau khi đủ L nến */
@@ -511,7 +522,7 @@ function drawChart(){
  const AX=78,BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=Math.max(3,Math.round(V*.12));
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
- const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/(V+RB);
+ const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/V;
  const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
  let tlo,thi;
  if(!AUTO&&manLo!=null){tlo=manLo;thi=manHi}
@@ -553,14 +564,15 @@ function drawChart(){
  smcDraw(g,start,end,step,W,Y);
  const bw=Math.max(3,2*Math.floor(step*.72/2)+1),hb=(bw-1)/2;
  VK.forEach((k,i)=>{
-  const col=k.c>=k.o?'#3d7a5a':'#b5462f',c=Math.round(X(i));
-  g.strokeStyle=g.fillStyle=col;
+  const up=k.c>=k.o,c=Math.round(X(i));
+  g.strokeStyle=up?CANDLE.wu:CANDLE.wd;
   g.lineWidth=.6;
   g.beginPath();g.moveTo(c+.5,Y(k.h));g.lineTo(c+.5,Y(k.l));g.stroke();
   const y1=Math.round(Y(Math.max(k.o,k.c))),y2=Math.round(Y(Math.min(k.o,k.c)));
   const bx=c-hb,bh=Math.max(2,y2-y1);
+  g.fillStyle=up?CANDLE.bu:CANDLE.bd;
   g.fillRect(bx,y1,bw,bh);
-  g.lineWidth=1;g.strokeRect(bx+.5,y1+.5,bw-1,bh-1);
+  g.lineWidth=1;g.strokeStyle=up?CANDLE.ku:CANDLE.kd;g.strokeRect(bx+.5,y1+.5,bw-1,bh-1);
  });
  /* đánh dấu mô hình nến */
  VK.forEach((k,i)=>{
@@ -758,6 +770,12 @@ function drawDet(){
   '<small class="dim">cao '+fp(k.h)+' · thấp '+fp(k.l)+' · khối lượng '+vol(k.v)+' USDT</small>'+
   (()=>{const ps=SHOWPAT?pats(ALL.length-KL.length+selIdx):[];return ps.length?'<br>'+ps.map(x=>'<span class="'+(x.t==='neu'?'':x.t)+'" style="'+(x.t==='neu'?'color:var(--amber)':'')+'">'+MK[x.t]+' '+x.n+'</span> <small class="dim">'+x.d+'</small>').join('<br>'):''})();
 }
+
+/* ---- màu nến ---- */
+const CIDS={bu:'c_bu',bd:'c_bd',wu:'c_wu',wd:'c_wd',ku:'c_ku',kd:'c_kd'};
+function cInit(){for(const k in CIDS){const el=$(CIDS[k]);el.value=CANDLE[k];el.oninput=e=>{CANDLE[k]=e.target.value;cSave();drawChart()}}}
+$('cReset').onclick=()=>{CANDLE={...CDEF};cSave();cInit();drawChart()};
+cInit();
 
 /* ---- điều khiển ---- */
 $('sym').innerHTML=COINS.map(c=>'<option>'+c+'</option>').join('');
