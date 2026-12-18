@@ -821,7 +821,7 @@ function renderAlerts(){
    '</div>';
  };
  el.innerHTML=
-  '<div class="al-grid">'+R.sets.map(card).join('')+'</div>'+
+  '<div class="al-grid">'+(R.sets.some(x=>!x.none)?R.sets.filter(x=>!x.none):R.sets).map(card).join('')+'</div>'+
   '<div class="al-sub">TÍN HIỆU</div>'+
   '<div class="al-list">'+R.sigs.map(x=>'<div class="al-item"><i style="background:'+dot[x.t]+'"></i><span>'+x.msg+'</span></div>').join('')+'</div>'+
   '<div class="al-foot">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
@@ -831,7 +831,7 @@ function sigDraw(g,start,end,step,TP,W,Y){
  if(!ALL.length||!LAST_SIGS.length)return;
  const col={up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66'};
  const ordered=[...LAST_SIGS.filter(x=>x.t!=='neu'),...LAST_SIGS.filter(x=>x.t==='neu')].slice(0,4);
- const maxW=Math.min(W-12,520),lh=14,x=6,y=26+2;
+ const maxW=W-12,lh=14,x=6,y=26+2;
  const maxChars=Math.floor((maxW-16)/6.2);
  const trunc=m=>m.length>maxChars?m.slice(0,maxChars-1)+'…':m;
  g.fillStyle='rgba(246,239,220,.9)';
