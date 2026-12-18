@@ -447,6 +447,7 @@ function drawKl(){
 }
 /* ---- biểu đồ nến (vẽ canvas, kiểu TradingView) ---- */
 let PTA=[],CH=null,DR=null,KERR='';
+let XS=null;   /* chữ thập của nến đang chọn: {t,p} = thời điểm nến + giá tại điểm chạm */
 let XH=null,XON=false;try{XON=matchMedia('(pointer:fine)').matches}catch(e){}   /* con trỏ chữ thập: máy tính bật sẵn, điện thoại bấm nút ✛ */
 const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
@@ -701,6 +702,12 @@ function _smcSetups(a){
   const htfOk=isL?HS===1:HS===-1;
   if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
   if(!htfOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': xu hướng khung lớn đang '+(HS===1?'tăng':HS===-1?'giảm':'chưa rõ')+', không cùng hướng.'};
+  /* lệnh chờ chưa khớp mà giá đã chạm TP kể từ khi OB hình thành = kèo đã lỡ, không còn hiệu lực */
+  if(!hit&&tp!=null){
+   let missed=false;
+   for(let j=z.i+1;j<a.length;j++){if(isL?a[j].h>=tp:a[j].l<=tp){missed=true;break}}
+   if(missed)return {isL,none:true,reason:'Kịch bản '+name+' cũ đã hết hiệu lực: giá đã chạm TP '+fp(tp)+' mà chưa quay lại OB để khớp lệnh. Chờ kịch bản mới.'};
+  }
   const zoneOk=mid!=null&&(isL?entry<=mid:entry>=mid);
   if(!zoneOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': giá chưa ở vùng '+(isL?'Discount':'Premium')+' so với cân bằng swing.'};
   if(rr==null||rr<1)return {isL,none:true,reason:'Chưa có kịch bản '+name+' đủ điều kiện: RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:1.'};
@@ -942,7 +949,6 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  /* cắt vùng vẽ để nến không tràn ra ngoài khung */
  g.save();g.beginPath();g.rect(0,TP,W,H);g.clip();
  const si=selT?VK.findIndex(k=>k.t===selT):-1;
- if(si>=0){g.fillStyle='rgba(41,98,255,.12)';g.fillRect(si*step,TP,step,H)}
  smcDraw(g,start,end,step,W,Y);ictDraw(g,start,end,step,W,Y);
  /* vẽ nến theo pixel thiết bị thật (không làm tròn theo pixel CSS) để nét trên màn hình dpr cao */
  g.setTransform(1,0,0,1,0,0);
@@ -978,7 +984,10 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  g.fillStyle='#fff';g.textAlign='left';
  g.fillText(fp(L.c),W+5,ly-6);g.fillText(cd(L.t+(DUR[iv]||0)-Date.now()),W+5,ly+8);
  /* dòng O H L C */
- const xi=(XON&&XH&&XH.x>=0&&XH.x<W&&XH.y>=TP&&XH.y<=TP+H)?Math.min(n-1,Math.max(0,Math.floor(XH.x/step))):-1;
+ const live=!!(XON&&XH&&XH.x>=0&&XH.x<W&&XH.y>=TP&&XH.y<=TP+H);
+ const sx=(!live&&XS&&selT&&XS.t===selT)?VK.findIndex(q=>q.t===selT):-1;
+ const xi=live?Math.min(n-1,Math.max(0,Math.floor(XH.x/step))):sx;
+ const xyp=live?XH.y:(sx>=0?Math.min(TP+H,Math.max(TP,Y(XS.p))):0);
  const k=(xi>=0&&VK[xi])||(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
  g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';
  g.fillStyle=CHART.bg;g.fillRect(0,0,W,TP-4);
@@ -990,10 +999,10 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  g.fillText(pc(pc2),6+g.measureText(head).width,12);
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
-  const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(XH.y)+.5,price=U(thi-(XH.y-TP)/H*(thi-tlo));
+  const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
   g.save();g.strokeStyle='#3b3a36';g.lineWidth=1;g.setLineDash([4,3]);
   g.beginPath();g.moveTo(0,cyp);g.lineTo(W,cyp);g.moveTo(cxp,TP);g.lineTo(cxp,TP+H);g.stroke();g.restore();
-  pill(g,cw-2,XH.y,fp(price),'#3b3a36');
+  pill(g,cw-2,xyp,fp(price),'#3b3a36');
   const d=new Date(VK[xi].t),z2=q=>(q<10?'0':'')+q,tt=iv==='1d'||iv==='1w'||iv==='1M'?z2(d.getDate())+'/'+z2(d.getMonth()+1)+'/'+d.getFullYear():z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes());
   g.font='bold 9px "DejaVu Sans Mono",monospace';const tw=g.measureText(tt).width+10,tx=Math.max(0,Math.min(W-tw,cxp-tw/2));
   g.fillStyle='#3b3a36';g.fillRect(tx,TP+H+3,tw,13);g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(tt,tx+5,TP+H+9.5);
@@ -1104,7 +1113,9 @@ function zoomTo(n,x,idx0){
   if(x>=CH.W)return;
   const i=Math.floor(x/CH.step),k=ALL[CH.start+i];
   if(i<0||i>=CH.n||!k)return;
-  selT=(selT===k.t)?0:k.t;drawKl();
+  selT=(selT===k.t)?0:k.t;
+  if(selT){const y=e.clientY-cv.getBoundingClientRect().top;XS={t:k.t,p:CH.U(CH.thi-(y-CH.TP)/CH.H*(CH.thi-CH.tlo))}}else XS=null;
+  drawKl();
  });
  cv.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);PZ=null;DR=null});
  cv.addEventListener('wheel',e=>{if(!CH)return;e.preventDefault();zoomTo(N*(e.deltaY>0?1.15:1/1.15),e.clientX-left())},{passive:false});
@@ -1375,7 +1386,7 @@ try{const d=JSON.parse(localStorage.getItem('coinPaper')||'null');if(d&&Array.is
 function paperSave(){try{localStorage.setItem('coinPaper',JSON.stringify({orders:PAPER.orders.slice(-30),hist:PAPER.hist.slice(-500)}))}catch(e){}}
 function fm(x){return (x>=0?'+':'−')+'$'+Math.abs(x).toFixed(Math.abs(x)<1?3:2)}
 function paperOpen(){return PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open')}
-/* đăng ký lệnh chờ mới từ kịch bản đang hiện, hủy lệnh chờ hết hiệu lực (OB bị phá hoặc quá 40 nến) */
+/* đăng ký lệnh chờ mới từ kịch bản đang hiện, hủy lệnh chờ hết hiệu lực (OB bị phá, quá 40 nến hoặc giá đã chạm TP khi chưa khớp) */
 function paperSync(R){
  if(!SIM.on||!ALL.length||KLK!==sym+'|'+iv)return;
  const a=ALL;let ch=false;
@@ -1383,7 +1394,10 @@ function paperSync(R){
   if(o.sym!==sym||o.iv!==iv||o.st!=='pending')return true;
   const alive=R.obs.some(z=>a[z.i]&&a[z.i].t===o.ot&&z.up===(o.side==='LONG'));
   const old=(a[a.length-1].t-o.ct)/(DUR[iv]||1)>40;
-  if(alive&&!old)return true;
+  const shO=o.side==='SHORT';let fi=-1,ti=-1;
+  for(let j=0;j<a.length;j++){if(a[j].t<o.ct)continue;if(fi<0&&(shO?a[j].h>=o.e:a[j].l<=o.e))fi=j;if(ti<0&&(shO?a[j].l<=o.tp:a[j].h>=o.tp))ti=j}
+  const missed=ti>=0&&(fi<0||ti<fi);   /* giá chạm TP trước khi khớp vào */
+  if(alive&&!old&&!missed)return true;
   PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x:null,why:'HỦY',pnl:0,cap:o.cap,t:Date.now(),c:1});   /* lệnh chờ chưa khớp đã hết hiệu lực: vẫn lưu lại */
   ch=true;return false;
  });
