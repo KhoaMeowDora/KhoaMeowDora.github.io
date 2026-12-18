@@ -98,7 +98,7 @@ select option{background:#000}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:var(--red)}
 .chw{border:1px solid #8a7f66;background:#f6efdc}
-#cv{display:block;width:100%;height:clamp(420px,72vh,760px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#cv{display:block;width:100%;height:clamp(500px,80vh,860px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #cv.free{touch-action:none}
 .cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .cbar .bt{display:flex;gap:4px}
@@ -831,7 +831,7 @@ function sigDraw(g,start,end,step,TP,W,Y){
  if(!ALL.length||!LAST_SIGS.length)return;
  const col={up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66'};
  const ordered=[...LAST_SIGS.filter(x=>x.t!=='neu'),...LAST_SIGS.filter(x=>x.t==='neu')].slice(0,4);
- const maxW=Math.min(W-12,520),lh=14,x=6,y=TP+6;
+ const maxW=Math.min(W-12,520),lh=14,x=6,y=26+2;
  const maxChars=Math.floor((maxW-16)/6.2);
  const trunc=m=>m.length>maxChars?m.slice(0,maxChars-1)+'…':m;
  g.fillStyle='rgba(246,239,220,.9)';
@@ -863,7 +863,8 @@ function drawChart(){
 g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
- const BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
+ const SB=(ALL.length&&LAST_SIGS.length)?Math.min(4,LAST_SIGS.length)*14+12:0;/* dải riêng cho khung tín hiệu */
+ const BY=22,TP=26+SB,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
  const end=ALL.length-OFF,start=end-V,VK=animVK(ALL.slice(start,end),start),n=VK.length,step=W/V;
@@ -923,7 +924,6 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  });
  g.setTransform(dx,0,0,dy,0,0);
  paperDraw(g,start,step,W,Y);
- sigDraw(g,start,end,step,TP,W,Y);
  /* đánh dấu mô hình nến */
  VK.forEach((k,i)=>{
   const ps=SHOWPAT&&PTA[start+i];if(!ps||!ps.length)return;
@@ -944,6 +944,7 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  const k=(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
  g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';
  g.fillStyle=CHART.bg;g.fillRect(0,0,W,TP-4);
+ sigDraw(g,start,end,step,TP,W,Y);
  g.fillStyle=CHART.textColor;
  const head=sym+'USDT · '+iv+'  O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
  g.fillText(head,6,12);
