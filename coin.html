@@ -53,7 +53,7 @@ select option{background:#000}
 .pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:var(--red)}
-.chw{border:1px solid var(--line);background:#fff}
+.chw{border:1px solid #8a7f66;background:#f6efdc}
 #cv{display:block;width:100%;height:clamp(420px,72vh,760px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #cv.free{touch-action:none}
 .cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
@@ -82,6 +82,21 @@ select option{background:#000}
 .pt .ds{flex-basis:100%;padding-left:54px;color:var(--dim);font-size:12px}
 .pt.sel{background:#0d1a10}
 .tgl{display:inline-block;margin-left:6px;font-size:11px;font-weight:normal;color:var(--dim)}
+.al-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;padding:8px}
+.al-card{border:1px solid;padding:8px 10px;background:#000}
+.al-h{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.al-badge{color:#000;font-weight:bold;padding:2px 10px;font-size:13px}
+.al-st{font-size:11px;border:1px solid;padding:1px 6px}
+.al-row{display:flex;align-items:baseline;gap:8px;padding:4px 0;border-top:1px dashed var(--line)}
+.al-row span{color:var(--dim);font-size:12px;min-width:62px}
+.al-row b{flex:1;text-align:right;font-variant-numeric:tabular-nums;font-weight:normal;color:var(--fg)}
+.al-row small{font-size:11px;min-width:88px;text-align:right;color:var(--dim)}
+.al-zone{margin-top:6px;font-size:11px;color:var(--dim)}
+.al-sub{padding:8px 10px 2px;color:var(--cyan);font-weight:bold;font-size:12px}
+.al-list{padding:2px 10px 8px}
+.al-item{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13px;line-height:1.4}
+.al-item i{width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%}
+.al-foot{padding:6px 10px;color:var(--dim);font-size:11px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -337,9 +352,9 @@ function smcDraw(g,start,end,step,W,Y){
   rect(j0,-1,0.525*top+0.475*bot,0.525*bot+0.475*top,'rgba(135,139,148,.14)');
   rect(j0,-1,0.95*bot+0.05*top,bot,'rgba(8,153,129,.10)');
   g.font='9px "DejaVu Sans Mono",monospace';g.textAlign='right';g.textBaseline='middle';
-  g.fillStyle='#f23645';g.fillText('Premium',W-4,Y(top)+9);
+  g.fillStyle='#b5462f';g.fillText('Premium',W-4,Y(top)+9);
   g.fillStyle='#878b94';g.fillText('Equilibrium',W-4,Y((top+bot)/2)+9);
-  g.fillStyle='#089981';g.fillText('Discount',W-4,Y(bot)-9);
+  g.fillStyle='#3d7a5a';g.fillText('Discount',W-4,Y(bot)-9);
  }
  /* FVG chưa bị lấp */
  F.filter(f=>f.e<0).slice(-10).forEach(f=>rect(f.s,-1,f.top,f.bot,f.up?'rgba(0,255,104,.18)':'rgba(255,0,8,.18)'));
@@ -350,7 +365,7 @@ function smcDraw(g,start,end,step,W,Y){
  const drawStruct=(R,dash)=>{
   for(const e of R.ev){
    if(e.to<start||e.from>=end)continue;
-   const col=e.up?'#089981':'#f23645',x1=Math.max(0,cx(e.from)),x2=Math.min(W,cx(e.to)),y=Y(e.p);
+   const col=e.up?'#3d7a5a':'#b5462f',x1=Math.max(0,cx(e.from)),x2=Math.min(W,cx(e.to)),y=Y(e.p);
    g.strokeStyle=col;g.lineWidth=1;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.setLineDash([]);
    g.fillStyle=col;g.font='bold 9px "DejaVu Sans Mono",monospace';g.textAlign='center';g.textBaseline='alphabetic';
    g.fillText(e.tag,(x1+x2)/2,y+(e.up?-3:11));
@@ -359,44 +374,44 @@ function smcDraw(g,start,end,step,W,Y){
  drawStruct(I,[3,3]);
  drawStruct(S,[]);
 }
-/* ---- cảnh báo: nến đang chạy chạm OB nào, tín hiệu đảo chiều, kịch bản LONG/SHORT ---- */
+/* ---- cảnh báo: nến đang chạy chạm OB nào, tín hiệu đảo chiều, thẻ kịch bản LONG/SHORT ---- */
 function renderAlerts(){
  const el=$('alerts');if(!el)return;
- if(ALL.length<40){el.innerHTML='<div class="ck" style="cursor:default">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';return}
+ if(ALL.length<40){el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';return}
  const a=ALL,n=a.length,L=a[n-1],px=L.c;
  const I=smcStruct(a,5),S=smcStruct(a,15);
  const obs=[...I.obs.map(o=>({...o,src:'nội bộ'})),...S.obs.map(o=>({...o,src:'swing'}))].filter(o=>o.e<0);
- const rows=[],col={up:'#4dff7a',dn:'#ff5c5c',neu:'#e5c07b'};
- const add=(t,msg)=>rows.push({t,msg});
+ const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
+ const dot={up:UPC,dn:DNC,neu:NEU};
+ const sigs=[];const add=(t,msg)=>sigs.push({t,msg});
  const dist=v=>pc((v/px-1)*100);
 
  /* 1. nến đang chạy có chạm OB không */
  const touched=obs.filter(o=>L.l<=o.top&&L.h>=o.bot);
- touched.forEach(o=>add(o.up?'up':'dn','Nến đang chạy CHẠM OB '+(o.up?'tăng (hỗ trợ)':'giảm (kháng cự)')+' '+o.src+': '+fp(o.bot)+' – '+fp(o.top)));
+ touched.forEach(o=>add(o.up?'up':'dn','Nến đang chạy chạm OB '+(o.up?'tăng (hỗ trợ)':'giảm (kháng cự)')+' '+o.src+': '+fp(o.bot)+' – '+fp(o.top)));
  if(!touched.length){
   const bl=obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0];
   const ab=obs.filter(o=>!o.up&&o.bot>px).sort((x,y)=>x.bot-y.bot)[0];
-  if(bl)add('neu','OB tăng gần nhất bên dưới: '+fp(bl.bot)+' – '+fp(bl.top)+' ('+dist(bl.top)+' so với giá)');
-  if(ab)add('neu','OB giảm gần nhất bên trên: '+fp(ab.bot)+' – '+fp(ab.top)+' ('+dist(ab.bot)+' so với giá)');
+  if(bl)add('neu','OB tăng gần nhất bên dưới: '+fp(bl.bot)+' – '+fp(bl.top)+' ('+dist(bl.top)+')');
+  if(ab)add('neu','OB giảm gần nhất bên trên: '+fp(ab.bot)+' – '+fp(ab.top)+' ('+dist(ab.bot)+')');
   if(!bl&&!ab)add('neu','Không có OB chưa bị phá gần giá');
  }
 
- /* 2. dấu hiệu đảo chiều: CHoCH gần đây + mô hình nến của nến vừa đóng và nến đang chạy */
+ /* 2. dấu hiệu đảo chiều: CHoCH gần đây + mô hình nến */
  const evs=[...I.ev,...S.ev].filter(e=>e.to>=n-5);
- evs.forEach(e=>add(e.up?'up':'dn',(e.up?'Phá đỉnh ':'Phá đáy ')+e.tag+(e.tag==='CHoCH'?' — đảo chiều '+(e.up?'TĂNG':'GIẢM'):' — tiếp tục xu hướng')+(e.to===n-1?' (ngay nến đang chạy)':'')));
+ evs.forEach(e=>add(e.up?'up':'dn',(e.up?'Phá đỉnh ':'Phá đáy ')+e.tag+(e.tag==='CHoCH'?' — đảo chiều '+(e.up?'TĂNG':'GIẢM'):' — tiếp diễn xu hướng')+(e.to===n-1?' (ngay nến đang chạy)':'')));
  const sig=[];
  [n-2,n-1].forEach((i,idx)=>pats(i).filter(p=>p.t!=='neu').forEach(p=>{sig.push(p.t);add(p.t,(idx?'Nến đang chạy: ':'Nến vừa đóng: ')+p.n+' — '+p.d)}));
  const upSig=evs.some(e=>e.up&&e.tag==='CHoCH')||sig.includes('up');
  const dnSig=evs.some(e=>!e.up&&e.tag==='CHoCH')||sig.includes('dn');
  if(!upSig&&!dnSig)add('neu','Chưa có dấu hiệu đảo chiều rõ ràng');
 
- /* 3. kịch bản lệnh: LONG tại OB tăng, SHORT tại OB giảm; cắt lỗ sau mép OB, chốt lời tại đỉnh/đáy swing gần nhất */
+ /* 3. kịch bản: LONG tại OB tăng, SHORT tại OB giảm */
  const lh=[S.lastH,I.lastH].filter(Boolean),ll=[S.lastL,I.lastL].filter(Boolean);
  const setup=isL=>{
   const z=isL?(touched.find(o=>o.up)||obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0])
              :(touched.find(o=>!o.up)||obs.filter(o=>!o.up&&o.bot>px).sort((x,y)=>x.bot-y.bot)[0]);
-  const name=isL?'LONG':'SHORT';
-  if(!z)return {isL,ok:false,txt:name+': chưa có OB '+(isL?'tăng':'giảm')+' phù hợp',st:'⏳ Chờ thêm cấu trúc'};
+  if(!z)return {isL,none:true};
   const hit=touched.includes(z);
   const entry=hit?px:(isL?z.top:z.bot);
   const sl=isL?z.bot*.998:z.top*1.002;
@@ -406,28 +421,46 @@ function renderAlerts(){
   const risk=Math.abs(entry-sl)/entry*100;
   const reward=tp==null?null:Math.abs(tp-entry)/entry*100;
   const rr=reward==null||risk<=0?null:reward/risk;
-  const sig=isL?upSig:dnSig;
-  const ready=hit&&sig&&rr!=null&&rr>=2;
-  const txt=name+' · vào '+fp(entry)+(hit?' (giá hiện tại)':' (lệnh chờ tại mép OB)')+' · cắt lỗ '+fp(sl)+' (−'+risk.toFixed(2)+'%)'+
-   (tp!=null?' · chốt lời '+fp(tp)+' (+'+reward.toFixed(2)+'%) · RR 1:'+rr.toFixed(2):' · chưa có đỉnh/đáy swing để đặt chốt lời');
-  const st=ready?'✅ Lệnh đẹp: đang chạm OB, có tín hiệu '+(isL?'tăng':'giảm')+', RR đạt 1:2 trở lên'
-   :!hit?'⏳ Chờ: giá chưa chạm OB'
-   :!sig?'⏳ Đang chạm OB nhưng chưa có tín hiệu đảo chiều'
-   :'⚠ Có tín hiệu và đang chạm OB nhưng RR chưa đạt 1:2';
-  return {isL,ok:ready,txt,st};
+  const sg=isL?upSig:dnSig;
+  const ready=hit&&sg&&rr!=null&&rr>=2;
+  return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg,ready};
  };
- [setup(true),setup(false)].forEach(s=>{add(s.isL?'up':'dn',s.txt);add(s.ok?'up':'neu',s.st)});
+ const sets=[setup(true),setup(false)];
 
- el.innerHTML=rows.map(r=>'<div class="ck" style="cursor:default;color:'+col[r.t]+'">'+r.msg+'</div>').join('')+
-  '<div class="ck" style="cursor:default;color:var(--dim);font-size:11px">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. Số % là khoảng cách so với giá vào.</div>';
+ const card=s=>{
+  const name=s.isL?'LONG':'SHORT',c=s.isL?UPC:DNC;
+  if(s.none)return '<div class="al-card" style="border-color:'+GRY+'"><div class="al-h"><span class="al-badge" style="background:'+GRY+'">'+name+'</span><span class="al-st" style="color:'+GRY+';border-color:'+GRY+'">KHÔNG CÓ OB</span></div><div class="al-zone">Chưa có OB '+(s.isL?'tăng':'giảm')+' phù hợp để vào lệnh.</div></div>';
+  let st,sc;
+  if(s.ready){st='LỆNH ĐẸP';sc=UPC}
+  else if(!s.hit){st='CHỜ · chưa chạm OB';sc=GRY}
+  else if(!s.sg){st='CHẠM OB · chưa có tín hiệu';sc=NEU}
+  else{st=s.rr==null?'CHẠM OB · chưa có chốt lời':'CHẠM OB · RR chưa đạt 1:2';sc=NEU}
+  const rowTP=s.tp==null
+   ?'<div class="al-row"><span>Chốt lời</span><b style="color:'+GRY+'">chưa xác định</b><small></small></div>'
+   :'<div class="al-row"><span>Chốt lời</span><b style="color:'+UPC+'">'+fp(s.tp)+'</b><small style="color:'+UPC+'">+'+s.reward.toFixed(2)+'%</small></div>';
+  return '<div class="al-card" style="border-color:'+c+'">'+
+   '<div class="al-h"><span class="al-badge" style="background:'+c+'">'+name+'</span><span class="al-st" style="color:'+sc+';border-color:'+sc+'">'+st+'</span></div>'+
+   '<div class="al-row"><span>Vào</span><b>'+fp(s.entry)+'</b><small>'+(s.hit?'giá hiện tại':'lệnh chờ tại mép OB')+'</small></div>'+
+   '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(s.sl)+'</b><small style="color:'+DNC+'">−'+s.risk.toFixed(2)+'%</small></div>'+
+   rowTP+
+   '<div class="al-row"><span>RR</span><b>'+(s.rr==null?'—':'1:'+s.rr.toFixed(2))+'</b><small></small></div>'+
+   '<div class="al-zone">OB '+(s.z.up?'tăng':'giảm')+' '+s.z.src+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+
+   '</div>';
+ };
+
+ el.innerHTML=
+  '<div class="al-grid">'+sets.map(card).join('')+'</div>'+
+  '<div class="al-sub">TÍN HIỆU</div>'+
+  '<div class="al-list">'+sigs.map(x=>'<div class="al-item"><i style="background:'+dot[x.t]+'"></i><span>'+x.msg+'</span></div>').join('')+'</div>'+
+  '<div class="al-foot">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
 }
 function drawChart(){
  const cv=$('cv');if(!cv)return;
  if(!ALL.length){
   const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   const d=Math.max(2,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);
-  const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle='#fff';g0.fillRect(0,0,w,h);
-  g0.fillStyle=KERR?'#f23645':'#7d7d7d';g0.font='12px monospace';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
+  const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle='#f6efdc';g0.fillRect(0,0,w,h);
+  g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font='12px monospace';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
  $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);$('bS').classList.toggle('on',SMC);cv.classList.toggle('free',!AUTO);
  const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth,chh=cv.clientHeight;
@@ -449,7 +482,7 @@ function drawChart(){
  CH={step,W,n,start,V,RB,H};
  const Y=v=>TP+(thi-T(v))/(thi-tlo)*H,X=i=>i*step+step/2;
  const lo=U(tlo),hi=U(thi);
- g.fillStyle='#fff';g.fillRect(0,0,cw,chh);
+ g.fillStyle='#f6efdc';g.fillRect(0,0,cw,chh);
  g.font='11px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textBaseline='middle';
  /* các mốc giá */
  let ticks=[];
@@ -461,7 +494,7 @@ function drawChart(){
   }
  }
  if(!LOG||ticks.length<2){const st=nice(hi-lo,6);ticks=[];for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)ticks.push(v)}
- g.strokeStyle='#dcdcdc';g.lineWidth=1;g.setLineDash([1,3]);g.fillStyle='#131722';g.textAlign='left';
+ g.strokeStyle='#c9bfa6';g.lineWidth=1;g.setLineDash([1,3]);g.fillStyle='#3b3a36';g.textAlign='left';
  ticks.forEach(v=>{const y=Math.round(Y(v))+.5;if(y<TP-2||y>TP+H+2)return;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.fillText(fp(v),W+6,y)});
  /* lưới + trục thời gian */
  g.textAlign='center';
@@ -479,7 +512,7 @@ function drawChart(){
  smcDraw(g,start,end,step,W,Y);
  const bw=Math.max(3,2*Math.floor(step*.72/2)+1),hb=(bw-1)/2;
  VK.forEach((k,i)=>{
-  const col=k.c>=k.o?'#12b76a':'#f23645',c=Math.round(X(i));
+  const col=k.c>=k.o?'#3d7a5a':'#b5462f',c=Math.round(X(i));
   g.strokeStyle=g.fillStyle=col;
   g.lineWidth=.6;
   g.beginPath();g.moveTo(c+.5,Y(k.h));g.lineTo(c+.5,Y(k.l));g.stroke();
@@ -493,13 +526,13 @@ function drawChart(){
   const ps=SHOWPAT&&PTA[start+i];if(!ps||!ps.length)return;
   const f=ps.find(x=>x.t!=='neu')||ps[0],x=X(i),r=Math.max(3,Math.min(5,step*.3));
   g.beginPath();
-  if(f.t==='up'){const y=Y(k.l)+4;g.fillStyle='#089981';g.moveTo(x,y);g.lineTo(x-r,y+r*1.6);g.lineTo(x+r,y+r*1.6);g.closePath();g.fill()}
+  if(f.t==='up'){const y=Y(k.l)+4;g.fillStyle='#3d7a5a';g.moveTo(x,y);g.lineTo(x-r,y+r*1.6);g.lineTo(x+r,y+r*1.6);g.closePath();g.fill()}
   else if(f.t==='dn'){const y=Y(k.h)-4;g.fillStyle='#ff6d00';g.moveTo(x,y);g.lineTo(x-r,y-r*1.6);g.lineTo(x+r,y-r*1.6);g.closePath();g.fill()}
   else{g.fillStyle='#8a8a8a';g.arc(x,Y(k.h)-6,r*.7,0,7);g.fill()}
  });
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
- const L=ALL[ALL.length-1],yl=Y(L.c),col=L.c>=L.o?'#12b76a':'#f23645',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
+ const L=ALL[ALL.length-1],yl=Y(L.c),col=L.c>=L.o?'#3d7a5a':'#b5462f',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
  if(yl>=TP&&yl<=TP+H){g.strokeStyle=col;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,Math.round(yl)+.5);g.lineTo(W,Math.round(yl)+.5);g.stroke();g.setLineDash([])}
  g.fillStyle=col;g.fillRect(W,ly-17,AX,34);
  g.fillStyle='#fff';g.textAlign='left';
@@ -507,11 +540,11 @@ function drawChart(){
  /* dòng O H L C */
  const k=(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
  g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';
- g.fillStyle='#fff';g.fillRect(0,0,W,TP-4);
- g.fillStyle='#131722';
+ g.fillStyle='#f6efdc';g.fillRect(0,0,W,TP-4);
+ g.fillStyle='#3b3a36';
  const head=sym+'USDT · '+iv+'  O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
  g.fillText(head,6,12);
- g.fillStyle=pc2>=0?'#089981':'#f23645';
+ g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
  g.fillText(pc(pc2),6+g.measureText(head).width,12);
 }
 function applyPat(){
