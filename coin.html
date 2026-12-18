@@ -19,7 +19,11 @@ Yêu cầu của chủ dự án:
 4. Số nến hiển thị mặc định: 120. App tải tối đa 300 nến/khung từ OKX (giới hạn API).
 5. Biểu đồ: nến tăng/giảm có màu chỉnh được; nền kiểu giấy; trục giá không bị cắt;
    người dùng có thể vuốt sang trái để thấy vùng trống bên phải (RB).
-6. Kịch bản LONG/SHORT chỉ hiện khi cấu trúc swing cùng hướng VÀ RR ≥ 1:1.
+6. Kịch bản LONG/SHORT (logic pro trade) chỉ hiện khi: swing cùng hướng, xu hướng khung lớn (gộp 4 nến) cùng hướng,
+   giá ở vùng Discount (LONG) hoặc Premium (SHORT) so với cân bằng swing, và RR ≥ 1:1.
+   LỆNH ĐẸP khi thêm: giá chạm OB, đã quét thanh khoản gần đây, có CHoCH hoặc displacement cùng hướng,
+   và (khung ≤15m) đang trong killzone. Thiếu điều kiện nào thì thẻ ghi rõ điều kiện đó.
+   Chốt lời lấy từ EQH/EQL hoặc đỉnh/đáy swing gần nhất cùng phía.
    Nếu không đủ điều kiện, hiện lý do chứ không vẽ đường vào/cắt lỗ/chốt lời.
 
 Nguyên tắc khi sửa:
@@ -160,6 +164,8 @@ details.ind summary::-webkit-details-marker{display:none}
 .mfoot .okb{background:#131722;color:#fff;border-color:#131722}
 .mbox .btn{background:#fff;color:#131722;border:1px solid #e0e3eb;font:inherit;padding:6px 12px;cursor:pointer}
 .off{display:none!important}
+#toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(440px,92vw);background:#131722;color:#fff;padding:10px 14px;border-radius:6px;font:12px/1.5 system-ui,-apple-system,sans-serif;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;display:none}
+#toast b{color:#4dff7a}
 </style>
 </head>
 <body>
@@ -234,6 +240,7 @@ details.ind summary::-webkit-details-marker{display:none}
    <button type="button" class="mtab" data-pane="pChart">Biểu đồ</button>
    <button type="button" class="mtab" data-pane="pInd">Chỉ báo</button>
    <button type="button" class="mtab" data-pane="pPlan">Kế hoạch</button>
+   <button type="button" class="mtab" data-pane="pNoti">Thông báo</button>
   </div>
   <div class="mbody">
    <div class="mpane" id="pCandle">
@@ -270,10 +277,17 @@ details.ind summary::-webkit-details-marker{display:none}
    <div class="mpane" id="pPlan" style="display:none">
     <label class="ck2 "><input type="checkbox" id="s_plan"><b>Kế hoạch lệnh trên biểu đồ</b></label>
    </div>
+  <div class="mpane" id="pNoti" style="display:none">
+    <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp ở tất cả coin trong app</b></label>
+    <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
+    <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
+    <div class="mrow"><span>Quét mỗi 60 giây theo khung đang chọn. Chỉ báo lệnh mới, không lặp lại.</span></div>
+   </div>
   </div>
   <div class="mfoot"><button type="button" id="mReset">Mặc định</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
  </div>
 </div>
+<div id="toast" title="Bấm để đóng"></div>
 <script>
 const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];
 let sym='BTC',iv='1d',N=120,FETCH=300,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false,selH='';
@@ -408,10 +422,11 @@ let SOPT={bos:true,ob:true,lq:true,pd:true};
 let ICT={on:true,eq:true,kz:true,sig:true};
 let PLAN=true;
 let LAST_SIGS=[];
+let NOTI={on:true,br:false};
 const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10};
 let CHART={...CHART_DEF};
 function ldash(){return CHART.gridStyle==='solid'?[]:CHART.gridStyle==='dashed'?[6,4]:[1,3]}
-function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART}))}catch(e){}}
+function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART,noti:NOTI}))}catch(e){}}
 function loadSettings(){
  try{
   const d=JSON.parse(localStorage.getItem('coinSettings')||'null');
@@ -420,6 +435,7 @@ function loadSettings(){
   if(typeof d.smc==='boolean')SMC=d.smc;
   if(d.sopt)Object.assign(SOPT,d.sopt);
   if(d.chart)Object.assign(CHART,d.chart);
+  if(d.noti)Object.assign(NOTI,d.noti);
   if(d.ict)Object.assign(ICT,d.ict);
   if(typeof d.plan==='boolean')PLAN=d.plan;
  }catch(e){}
@@ -595,6 +611,17 @@ function smcSetups(a){
 
  }
  const lh=[S.lastH,I.lastH].filter(Boolean),ll=[S.lastL,I.lastL].filter(Boolean);
+ /* ---- logic pro trade ---- */
+ const lowTF=['1m','5m','10m','15m'].includes(iv);
+ const HS=smcStruct(smcAgg(a,4),3).trend;               /* xu hướng khung lớn (gộp 4 nến) */
+ const hasRange=S.lastH&&S.lastL&&S.lastH.p>S.lastL.p;
+ const mid=hasRange?(S.lastH.p+S.lastL.p)/2:null;      /* mức cân bằng của biên swing */
+ const swS=[...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-12);
+ const swUp=swS.some(x=>x.up), swDn=swS.some(x=>!x.up); /* đã quét thanh khoản đáy / đỉnh gần đây */
+ const confUp=evs.some(e=>e.up&&e.tag==='CHoCH')||[n-3,n-2,n-1].some(i=>smcDisp(a,i)>0);
+ const confDn=evs.some(e=>!e.up&&e.tag==='CHoCH')||[n-3,n-2,n-1].some(i=>smcDisp(a,i)<0);
+ const kzOk=kzAt(L.t).length>0;
+ const EQP=smcEQ(a);
  const setup=isL=>{
   const z=isL?(touched.find(o=>o.up)||obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0])
              :(touched.find(o=>!o.up)||obs.filter(o=>!o.up&&o.bot>px).sort((x,y)=>x.bot-y.bot)[0]);
@@ -604,21 +631,40 @@ function smcSetups(a){
   const hit=touched.includes(z);
   const entry=hit?px:(isL?z.top:z.bot);
   const sl=isL?z.bot*.998:z.top*1.002;
-  let tp=null;
-  if(isL){const c=lh.map(p=>p.p).filter(p=>p>entry);if(c.length)tp=Math.min(...c)}
-  else{const c=ll.map(p=>p.p).filter(p=>p<entry);if(c.length)tp=Math.max(...c)}
+  /* chốt lời: thanh khoản (EQH/EQL) hoặc đỉnh/đáy swing gần nhất cùng phía */
+  const liq=EQP.filter(e=>isL?(e.H&&e.lvl>entry):(!e.H&&e.lvl<entry)).map(e=>e.lvl);
+  const pivs=(isL?lh:ll).map(p=>p.p).filter(p=>isL?p>entry:p<entry);
+  const cands=[...liq,...pivs];
+  const tp=cands.length?(isL?Math.min(...cands):Math.max(...cands)):null;
   const risk=Math.abs(entry-sl)/entry*100;
   const reward=tp==null?null:Math.abs(tp-entry)/entry*100;
   const rr=reward==null||risk<=0?null:reward/risk;
   const sg=isL?upSig:dnSig;
-  if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+(isL?'LONG':'SHORT')+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
-  if(rr==null||rr<1)return {isL,none:true,reason:'Chưa có kịch bản '+(isL?'LONG':'SHORT')+' đủ điều kiện: RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:1.'};
-  const ready=hit&&sg;
-  return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg,ready};
+  const name=isL?'LONG':'SHORT';
+  const htfOk=isL?HS===1:HS===-1;
+  if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
+  if(!htfOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': xu hướng khung lớn đang '+(HS===1?'tăng':HS===-1?'giảm':'chưa rõ')+', không cùng hướng.'};
+  const zoneOk=mid!=null&&(isL?entry<=mid:entry>=mid);
+  if(!zoneOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': giá chưa ở vùng '+(isL?'Discount':'Premium')+' so với cân bằng swing.'};
+  if(rr==null||rr<1)return {isL,none:true,reason:'Chưa có kịch bản '+name+' đủ điều kiện: RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:1.'};
+  const swOk=isL?swUp:swDn, conf=isL?confUp:confDn;
+  const missing=[];
+  if(!hit)missing.push('chạm OB');
+  if(!swOk)missing.push('quét thanh khoản');
+  if(!conf)missing.push('CHoCH/displacement');
+  if(lowTF&&!kzOk)missing.push('killzone');
+  const ready=missing.length===0;
+  return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg:swOk&&conf,ready,missing};
  };
  return {I,S,obs,touched,sigs,sets:[setup(true),setup(false)],upSig,dnSig,px};
 }
 /* nhãn gọn: nền màu, chữ trắng, nằm sát mép phải, không chồng lên nến */
+/* gộp f nến thành 1 nến khung lớn hơn (dùng để đọc xu hướng khung lớn) */
+function smcAgg(a,f){
+ const out=[],st=a.length%f;
+ for(let i=st;i<a.length;i+=f){const g=a.slice(i,i+f);out.push({o:g[0].o,c:g[g.length-1].c,h:Math.max(...g.map(k=>k.h)),l:Math.min(...g.map(k=>k.l))})}
+ return out;
+}
 function pill(g,xRight,y,txt,bg){
  g.font='bold 9px "DejaVu Sans Mono",monospace';
  const w=g.measureText(txt).width+10,h=13;
@@ -722,8 +768,7 @@ function renderAlerts(){
   let st,sc;
   if(s.ready){st='LỆNH ĐẸP';sc=UPC}
   else if(!s.hit){st='CHỜ · chưa chạm OB';sc=GRY}
-  else if(!s.sg){st='CHẠM OB · chưa có tín hiệu';sc=NEU}
-  else{st=s.rr==null?'CHẠM OB · chưa có chốt lời':'CHẠM OB · RR chưa đạt 1:1';sc=NEU}
+  else{st='CHẠM OB · thiếu: '+s.missing.join(', ');sc=NEU}
   const rowTP=s.tp==null
    ?'<div class="al-row"><span>Chốt lời</span><b style="color:'+GRY+'">chưa xác định</b><small></small></div>'
    :'<div class="al-row"><span>Chốt lời</span><b style="color:'+UPC+'">'+fp(s.tp)+'</b><small style="color:'+UPC+'">+'+s.reward.toFixed(2)+'%</small></div>';
@@ -1061,9 +1106,9 @@ function syncChartUI(){
  $('g_v').checked=CHART.gridV;$('g_h').checked=CHART.gridH;$('g_style').value=CHART.gridStyle;
  $('t_size').value=CHART.textSize;$('m_top').value=CHART.pt;$('m_bot').value=CHART.pb;$('m_right').value=CHART.mr;
 }
-function snapState(){return JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART})}
-function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);SMC=d.smc;Object.assign(SOPT,d.sopt);Object.assign(ICT,d.ict);PLAN=d.plan;Object.assign(CHART,d.chart)}
-function syncModal(){cInit();syncChartUI();syncSet()}
+function snapState(){return JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART,noti:NOTI})}
+function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);SMC=d.smc;Object.assign(SOPT,d.sopt);Object.assign(ICT,d.ict);PLAN=d.plan;Object.assign(CHART,d.chart);Object.assign(NOTI,d.noti)}
+function syncModal(){cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br}
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
@@ -1074,12 +1119,57 @@ $('openSet').onclick=openSettings;
 $('mOk').onclick=()=>closeSettings(true);
 $('mCancel').onclick=()=>closeSettings(false);
 $('mClose').onclick=()=>closeSettings(false);
-$('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);Object.assign(SOPT,{bos:true,ob:true,lq:true,pd:true});Object.assign(ICT,{on:true,eq:true,kz:true,sig:true});PLAN=true;SMC=true;Object.assign(CHART,CHART_DEF);syncModal();drawChart();renderAlerts()};
+$('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);Object.assign(SOPT,{bos:true,ob:true,lq:true,pd:true});Object.assign(ICT,{on:true,eq:true,kz:true,sig:true});PLAN=true;SMC=true;Object.assign(CHART,CHART_DEF);Object.assign(NOTI,{on:true,br:false});syncModal();drawChart();renderAlerts()};
 document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.mpane').forEach(pn=>pn.style.display=pn.id===b.dataset.pane?'':'none');
 });
 syncSet();
+
+
+/* ---- báo lệnh đẹp: quét tất cả coin trong app theo khung đang chọn, báo khi có lệnh mới ---- */
+const NOTIFIED=new Set();
+function toast(html){
+ const t=$('toast');t.innerHTML=html;t.style.display='block';
+ clearTimeout(toast._h);toast._h=setTimeout(()=>{t.style.display='none'},15000);
+}
+$('toast').onclick=()=>{$('toast').style.display='none'};
+$('n_on').onchange=e=>{NOTI.on=e.target.checked};
+$('n_br').onchange=e=>{NOTI.br=e.target.checked;if(NOTI.br&&'Notification' in window&&Notification.permission!=='granted')Notification.requestPermission()};
+$('n_perm').onclick=()=>{
+ if(!('Notification' in window)){toast('Trình duyệt này không hỗ trợ thông báo');return}
+ Notification.requestPermission().then(pm=>toast(pm==='granted'?'Đã cho phép thông báo trình duyệt':'Trình duyệt chưa cho phép thông báo'));
+};
+async function fetchSeries(c){return iv==='10m'?agg10(await viaEx('klines',c,'5m',FETCH)):await viaEx('klines',c,iv,FETCH)}
+async function scanGoodTrades(){
+ if(!NOTI.on)return;
+ const fresh=[];
+ for(const c of COINS){
+  let data;
+  try{data=await fetchSeries(c)}catch(e){continue}
+  if(!data||data.length<40)continue;
+  /* smcSetups/pats đọc biến ALL toàn cục, nên tạm đặt ALL = dữ liệu của coin đang quét */
+  const saved=ALL;let R=null;
+  ALL=data;
+  try{R=smcSetups(data)}catch(e){R=null}finally{ALL=saved}
+  if(!R)continue;
+  R.sets.forEach(st=>{
+   if(!st.ready)return;
+   const key=[c,iv,st.isL?'L':'S',data[st.z.i].t].join('|');
+   if(NOTIFIED.has(key))return;
+   NOTIFIED.add(key);
+   fresh.push({c,st,side:st.isL?'LONG':'SHORT'});
+  });
+ }
+ if(!fresh.length)return;
+ const lines=fresh.map(({c,st,side})=>'<b>'+c+' '+side+'</b> · vào '+fp(st.entry)+' · SL '+fp(st.sl)+' · RR 1:'+st.rr.toFixed(2)+(st.tp!=null?' · TP '+fp(st.tp):''));
+ toast('⚡ Lệnh đẹp ('+iv+'):<br>'+lines.join('<br>'));
+ if(NOTI.br&&'Notification' in window&&Notification.permission==='granted'){
+  new Notification('Lệnh đẹp ('+iv+')',{body:fresh.map(({c,st,side})=>c+' '+side+' · vào '+fp(st.entry)).join('\n')});
+ }
+}
+setTimeout(scanGoodTrades,4000);
+setInterval(scanGoodTrades,60000);
 
 /* ---- điều khiển ---- */
 $('sym').innerHTML=COINS.map(c=>'<option>'+c+'</option>').join('');
