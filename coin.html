@@ -98,6 +98,9 @@ select option{background:#000}
 .al-item i{width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%}
 .al-foot{padding:6px 10px;color:var(--dim);font-size:11px;border-top:1px solid var(--line)}
 input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);background:#000;cursor:pointer}
+.ck2{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid var(--line);cursor:pointer;color:var(--fg)}
+.ck2.sub{padding-left:30px;color:var(--dim)}
+input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-color:#3d7a5a;appearance:auto;-webkit-appearance:checkbox;background:none;border:0}
 </style>
 </head>
 <body>
@@ -119,11 +122,21 @@ input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);
  <div class="cbar"><span class="dim">vuốt ngang để xem nến cũ</span>
   <span class="bt"><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
- <div class="ctl" style="flex-wrap:wrap;gap:6px 10px"><label>Màu nến</label>
-  <span class="dim">thân</span><input type="color" id="c_bu" title="Thân nến tăng"><input type="color" id="c_bd" title="Thân nến giảm">
-  <span class="dim">râu</span><input type="color" id="c_wu" title="Râu nến tăng"><input type="color" id="c_wd" title="Râu nến giảm">
-  <span class="dim">viền</span><input type="color" id="c_ku" title="Viền nến tăng"><input type="color" id="c_kd" title="Viền nến giảm">
-  <button type="button" class="btn" id="cReset">Mặc định</button></div>
+ <div class="sec">CÀI ĐẶT <span>tự lưu trên máy này</span></div>
+<div class="tb">
+ <div class="ck" style="cursor:default"><b>Màu nến</b></div>
+ <div class="ctl" style="flex-wrap:wrap;gap:6px 10px;padding:6px 10px"><span class="dim">thân</span><input type="color" id="c_bu" title="Thân nến tăng"><input type="color" id="c_bd" title="Thân nến giảm"><span class="dim">râu</span><input type="color" id="c_wu" title="Râu nến tăng"><input type="color" id="c_wd" title="Râu nến giảm"><span class="dim">viền</span><input type="color" id="c_ku" title="Viền nến tăng"><input type="color" id="c_kd" title="Viền nến giảm"><button type="button" class="btn" id="cReset">Mặc định</button></div>
+ <label class="ck2"><input type="checkbox" id="s_smc"><b>Smart Money Concepts</b></label>
+ <label class="ck2 sub"><input type="checkbox" id="s_bos">Cấu trúc BOS / CHoCH</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_ob">Khối lệnh (OB)</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_lq">Quét thanh khoản (LQ)</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_pd">Vùng Premium / Discount (khung ngày)</label>
+ <label class="ck2"><input type="checkbox" id="s_ict"><b>ICT Concepts</b></label>
+ <label class="ck2 sub"><input type="checkbox" id="s_eq">EQH / EQL trên biểu đồ</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_kz">Killzone (khung 15m trở xuống)</label>
+ <label class="ck2 sub"><input type="checkbox" id="s_ictsig">Tín hiệu displacement và volume imbalance</label>
+ <label class="ck2"><input type="checkbox" id="s_plan"><b>Kế hoạch lệnh trên biểu đồ</b></label>
+</div>
 
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
@@ -294,9 +307,25 @@ function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/360
 const CDEF={bu:'#3d7a5a',bd:'#b5462f',wu:'#3d7a5a',wd:'#b5462f',ku:'#3d7a5a',kd:'#b5462f'};
 let CANDLE={...CDEF};
 try{Object.assign(CANDLE,JSON.parse(localStorage.getItem('coinCandle')||'{}'))}catch(e){}
-function cSave(){try{localStorage.setItem('coinCandle',JSON.stringify(CANDLE))}catch(e){}}
+function cSave(){saveSettings()}
 let SMC=true;
 try{SMC=localStorage.getItem('coinSmc')!=='0'}catch(e){}
+let SOPT={bos:true,ob:true,lq:true,pd:true};
+let ICT={on:true,eq:true,kz:true,sig:true};
+let PLAN=true;
+function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN}))}catch(e){}}
+function loadSettings(){
+ try{
+  const d=JSON.parse(localStorage.getItem('coinSettings')||'null');
+  if(!d)return;
+  if(d.candle)Object.assign(CANDLE,d.candle);
+  if(typeof d.smc==='boolean')SMC=d.smc;
+  if(d.sopt)Object.assign(SOPT,d.sopt);
+  if(d.ict)Object.assign(ICT,d.ict);
+  if(typeof d.plan==='boolean')PLAN=d.plan;
+ }catch(e){}
+}
+loadSettings();
 /* tìm đỉnh/đáy: nến là đỉnh (đáy) khi cao (thấp) hơn L nến hai bên; chỉ xác nhận sau khi đủ L nến */
 function smcStruct(a,L){
  const piv=[];
@@ -367,7 +396,68 @@ function smcFVG(a){
 /* khung thấp (1m–15m): cấu trúc nội bộ + OB nội bộ; khung 1h–4h: cấu trúc swing + OB swing; khung ngày: thêm vùng Premium/Discount */
 function smcLayers(tf){
  const low=['1m','5m','10m','15m'].includes(tf);
- return {struct:low?'I':'S',ob:low?'I':'S',pd:tf==='1d',bosN:4,obN:2,lqN:10};
+ return {struct:low?'I':'S',ob:low?'I':'S',pd:SOPT.pd&&tf==='1d',showBos:SOPT.bos,showOb:SOPT.ob,showLq:SOPT.lq,bosN:4,obN:2,lqN:10};
+}
+/* ---- logic ICT (tự viết theo khái niệm): EQH/EQL, killzone, displacement, volume imbalance ---- */
+function smcPivList(a,L){
+ const piv=[];
+ for(let i=L;i<a.length-L;i++){
+  let hi=true,lo=true;
+  for(let j=i-L;j<=i+L;j++){if(j===i)continue;if(a[j].h>=a[i].h)hi=false;if(a[j].l<=a[i].l)lo=false;if(!hi&&!lo)break}
+  if(hi)piv.push({i,c:i+L,p:a[i].h,H:true});
+  if(lo)piv.push({i,c:i+L,p:a[i].l,H:false});
+ }
+ return piv;
+}
+function smcATR(a,p){
+ const k=Math.min(p,a.length-1);let s=0;
+ for(let i=a.length-k;i<a.length;i++)s+=Math.max(a[i].h-a[i].l,Math.abs(a[i].h-a[i-1].c),Math.abs(a[i].l-a[i-1].c));
+ return k>0?s/k:0;
+}
+/* EQH/EQL: hai đỉnh (đáy) gần bằng nhau trong biên 0.1 ATR tạo vùng thanh khoản; chỉ giữ vùng chưa bị phá */
+function smcEQ(a){
+ const thr=0.1*smcATR(a,14),piv=smcPivList(a,3),out=[];
+ for(const H of [true,false]){
+  const ps=piv.filter(q=>q.H===H);
+  for(let k=1;k<ps.length;k++){
+   const p1=ps[k-1],p2=ps[k];
+   if(Math.abs(p1.p-p2.p)>=thr)continue;
+   const lvl=(p1.p+p2.p)/2;
+   let broken=false;
+   for(let j=p2.c+1;j<a.length;j++){if(H?a[j].h>lvl:a[j].l<lvl){broken=true;break}}
+   if(!broken)out.push({H,lvl,i:p1.i});
+  }
+ }
+ return out;
+}
+/* killzone theo giờ địa phương của từng sàn, đổi sang giờ Việt Nam tự động (Intl xử lý giờ mùa hè) */
+const KZ_ZONES=[
+ {name:'Asia',tz:'Asia/Tokyo',s:10,e:14,col:'rgba(233,30,99,.08)'},
+ {name:'London Open',tz:'Europe/London',s:7,e:10,col:'rgba(0,188,212,.10)'},
+ {name:'New York',tz:'America/New_York',s:7,e:9,col:'rgba(255,93,0,.10)'},
+ {name:'London Close',tz:'Europe/London',s:15,e:17,col:'rgba(33,87,243,.08)'}];
+const KZ_FMT=KZ_ZONES.map(z=>new Intl.DateTimeFormat('en-GB',{timeZone:z.tz,hour:'2-digit',hour12:false}));
+function kzAt(t){
+ const d=new Date(t);
+ return KZ_ZONES.filter((z,i)=>{const h=+KZ_FMT[i].formatToParts(d).find(q=>q.type==='hour').value%24;return h>=z.s&&h<z.e});
+}
+/* displacement: nến thân lớn gấp đôi trung bình 20 nến, râu nhỏ */
+function smcDisp(a,i){
+ if(i<20)return 0;
+ let s=0;for(let j=i-20;j<i;j++)s+=Math.abs(a[j].c-a[j].o);
+ const avg=s/20,o=a[i].o,c=a[i].c,body=Math.abs(c-o);
+ if(body<2*avg||body===0)return 0;
+ const wick=(a[i].h-Math.max(o,c))+(Math.min(o,c)-a[i].l);
+ if(wick>0.4*body)return 0;
+ return c>o?1:-1;
+}
+/* volume imbalance: nến mở cách đóng nến trước, phần giá giữa hai nến chưa được lấp */
+function smcVI(a,i){
+ if(i<1)return 0;
+ const p=a[i-1],q=a[i];
+ if(q.o>p.c&&p.h>q.l&&q.c>p.c&&q.o>p.o&&p.h<Math.min(q.o,q.c))return 1;
+ if(q.o<p.c&&p.l<q.h&&q.c<p.c&&q.o<p.o&&p.l>Math.max(q.o,q.c))return -1;
+ return 0;
 }
 /* tính toán tín hiệu và kế hoạch giao dịch từ dữ liệu nến (dùng chung cho biểu đồ và bảng cảnh báo) */
 function smcSetups(a){
@@ -395,6 +485,16 @@ function smcSetups(a){
  const dnSig=evs.some(e=>!e.up&&e.tag==='CHoCH')||sig.includes('dn')||sw.some(x=>!x.up);
  if(!upSig&&!dnSig)add('neu','Chưa có dấu hiệu đảo chiều rõ ràng');
 
+ if(ICT.on&&ICT.sig){/* ICT: killzone, displacement, volume imbalance, EQH/EQL gần nhất */
+ const kzNow=kzAt(L.t);
+ if(kzNow.length)add('neu','Đang trong killzone '+kzNow.map(z=>z.name).join(', ')+' (giờ VN)');
+ for(let i=n-3;i<n;i++){const d=smcDisp(a,i);if(d)add(d>0?'up':'dn',(d>0?'Displacement tăng ':'Displacement giảm ')+(i===n-1?'(nến đang chạy)':'(nến vừa đóng)')+': nến thân lớn, ít râu, lực '+(d>0?'mua':'bán')+' mạnh')}
+ for(let i=n-5;i<n;i++){const v=smcVI(a,i);if(v)add(v>0?'up':'dn',(v>0?'Volume imbalance tăng':'Volume imbalance giảm')+' quanh '+fp(a[i].c))}
+ const EQ=smcEQ(a),eqA=EQ.filter(e=>e.H&&e.lvl>px).sort((x,y)=>x.lvl-y.lvl)[0],eqB=EQ.filter(e=>!e.H&&e.lvl<px).sort((x,y)=>y.lvl-x.lvl)[0];
+ if(eqA)add('neu','EQH (thanh khoản phía trên) gần nhất: '+fp(eqA.lvl)+' ('+dist(eqA.lvl)+')');
+ if(eqB)add('neu','EQL (thanh khoản phía dưới) gần nhất: '+fp(eqB.lvl)+' ('+dist(eqB.lvl)+')');
+
+ }
  const lh=[S.lastH,I.lastH].filter(Boolean),ll=[S.lastL,I.lastL].filter(Boolean);
  const setup=isL=>{
   const z=isL?(touched.find(o=>o.up)||obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0])
@@ -414,6 +514,28 @@ function smcSetups(a){
   return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg,ready};
  };
  return {I,S,obs,touched,sigs,sets:[setup(true),setup(false)],upSig,dnSig,px};
+}
+function ictDraw(g,start,end,step,W,Y){
+ if(!ICT.on||!ALL.length)return;
+ const a=ALL,n=a.length,cx=j=>(j-start)*step+step/2,X0=j=>(j-start)*step;
+ /* killzone: tô nền các khung giờ thanh khoản (chỉ khung ≤15m) */
+ if(ICT.kz&&['1m','5m','10m','15m'].includes(iv)){
+  for(let j=Math.max(0,start);j<Math.min(end,n);j++){
+   const z=kzAt(a[j].t);
+   if(z.length){g.fillStyle=z[0].col;g.fillRect(X0(j),0,step,1e4)}
+  }
+ }
+ if(ICT.eq){/* EQH/EQL gần giá nhất */
+ const EQ=smcEQ(a),pxL=a[n-1].c;
+ const eqA=EQ.filter(e=>e.H&&e.lvl>pxL).sort((x,y)=>x.lvl-y.lvl)[0];
+ const eqB=EQ.filter(e=>!e.H&&e.lvl<pxL).sort((x,y)=>y.lvl-x.lvl)[0];
+ [[eqA,'EQH','#b5462f'],[eqB,'EQL','#3d7a5a']].forEach(([e,t,c])=>{
+  if(!e)return;
+  const y=Math.round(Y(e.lvl))+.5,x0=Math.max(0,cx(e.i));
+  g.strokeStyle=c;g.lineWidth=1;g.setLineDash([1,3]);g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);
+  g.fillStyle=c;g.font='bold 9px "DejaVu Sans Mono",monospace';g.textAlign='right';g.textBaseline='alphabetic';
+  g.fillText(t,W-6,y-3);
+ });}
 }
 function smcDraw(g,start,end,step,W,Y){
  if(!SMC||!ALL.length)return;
@@ -437,12 +559,12 @@ function smcDraw(g,start,end,step,W,Y){
  }
 
  /* khối lệnh còn hiệu lực: chỉ vài vùng gần nhất của lớp đang bật */
- OB.obs.filter(o=>o.e<0).slice(-cfg.obN).forEach(o=>rect(o.i,-1,o.top,o.bot,o.up?'rgba(24,72,204,.28)':'rgba(178,40,51,.28)'));
+ if(cfg.showOb)OB.obs.filter(o=>o.e<0).slice(-cfg.obN).forEach(o=>rect(o.i,-1,o.top,o.bot,o.up?'rgba(24,72,204,.28)':'rgba(178,40,51,.28)'));
 
  /* kế hoạch giao dịch: ưu tiên lệnh đã đủ điều kiện, rồi đến lệnh đang chạm OB, rồi lệnh gần giá nhất */
  const T=smcSetups(a);
  const cand=T.sets.filter(x=>!x.none).sort((x,y)=>(y.ready-x.ready)||(y.hit-x.hit)||(Math.abs(x.entry/T.px-1)-Math.abs(y.entry/T.px-1)))[0];
- if(cand){
+ if(cand&&PLAN){
   const x0=Math.max(0,cx(cand.z.i));
   const lv=[[cand.entry,'#3b3a36'],[cand.sl,'#b5462f']];
   if(cand.tp!=null)lv.push([cand.tp,'#3d7a5a']);
@@ -463,10 +585,10 @@ function smcDraw(g,start,end,step,W,Y){
    g.fillText(e.tag,(x1+x2)/2,y+(e.up?-3:11));
   }
  };
- drawStruct(ST,cfg.struct==='I'?[3,3]:[]);
+ if(cfg.showBos)drawStruct(ST,cfg.struct==='I'?[3,3]:[]);
 
  /* LQ: thanh khoản vừa bị quét */
- [...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-cfg.lqN).forEach(x=>{
+ if(cfg.showLq)[...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-cfg.lqN).forEach(x=>{
   if(x.i<start||x.i>=end)return;
   const kx=cx(x.i),ky=x.up?Y(a[x.i].l)+11:Y(a[x.i].h)-5;
   g.fillStyle=x.up?'#3d7a5a':'#b5462f';g.font='bold 9px "DejaVu Sans Mono",monospace';g.textAlign='center';g.textBaseline='alphabetic';
@@ -561,7 +683,7 @@ function drawChart(){
  g.save();g.beginPath();g.rect(0,TP,W,H);g.clip();
  const si=selT?VK.findIndex(k=>k.t===selT):-1;
  if(si>=0){g.fillStyle='rgba(41,98,255,.12)';g.fillRect(si*step,TP,step,H)}
- smcDraw(g,start,end,step,W,Y);
+ smcDraw(g,start,end,step,W,Y);ictDraw(g,start,end,step,W,Y);
  const bw=Math.max(3,2*Math.floor(step*.72/2)+1),hb=(bw-1)/2;
  VK.forEach((k,i)=>{
   const up=k.c>=k.o,c=Math.round(X(i));
@@ -674,7 +796,7 @@ plCalc();plCk();
  cv.addEventListener('pointercancel',()=>{DR=null});
  $('bA').onclick=()=>{AUTO=!AUTO;if(!AUTO&&RNG){manLo=RNG.tlo;manHi=RNG.thi}drawChart()};
  $('bL').onclick=()=>{LOG=!LOG;AUTO=true;drawChart()};
- $('bS').onclick=()=>{SMC=!SMC;try{localStorage.setItem('coinSmc',SMC?'1':'0')}catch(e){}drawChart()};
+ $('bS').onclick=()=>{SMC=!SMC;saveSettings();syncSet();drawChart()};
  $('bR').onclick=()=>{OFF=0;drawChart()};
  $('bM').onclick=()=>{SHOWPAT=!SHOWPAT;try{localStorage.setItem('coinPat',SHOWPAT?'1':'0')}catch(e){}applyPat();if(KL.length)drawKl()};
  applyPat();
@@ -776,6 +898,22 @@ const CIDS={bu:'c_bu',bd:'c_bd',wu:'c_wu',wd:'c_wd',ku:'c_ku',kd:'c_kd'};
 function cInit(){for(const k in CIDS){const el=$(CIDS[k]);el.value=CANDLE[k];el.oninput=e=>{CANDLE[k]=e.target.value;cSave();drawChart()}}}
 $('cReset').onclick=()=>{CANDLE={...CDEF};cSave();cInit();drawChart()};
 cInit();
+
+/* ---- bảng cài đặt: mỗi lựa chọn được lưu ngay trên máy ---- */
+const CB=[
+ ['s_smc',()=>SMC,v=>{SMC=v}],
+ ['s_bos',()=>SOPT.bos,v=>{SOPT.bos=v}],
+ ['s_ob',()=>SOPT.ob,v=>{SOPT.ob=v}],
+ ['s_lq',()=>SOPT.lq,v=>{SOPT.lq=v}],
+ ['s_pd',()=>SOPT.pd,v=>{SOPT.pd=v}],
+ ['s_ict',()=>ICT.on,v=>{ICT.on=v}],
+ ['s_eq',()=>ICT.eq,v=>{ICT.eq=v}],
+ ['s_kz',()=>ICT.kz,v=>{ICT.kz=v}],
+ ['s_ictsig',()=>ICT.sig,v=>{ICT.sig=v}],
+ ['s_plan',()=>PLAN,v=>{PLAN=v}]];
+function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});$('bS').classList.toggle('on',SMC)}
+CB.forEach(([id,get,set])=>{$(id).onchange=e=>{set(e.target.checked);saveSettings();syncSet();drawChart();renderAlerts()}});
+syncSet();
 
 /* ---- điều khiển ---- */
 $('sym').innerHTML=COINS.map(c=>'<option>'+c+'</option>').join('');
