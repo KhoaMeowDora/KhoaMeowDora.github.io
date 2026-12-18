@@ -435,9 +435,9 @@ function drawChart(){
  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr)}
  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  const AX=62,BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
- const V=Math.min(N,ALL.length);
- OFF=Math.max(0,Math.min(Math.round(OFF),ALL.length-V));
- const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/(V+1);
+ const V=Math.min(N,ALL.length),RB=Math.max(3,Math.round(V*.2));
+ OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
+ const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/(V+RB);
  const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
  let tlo,thi;
  if(!AUTO&&manLo!=null){tlo=manLo;thi=manHi}
@@ -446,7 +446,7 @@ function drawChart(){
   const pad=(thi-tlo)*.06||Math.abs(thi)*.01||1;tlo-=pad;thi+=pad;
  }
  RNG={tlo,thi};
- CH={step,W,n,start,V,H};
+ CH={step,W,n,start,V,RB,H};
  const Y=v=>TP+(thi-T(v))/(thi-tlo)*H,X=i=>i*step+step/2;
  const lo=U(tlo),hi=U(thi);
  g.fillStyle='#fff';g.fillRect(0,0,cw,chh);
@@ -477,14 +477,14 @@ function drawChart(){
  const si=selT?VK.findIndex(k=>k.t===selT):-1;
  if(si>=0){g.fillStyle='rgba(41,98,255,.12)';g.fillRect(si*step,TP,step,H)}
  smcDraw(g,start,end,step,W,Y);
- const bw=Math.max(3,Math.floor(step*.72));
+ const bw=Math.max(3,2*Math.floor(step*.72/2)+1),hb=(bw-1)/2;
  VK.forEach((k,i)=>{
-  const col=k.c>=k.o?'#12b76a':'#f23645',cx=Math.round(X(i))+.5;
+  const col=k.c>=k.o?'#12b76a':'#f23645',c=Math.round(X(i));
   g.strokeStyle=g.fillStyle=col;
   g.lineWidth=.6;
-  g.beginPath();g.moveTo(cx,Y(k.h));g.lineTo(cx,Y(k.l));g.stroke();
+  g.beginPath();g.moveTo(c+.5,Y(k.h));g.lineTo(c+.5,Y(k.l));g.stroke();
   const y1=Math.round(Y(Math.max(k.o,k.c))),y2=Math.round(Y(Math.min(k.o,k.c)));
-  const bx=Math.round(X(i)-bw/2),bh=Math.max(2,y2-y1);
+  const bx=c-hb,bh=Math.max(2,y2-y1);
   g.fillRect(bx,y1,bw,bh);
   g.lineWidth=1;g.strokeRect(bx+.5,y1+.5,bw-1,bh-1);
  });
@@ -572,7 +572,7 @@ plCalc();plCk();
   const dx=e.clientX-DR.x,dy=e.clientY-DR.y;
   if(!DR.mv&&Math.abs(dx)<6&&Math.abs(dy)<6)return;
   DR.mv=true;
-  OFF=Math.max(0,Math.min(Math.round(DR.off+dx/CH.step),ALL.length-CH.V));
+  OFF=Math.max(-CH.RB,Math.min(Math.round(DR.off+dx/CH.step),ALL.length-CH.V));
   if(!AUTO&&DR.lo!=null){const per=(DR.hi-DR.lo)/CH.H;manLo=DR.lo+dy*per;manHi=DR.hi+dy*per}
   drawChart();
  });
