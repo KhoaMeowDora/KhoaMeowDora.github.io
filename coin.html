@@ -26,6 +26,10 @@ Yêu cầu của chủ dự án:
    Chốt lời lấy từ EQH/EQL hoặc đỉnh/đáy swing gần nhất cùng phía.
    Nếu không đủ điều kiện, hiện lý do chứ không vẽ đường vào/cắt lỗ/chốt lời.
 
+7. Giá trực tiếp: WebSocket Bybit (tickers) cho coin đang chọn, mất kết nối thì hỏi REST mỗi 2 giây.
+   Nến cuối được làm mượt bằng requestAnimationFrame (biến AN, hàm animStep/animVK) theo tốc độ làm tươi của màn hình.
+   Kết quả SMC được cache tối đa 1 giây (smcStruct/smcSweeps/smcEQ/smcSetups bọc _MC) để vẽ nhiều khung hình/giây không bị nặng.
+
 Nguyên tắc khi sửa:
 - Không thêm chỉ báo mới vào biểu đồ mặc định nếu chủ dự án chưa yêu cầu.
 - Không sao chép mã của LuxAlgo (CC BY-NC-SA 4.0). Logic ICT/SMC được viết lại từ khái niệm.
@@ -307,6 +311,10 @@ const EX=[
    r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.retCode!==0)return;const d=x.value.result.list[0];if(!d)return;o[COINS[i]]={lastPrice:d.lastPrice,openPrice:d.prevPrice24h,highPrice:d.highPrice24h,lowPrice:d.lowPrice24h,quoteVolume:d.turnover24h,src:'Bybit'}});
    if(!Object.keys(o).length)throw new Error('không có dữ liệu');
    return o},
+  async tick(c){
+   const j=await jget('https://api.bybit.com/v5/market/tickers?category=linear&symbol='+c+'USDT');
+   const d=j.retCode===0&&j.result.list[0];if(!d)throw new Error('không có dữ liệu');
+   return {lastPrice:d.lastPrice,openPrice:d.prevPrice24h,highPrice:d.highPrice24h,lowPrice:d.lowPrice24h,quoteVolume:d.turnover24h,src:'Bybit'}},
   async klines(c,iv,n){
    const j=await jget('https://api.bybit.com/v5/market/kline?category=linear&symbol='+c+'USDT&interval='+BYB_BAR[iv]+'&limit='+n);
    if(j.retCode!==0)throw new Error('Bybit '+j.retMsg);
@@ -352,8 +360,8 @@ async function pullTk(){
  try{
   TK=await viaEx('ticks');
   drawLive();drawList();
-  if(KL.length&&KLK===sym+'|'+iv&&TK[sym]){const L=KL[KL.length-1],q=+TK[sym].lastPrice;if(q>0){L.c=q;L.h=Math.max(L.h,q);L.l=Math.min(L.l,q);drawKl()}}
-  setSt(true,'cập nhật '+new Date().toLocaleTimeString('en-GB',TZ)+' · nguồn '+EX[EXI].name);
+  if(TK[sym]){applyTick(+TK[sym].lastPrice);liveUi()}
+  setSt(true,'cập nhật '+new Date().toLocaleTimeString('en-GB',TZ)+' · nguồn '+EX[EXI].name+(Date.now()-WSOK<5000?' · trực tiếp':''));
  }catch(e){setSt(false,'không lấy được giá ('+e.message+'), sẽ thử lại')}
 }
 
@@ -371,6 +379,7 @@ function agg10(a){
 }
 async function pullKl(){
  if(document.hidden)return;
+ if(WSS!==sym)wsConnect();
  if(KLK!==sym+'|'+iv){ALL=[];KL=[];KERR='';drawChart()}   /* đổi coin/khung: bỏ dữ liệu cũ, hiện "Đang tải nến…" */
  try{
   const s0=sym,v0=iv;
@@ -437,7 +446,7 @@ function loadSettings(){
 }
 loadSettings();
 /* tìm đỉnh/đáy: nến là đỉnh (đáy) khi cao (thấp) hơn L nến hai bên; chỉ xác nhận sau khi đủ L nến */
-function smcStruct(a,L){
+function _smcStruct(a,L){
  const piv=[];
  for(let i=L;i<a.length-L;i++){
   let hi=true,lo=true;
@@ -470,7 +479,7 @@ function smcStruct(a,L){
  return {ev,obs,trend,lastH,lastL};
 }
 /* quét thanh khoản: râu xuyên qua đỉnh/đáy pivot gần nhất rồi đóng cửa quay lại bên trong (lấy hết thanh khoản phía đó) */
-function smcSweeps(a,L){
+function _smcSweeps(a,L){
  const piv=[];
  for(let i=L;i<a.length-L;i++){
   let hi=true,lo=true;
@@ -525,7 +534,7 @@ function smcATR(a,p){
  return k>0?s/k:0;
 }
 /* EQH/EQL: hai đỉnh (đáy) gần bằng nhau trong biên 0.1 ATR tạo vùng thanh khoản; chỉ giữ vùng chưa bị phá */
-function smcEQ(a){
+function _smcEQ(a){
  const thr=0.1*smcATR(a,14),piv=smcPivList(a,3),out=[];
  for(const H of [true,false]){
   const ps=piv.filter(q=>q.H===H);
@@ -570,7 +579,7 @@ function smcVI(a,i){
  return 0;
 }
 /* tính toán tín hiệu và kế hoạch giao dịch từ dữ liệu nến (dùng chung cho biểu đồ và bảng cảnh báo) */
-function smcSetups(a){
+function _smcSetups(a){
  const n=a.length,L=a[n-1],px=L.c;
  const I=smcStruct(a,5),S=smcStruct(a,15);
  const obs=[...I.obs.map(o=>({...o,src:'nội bộ'})),...S.obs.map(o=>({...o,src:'swing'}))].filter(o=>o.e<0);
@@ -656,6 +665,17 @@ function smcSetups(a){
  };
  return {I,S,obs,touched,sigs,sets:[setup(true),setup(false)],upSig,dnSig,px};
 }
+/* cache kết quả SMC: tính lại tối đa 1 lần/giây (hoặc khi có nến mới) để vẽ mượt nhiều khung hình/giây */
+const _MC=new WeakMap();
+function mcGet(a){
+ const sig=a.length+'|'+(a.length?a[a.length-1].t:0)+'|'+Math.floor(Date.now()/1000)+'|'+iv;
+ let m=_MC.get(a);if(!m||m.sig!==sig){m={sig,v:{}};_MC.set(a,m)}
+ return m.v;
+}
+function smcStruct(a,L){const v=mcGet(a),k='S'+L;return v[k]||(v[k]=_smcStruct(a,L))}
+function smcSweeps(a,L){const v=mcGet(a),k='W'+L;return v[k]||(v[k]=_smcSweeps(a,L))}
+function smcEQ(a){const v=mcGet(a);return v.Q||(v.Q=_smcEQ(a))}
+function smcSetups(a){const v=mcGet(a),k='T'+ICT.on+ICT.sig;return v[k]||(v[k]=_smcSetups(a))}
 /* nhãn gọn: nền màu, chữ trắng, nằm sát mép phải, không chồng lên nến */
 /* gộp f nến thành 1 nến khung lớn hơn (dùng để đọc xu hướng khung lớn) */
 function smcAgg(a,f){
@@ -823,7 +843,7 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  const BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
- const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/V;
+ const end=ALL.length-OFF,start=end-V,VK=animVK(ALL.slice(start,end),start),n=VK.length,step=W/V;
  const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
  let tlo,thi;
  if(!AUTO&&manLo!=null){tlo=manLo;thi=manHi}
@@ -890,7 +910,7 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  });
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
- const L=ALL[ALL.length-1],yl=Y(L.c),col=L.c>=L.o?'#3d7a5a':'#b5462f',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
+ const L=ALL[ALL.length-1],yl=Y(AN.k===sym+'|'+iv&&AN.t===L.t?AN.c:L.c),col=L.c>=L.o?'#3d7a5a':'#b5462f',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
  if(yl>=TP&&yl<=TP+H){g.strokeStyle=CHART.priceColor;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,Math.round(yl)+.5);g.lineTo(W,Math.round(yl)+.5);g.stroke();g.setLineDash([])}
  g.fillStyle=col;g.fillRect(W,ly-17,AX,34);
  g.fillStyle='#fff';g.textAlign='left';
@@ -1019,8 +1039,10 @@ function zoomTo(n,x,idx0){
 
 /* ---- mô hình nến ---- */
 const bd=x=>Math.abs(x.c-x.o),rg=x=>x.h-x.l,bu=x=>x.c>x.o,be=x=>x.c<x.o;
+let _AV={a:null,n:0,v:0};
+function bodyAvg(){if(_AV.a!==ALL||_AV.n!==ALL.length){_AV={a:ALL,n:ALL.length,v:ALL.reduce((s,x)=>s+bd(x),0)/ALL.length||1e-9}}return _AV.v}
 function pats(i){
- const k=ALL[i],out=[],avg=ALL.reduce((s,x)=>s+bd(x),0)/ALL.length||1e-9;
+ const k=ALL[i],out=[],avg=bodyAvg();
  const add=(n,t,d)=>out.push({n,t,d});
  const trend=s=>s>=4?Math.sign(ALL[s-1].c-ALL[s-4].c):0;   /* 1 = đang tăng, -1 = đang giảm */
  /* 1 nến */
@@ -1223,13 +1245,82 @@ $('hgrid').onclick=e=>{const c=e.target.closest('.hc');if(!c)return;selH=(selH==
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
 $('list').onclick=e=>{const r=e.target.closest('.pr');if(!r||!r.dataset.c)return;sym=r.dataset.c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';drawLive();drawList();pullKl()};
 
+/* ---- giá trực tiếp (WebSocket Bybit) + làm mượt chuyển động nến cuối ---- */
+let WS=null,WSS='',WSOK=0,WSP=0,WSRT=0,LUI=0,LKL=0,CVIS=true;
+const AN={k:'',t:0,c:0,h:0,l:0};
+let ANL=0;
+function animVK(a,start){                         /* nến cuối hiển thị bằng giá đã làm mượt */
+ if(!a.length||start+a.length!==ALL.length)return a;
+ const L=ALL[ALL.length-1];
+ if(AN.k!==sym+'|'+iv||AN.t!==L.t)return a;
+ a[a.length-1]={...L,c:AN.c,h:AN.h,l:AN.l};
+ return a;
+}
+function applyTick(q,ts){                         /* cập nhật nến đang chạy bằng giá mới; việc làm mượt do animStep lo */
+ if(!(q>0)||!ALL.length||KLK!==sym+'|'+iv)return;
+ const L=ALL[ALL.length-1],now=ts||Date.now();
+ if(now>=L.t+(DUR[iv]||0)){const n=Date.now();if(!applyTick._p||n-applyTick._p>3000){applyTick._p=n;pullKl()}return}
+ L.c=q;L.h=Math.max(L.h,q);L.l=Math.min(L.l,q);
+}
+function liveUi(){                                /* phần chữ/bảng chỉ cập nhật thưa, biểu đồ thì do animStep */
+ const t=Date.now();
+ if(t-LUI>1000){LUI=t;drawLive();drawList()}
+ if(t-LKL>2000){LKL=t;if(KL.length)drawKl()}
+}
+function animStep(ts){
+ requestAnimationFrame(animStep);
+ if(document.hidden||!CVIS||!ALL.length||KLK!==sym+'|'+iv)return;
+ const L=ALL[ALL.length-1];
+ if(AN.k!==KLK||AN.t!==L.t){AN.k=KLK;AN.t=L.t;AN.c=L.c;AN.h=L.h;AN.l=L.l;ANL=ts;drawChart();return}
+ const dt=Math.min(64,ts-ANL||16);ANL=ts;
+ const dc=L.c-AN.c,dh=L.h-AN.h,dl=L.l-AN.l,eps=L.c*1e-7;
+ if(Math.abs(dc)<eps&&Math.abs(dh)<eps&&Math.abs(dl)<eps){if(dc||dh||dl){AN.c=L.c;AN.h=L.h;AN.l=L.l;drawChart()}return}
+ const a=1-Math.exp(-dt/(Date.now()-WSOK<3000?100:500));   /* có WebSocket: bám sát; chỉ có REST: trôi chậm hơn */
+ AN.c+=dc*a;AN.h+=dh*a;AN.l+=dl*a;
+ drawChart();
+}
+function wsClose(){clearInterval(WSP);clearTimeout(WSRT);const w=WS;WS=null;WSS='';WSOK=0;if(w){try{w.close()}catch(e){}}}
+function wsConnect(){
+ if(!('WebSocket' in window)||document.hidden)return;
+ if(WS&&WSS===sym&&WS.readyState<=1)return;
+ wsClose();
+ WSS=sym;
+ let w;try{w=new WebSocket('wss://stream.bybit.com/v5/public/linear')}catch(e){WSS='';return}
+ WS=w;
+ w.onopen=()=>{if(WS!==w)return;w.send(JSON.stringify({op:'subscribe',args:['tickers.'+WSS+'USDT']}));clearInterval(WSP);WSP=setInterval(()=>{if(w.readyState===1)w.send('{"op":"ping"}')},20000)};
+ w.onmessage=ev=>{
+  if(WS!==w)return;
+  let m;try{m=JSON.parse(ev.data)}catch(e){return}
+  if(m.topic!=='tickers.'+WSS+'USDT'||!m.data)return;
+  const d=m.data,k=TK[WSS];
+  WSOK=Date.now();
+  if(k){
+   if(d.lastPrice!=null)k.lastPrice=d.lastPrice;
+   if(d.highPrice24h!=null)k.highPrice=d.highPrice24h;
+   if(d.lowPrice24h!=null)k.lowPrice=d.lowPrice24h;
+   if(d.prevPrice24h!=null)k.openPrice=d.prevPrice24h;
+   if(d.turnover24h!=null)k.quoteVolume=d.turnover24h;
+  }
+  if(d.lastPrice!=null)applyTick(+d.lastPrice,m.ts);
+  liveUi();
+ };
+ w.onclose=w.onerror=()=>{if(WS!==w)return;clearInterval(WSP);WS=null;WSS='';WSOK=0;clearTimeout(WSRT);WSRT=setTimeout(wsConnect,3000)};
+}
+/* không có WebSocket: hỏi giá coin đang chọn mỗi 2 giây */
+setInterval(async()=>{
+ if(document.hidden||Date.now()-WSOK<5000)return;
+ try{const k=await viaEx('tick',sym);TK[sym]=k;applyTick(+k.lastPrice);liveUi()}catch(e){}
+},2000);
+try{new IntersectionObserver(es=>{CVIS=es[0].isIntersecting}).observe($('cv'))}catch(e){}
+requestAnimationFrame(animStep);
+
 /* ---- đồng hồ + vòng cập nhật ---- */
 function clk(){$('clk').textContent=new Date().toLocaleTimeString('en-GB',{...TZ,hour12:false});drawChart()}
 clk();setInterval(clk,1000);
 pullTk();pullKl();
 setInterval(pullTk,10000);
 setInterval(pullKl,30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullTk();pullKl()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullTk();pullKl()}else wsClose()});
 </script>
 </body>
 </html>
