@@ -203,7 +203,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
 
- <div class="sec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
+ <div class="sec" id="paperSec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
  <div class="tb" id="paper"></div>
 
  <div class="sec">THỐNG KÊ <span id="stl"></span></div>
@@ -793,10 +793,14 @@ function smcDraw(g,start,end,step,W,Y){
 /* ---- bảng cảnh báo: thẻ LONG/SHORT và danh sách tín hiệu ---- */
 function renderAlerts(){
  const el=$('alerts');if(!el)return;
- if(ALL.length<40){el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';return}
+ if(ALL.length<40){el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';const b1=$('paperSec'),b2=$('paper');if(b1)b1.style.display='none';if(b2)b2.style.display='none';return}
  const R=smcSetups(ALL),px=R.px;
  LAST_SIGS=R.sigs;
  paperSync(R);renderPaper();
+ {/* chỉ hiện Lãi/Lỗ giả lập khi cảnh báo có tín hiệu (hoặc đang có lệnh đã khớp cần theo dõi) */
+  const on=R.sets.some(x=>!x.none)||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open');
+  const a1=$('paperSec'),a2=$('paper');if(a1)a1.style.display=on?'':'none';if(a2)a2.style.display=on?'':'none';
+ }
  const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
  const dot={up:UPC,dn:DNC,neu:NEU};
  const card=s=>{
