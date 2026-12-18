@@ -30,6 +30,9 @@ Yêu cầu của chủ dự án:
    Nến cuối được làm mượt bằng requestAnimationFrame (biến AN, hàm animStep/animVK) theo tốc độ làm tươi của màn hình.
    Kết quả SMC được cache tối đa 1 giây (smcStruct/smcSweeps/smcEQ/smcSetups bọc _MC) để vẽ nhiều khung hình/giây không bị nặng.
 
+8. Giả lập lãi/lỗ (PAPER, SIM): lệnh chờ trong kịch bản tự khớp khi giá chạm điểm vào, tính lãi/lỗ với vốn gốc mặc định 10 USDT, đóng khi chạm SL/TP.
+   Dữ liệu giả lập lưu ở localStorage 'coinPaper'. Thân nến bo tròn: CANDLE.rd (0 vuông, 0.5 bo nhẹ, 1 tròn hết cỡ).
+
 Nguyên tắc khi sửa:
 - Không thêm chỉ báo mới vào biểu đồ mặc định nếu chủ dự án chưa yêu cầu.
 - Không sao chép mã của LuxAlgo (CC BY-NC-SA 4.0). Logic ICT/SMC được viết lại từ khái niệm.
@@ -200,6 +203,9 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
 
+ <div class="sec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
+ <div class="tb" id="paper"></div>
+
  <div class="sec">THỐNG KÊ <span id="stl"></span></div>
  <div id="stats" class="t">…</div>
 
@@ -257,6 +263,7 @@ details.ind summary::-webkit-details-marker{display:none}
     <div class="mrow"><span>Tăng / giảm</span><span><input type="color" id="c_wu"> <input type="color" id="c_wd"></span></div>
     <div class="mh">Viền nến</div>
     <div class="mrow"><span>Tăng / giảm</span><span><input type="color" id="c_ku"> <input type="color" id="c_kd"></span></div>
+    <div class="mrow"><span>Góc thân nến</span><select id="c_rd"><option value="0">Vuông</option><option value="0.5">Bo nhẹ</option><option value="1">Tròn hết cỡ</option></select></div>
     <div class="mrow"><span></span><button type="button" class="btn" id="cReset">Mặc định nến</button></div>
    </div>
    <div class="mpane" id="pChart" style="display:none">
@@ -283,6 +290,10 @@ details.ind summary::-webkit-details-marker{display:none}
    </div>
    <div class="mpane" id="pPlan" style="display:none">
     <label class="ck2 "><input type="checkbox" id="s_plan"><b>Kế hoạch lệnh trên biểu đồ</b></label>
+    <label class="ck2"><input type="checkbox" id="s_sim"><b>Giả lập lãi/lỗ khi giá chạm lệnh chờ</b></label>
+    <div class="mrow"><span>Vốn gốc (USDT)</span><input type="number" id="p_cap" min="1" step="1"></div>
+    <div class="mrow"><span>Đòn bẩy (x)</span><input type="number" id="p_lev" min="1" max="125" step="1"></div>
+    <div class="mrow"><span>Lịch sử giả lập</span><button type="button" class="btn" id="p_clear">Xóa</button></div>
    </div>
   <div class="mpane" id="pNoti" style="display:none">
     <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp ở tất cả coin trong app</b></label>
@@ -386,7 +397,7 @@ async function pullKl(){
   const d=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH);
   if(s0!==sym||v0!==iv)return;                           /* người dùng đã đổi coin/khung trong lúc chờ: bỏ kết quả cũ */
   ALL=d;KL=ALL.slice(-N);KLK=s0+'|'+v0;
-  drawKl();
+  drawKl();paperTick();
  KERR='';}catch(e){KERR='Không tải được nến: '+e.message;drawChart();$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
 }
 function drawKl(){
@@ -416,7 +427,7 @@ const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
 /* ---- Smart Money Concepts: BOS/CHoCH, khối lệnh (OB), khoảng trống giá (FVG), vùng Premium/Discount ---- */
-const CDEF={bu:'#3d7a5a',bd:'#b5462f',wu:'#3d7a5a',wd:'#b5462f',ku:'#3d7a5a',kd:'#b5462f'};
+const CDEF={bu:'#3d7a5a',bd:'#b5462f',wu:'#3d7a5a',wd:'#b5462f',ku:'#3d7a5a',kd:'#b5462f',rd:0};
 let CANDLE={...CDEF};
 try{Object.assign(CANDLE,JSON.parse(localStorage.getItem('coinCandle')||'{}'))}catch(e){}
 function cSave(){} /* chỉ lưu khi bấm Ok trong bảng Cài đặt */
@@ -427,10 +438,11 @@ let ICT={on:true,eq:true,kz:true,sig:true};
 let PLAN=true;
 let LAST_SIGS=[];
 let NOTI={on:true,br:false};
+let SIM={on:true,cap:10,lev:5};   /* giả lập: vốn gốc (USDT) và đòn bẩy */
 const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10};
 let CHART={...CHART_DEF};
 function ldash(){return CHART.gridStyle==='solid'?[]:CHART.gridStyle==='dashed'?[6,4]:[1,3]}
-function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART,noti:NOTI}))}catch(e){}}
+function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM}))}catch(e){}}
 function loadSettings(){
  try{
   const d=JSON.parse(localStorage.getItem('coinSettings')||'null');
@@ -440,6 +452,7 @@ function loadSettings(){
   if(d.sopt)Object.assign(SOPT,d.sopt);
   if(d.chart)Object.assign(CHART,d.chart);
   if(d.noti)Object.assign(NOTI,d.noti);
+  if(d.sim)Object.assign(SIM,d.sim);
   if(d.ict)Object.assign(ICT,d.ict);
   if(typeof d.plan==='boolean')PLAN=d.plan;
  }catch(e){}
@@ -739,7 +752,7 @@ function smcDraw(g,start,end,step,W,Y){
  /* kế hoạch giao dịch: ưu tiên lệnh đã đủ điều kiện, rồi đến lệnh đang chạm OB, rồi lệnh gần giá nhất */
  const T=smcSetups(a);
  const cand=T.sets.filter(x=>!x.none).sort((x,y)=>(y.ready-x.ready)||(y.hit-x.hit)||(Math.abs(x.entry/T.px-1)-Math.abs(y.entry/T.px-1)))[0];
- if(cand&&PLAN){
+ if(cand&&PLAN&&!paperOpen()){
   const x0=Math.max(0,cx(cand.z.i));
   const side=cand.isL?'#3d7a5a':'#b5462f';
   const lv=[[cand.entry,'#3b3a36',(cand.hit?'VÀO ':'CHỜ VÀO ')+fp(cand.entry)],[cand.sl,'#b5462f','SL '+fp(cand.sl)+'  −'+cand.risk.toFixed(2)+'%']];
@@ -778,6 +791,7 @@ function renderAlerts(){
  if(ALL.length<40){el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';return}
  const R=smcSetups(ALL),px=R.px;
  LAST_SIGS=R.sigs;
+ paperSync(R);renderPaper();
  const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
  const dot={up:UPC,dn:DNC,neu:NEU};
  const card=s=>{
@@ -823,6 +837,10 @@ function sigDraw(g,start,end,step,TP,W,Y){
   g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill();
   g.fillStyle='#3b3a36';g.fillText(trunc(r.msg),x+12,yy);
  });
+}
+function rrect(g,x,y,w,h,r){                     /* hình chữ nhật bo góc (toạ độ pixel thiết bị) */
+ if(r<=.5){g.fillRect(x,y,w,h);return}
+ g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill();
 }
 function drawChart(){
  const cv=$('cv');if(!cv)return;
@@ -894,10 +912,12 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
   g.fillRect(cx-(wpx>>1),yh,wpx,Math.max(1,yl-yh));
   const y1=Math.round(Y(Math.max(k.o,k.c))*dy),y2=Math.round(Y(Math.min(k.o,k.c))*dy);
   const bh=Math.max(Math.round(dy),y2-y1),bx=cx-(bwd>>1);
-  g.fillStyle=up?CANDLE.ku:CANDLE.kd;g.fillRect(bx,y1,bwd,bh);                 /* viền */
-  if(bwd>2*bpx&&bh>2*bpx){g.fillStyle=up?CANDLE.bu:CANDLE.bd;g.fillRect(bx+bpx,y1+bpx,bwd-2*bpx,bh-2*bpx)}   /* thân */
+  const rr=Math.min((CANDLE.rd||0)*bwd/2,bh/2);
+  g.fillStyle=up?CANDLE.ku:CANDLE.kd;rrect(g,bx,y1,bwd,bh,rr);                 /* viền */
+  if(bwd>2*bpx&&bh>2*bpx){g.fillStyle=up?CANDLE.bu:CANDLE.bd;rrect(g,bx+bpx,y1+bpx,bwd-2*bpx,bh-2*bpx,Math.max(0,rr-bpx))}   /* thân */
  });
  g.setTransform(dx,0,0,dy,0,0);
+ paperDraw(g,start,step,W,Y);
  sigDraw(g,start,end,step,TP,W,Y);
  /* đánh dấu mô hình nến */
  VK.forEach((k,i)=>{
@@ -1131,7 +1151,7 @@ function drawDet(){
 
 /* ---- màu nến ---- */
 const CIDS={bu:'c_bu',bd:'c_bd',wu:'c_wu',wd:'c_wd',ku:'c_ku',kd:'c_kd'};
-function cInit(){for(const k in CIDS){const el=$(CIDS[k]);el.value=CANDLE[k];el.oninput=e=>{CANDLE[k]=e.target.value;cSave();drawChart()}}}
+function cInit(){$('c_rd').value=String(CANDLE.rd||0);for(const k in CIDS){const el=$(CIDS[k]);el.value=CANDLE[k];el.oninput=e=>{CANDLE[k]=e.target.value;cSave();drawChart()}}}
 $('cReset').onclick=()=>{CANDLE={...CDEF};cSave();cInit();drawChart()};
 cInit();
 
@@ -1146,7 +1166,8 @@ const CB=[
  ['s_eq',()=>ICT.eq,v=>{ICT.eq=v}],
  ['s_kz',()=>ICT.kz,v=>{ICT.kz=v}],
  ['s_ictsig',()=>ICT.sig,v=>{ICT.sig=v}],
- ['s_plan',()=>PLAN,v=>{PLAN=v}]];
+ ['s_plan',()=>PLAN,v=>{PLAN=v}],
+ ['s_sim',()=>SIM.on,v=>{SIM.on=v}]];
 function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});$('bS').classList.toggle('on',SMC);$('smcSub').classList.toggle('off',!SMC);$('ictSub').classList.toggle('off',!ICT.on)}
 CB.forEach(([id,get,set])=>{$(id).onchange=e=>{set(e.target.checked);syncSet();drawChart();renderAlerts()}});
 syncSet();
@@ -1165,9 +1186,9 @@ function syncChartUI(){
  $('g_v').checked=CHART.gridV;$('g_h').checked=CHART.gridH;$('g_style').value=CHART.gridStyle;
  $('t_size').value=CHART.textSize;$('m_top').value=CHART.pt;$('m_bot').value=CHART.pb;$('m_right').value=CHART.mr;
 }
-function snapState(){return JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART,noti:NOTI})}
-function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);SMC=d.smc;Object.assign(SOPT,d.sopt);Object.assign(ICT,d.ict);PLAN=d.plan;Object.assign(CHART,d.chart);Object.assign(NOTI,d.noti)}
-function syncModal(){cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br}
+function snapState(){return JSON.stringify({candle:CANDLE,smc:SMC,sopt:SOPT,ict:ICT,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM})}
+function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);SMC=d.smc;Object.assign(SOPT,d.sopt);Object.assign(ICT,d.ict);PLAN=d.plan;Object.assign(CHART,d.chart);Object.assign(NOTI,d.noti);if(d.sim)Object.assign(SIM,d.sim)}
+function syncModal(){cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev}
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
@@ -1178,7 +1199,7 @@ $('openSet').onclick=openSettings;
 $('mOk').onclick=()=>closeSettings(true);
 $('mCancel').onclick=()=>closeSettings(false);
 $('mClose').onclick=()=>closeSettings(false);
-$('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);Object.assign(SOPT,{bos:true,ob:true,lq:true,pd:true});Object.assign(ICT,{on:true,eq:true,kz:true,sig:true});PLAN=true;SMC=true;Object.assign(CHART,CHART_DEF);Object.assign(NOTI,{on:true,br:false});syncModal();drawChart();renderAlerts()};
+$('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);Object.assign(SOPT,{bos:true,ob:true,lq:true,pd:true});Object.assign(ICT,{on:true,eq:true,kz:true,sig:true});PLAN=true;SMC=true;Object.assign(CHART,CHART_DEF);Object.assign(NOTI,{on:true,br:false});Object.assign(SIM,{on:true,cap:10,lev:5});syncModal();drawChart();renderAlerts()};
 document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.mpane').forEach(pn=>pn.style.display=pn.id===b.dataset.pane?'':'none');
@@ -1245,6 +1266,104 @@ $('hgrid').onclick=e=>{const c=e.target.closest('.hc');if(!c)return;selH=(selH==
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
 $('list').onclick=e=>{const r=e.target.closest('.pr');if(!r||!r.dataset.c)return;sym=r.dataset.c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';drawLive();drawList();pullKl()};
 
+/* ---- giả lập lãi/lỗ: lệnh chờ tự khớp khi giá chạm điểm vào, rồi tự tính lãi/lỗ cho tới khi chạm SL hoặc TP ---- */
+/* Khối lượng = vốn gốc x đòn bẩy / giá vào. Chưa tính phí và funding. Khi nến chạm cả SL và TP cùng lúc thì tính SL (thận trọng). */
+let PAPER={orders:[],hist:[]};
+try{const d=JSON.parse(localStorage.getItem('coinPaper')||'null');if(d&&Array.isArray(d.orders)&&Array.isArray(d.hist))PAPER=d}catch(e){}
+function paperSave(){try{localStorage.setItem('coinPaper',JSON.stringify({orders:PAPER.orders.slice(-30),hist:PAPER.hist.slice(-200)}))}catch(e){}}
+function fm(x){return (x>=0?'+':'−')+'$'+Math.abs(x).toFixed(Math.abs(x)<1?3:2)}
+function paperOpen(){return PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open')}
+/* đăng ký lệnh chờ mới từ kịch bản đang hiện, hủy lệnh chờ hết hiệu lực (OB bị phá hoặc quá 40 nến) */
+function paperSync(R){
+ if(!SIM.on||!ALL.length||KLK!==sym+'|'+iv)return;
+ const a=ALL;let ch=false;
+ PAPER.orders=PAPER.orders.filter(o=>{
+  if(o.sym!==sym||o.iv!==iv||o.st!=='pending')return true;
+  const alive=R.obs.some(z=>a[z.i]&&a[z.i].t===o.ot&&z.up===(o.side==='LONG'));
+  const old=(a[a.length-1].t-o.ct)/(DUR[iv]||1)>40;
+  if(alive&&!old)return true;
+  ch=true;return false;
+ });
+ if(SIM.cap>0&&SIM.lev>0)R.sets.forEach(s=>{
+  if(s.none||s.hit||s.tp==null)return;
+  const ot=a[s.z.i].t,id=[sym,iv,s.isL?'L':'S',ot].join('|');
+  if(PAPER.orders.some(o=>o.id===id)||PAPER.hist.some(h=>h.id===id))return;
+  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry});
+  ch=true;
+ });
+ if(ch)paperSave();
+}
+/* mỗi nhịp giá: khớp lệnh chờ, theo dõi lệnh đang chạy, đóng khi chạm SL/TP */
+function paperTick(q){
+ if(!SIM.on||!ALL.length||KLK!==sym+'|'+iv)return;
+ let ch=false;
+ for(const o of PAPER.orders.slice()){
+  if(o.sym!==sym||o.iv!==iv)continue;
+  const sh=o.side==='SHORT';
+  if(o.st==='pending'){
+   let fi=-1;
+   for(let j=ALL.length-1;j>=0&&ALL[j].t>=o.ct;j--){if(sh?ALL[j].h>=o.e:ALL[j].l<=o.e)fi=j}   /* nến đầu tiên chạm điểm vào */
+   if(fi<0)continue;
+   o.st='open';o.fc=ALL[fi].t;o.hi=o.lo=o.e;ch=true;
+   toast('💰 <b>'+o.sym+' '+o.side+'</b> khớp tại '+fp(o.e)+' · vốn '+o.cap+' USDT x'+o.lev);
+  }
+  if(o.st==='open'){
+   let hi=Math.max(o.hi,q>0?q:o.hi),lo=Math.min(o.lo,q>0?q:o.lo);
+   for(let j=ALL.length-1;j>=0&&ALL[j].t>o.fc;j--){hi=Math.max(hi,ALL[j].h);lo=Math.min(lo,ALL[j].l)}
+   o.hi=hi;o.lo=lo;
+   const slHit=sh?hi>=o.sl:lo<=o.sl,tpHit=sh?lo<=o.tp:hi>=o.tp;
+   if(slHit||tpHit){
+    const x=slHit?o.sl:o.tp,pnl=(sh?-1:1)*(x-o.e)*o.q;
+    PAPER.orders=PAPER.orders.filter(z=>z!==o);
+    PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x,why:slHit?'SL':'TP',pnl,cap:o.cap,t:Date.now()});
+    ch=true;
+    toast('🏁 <b>'+o.sym+' '+o.side+'</b> chạm '+(slHit?'SL':'TP')+': <b>'+fm(pnl)+'</b>');
+   }
+  }
+ }
+ if(ch){paperSave();renderPaper()}
+}
+function renderPaper(){
+ const el=$('paper');if(!el)return;
+ $('pptl').textContent='vốn '+SIM.cap+' USDT · đòn bẩy '+SIM.lev+'x';
+ if(!SIM.on){el.innerHTML='<div class="al-foot">Giả lập đang tắt. Bật trong ⚙ Cài đặt → Kế hoạch.</div>';return}
+ const L=ALL.length&&KLK===sym+'|'+iv?ALL[ALL.length-1]:null,px=L?L.c:0;
+ const mine=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv);
+ const dot=c=>'<i style="background:'+c+'"></i>';
+ const rows=mine.map(o=>{
+  const sh=o.side==='SHORT',sc=sh?'dn':'up',col=sh?'#ff5c5c':'#4dff7a';
+  if(o.st==='open'){
+   const pnl=(sh?-1:1)*(px-o.e)*o.q;
+   return '<div class="al-item">'+dot(col)+'<span><b class="'+sc+'">'+o.side+'</b> ĐANG CHẠY · vào '+fp(o.e)+' · giá '+fp(px)+'<br>lãi/lỗ <b class="'+cls(pnl)+'">'+fm(pnl)+' ('+pc(pnl/o.cap*100)+' vốn)</b><br><small class="dim">khối lượng '+fp(o.q)+' '+o.sym+' · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span></div>';
+  }
+  return '<div class="al-item">'+dot('#e5c07b')+'<span><b class="'+sc+'">'+o.side+'</b> ⏳ CHỜ khớp tại '+fp(o.e)+(px?' · cách '+pc((o.e/px-1)*100):'')+'<br><small class="dim">khi chạm sẽ tự tính lãi/lỗ · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span></div>';
+ });
+ const H=PAPER.hist,tot=H.reduce((s,h)=>s+h.pnl,0),w=H.filter(h=>h.pnl>0).length;
+ const last=H.slice(-5).reverse().map(h=>'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+h.sym+' '+h.side+' · '+h.iv+' · chạm '+h.why+' · <b class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</b></span></div>').join('');
+ el.innerHTML='<div class="al-list">'+(rows.join('')||'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>')+'</div>'+
+  (H.length?'<div class="al-sub">ĐÃ ĐÓNG · tổng <span class="'+cls(tot)+'">'+fm(tot)+'</span> · thắng '+w+' · thua '+(H.length-w)+'</div><div class="al-list">'+last+'</div>':'')+
+  '<div class="al-foot">Giả lập trên giá thật, không phải lệnh thật. Lệnh chờ tự khớp khi giá chạm điểm vào. Chưa tính phí và funding. Nến chạm cả SL và TP thì tính SL.</div>';
+}
+/* vẽ lệnh đang chạy trên biểu đồ: đường vào, SL, TP và nhãn lãi/lỗ theo giá hiện tại */
+function paperDraw(g,start,step,W,Y){
+ if(!SIM.on||!ALL.length||KLK!==sym+'|'+iv)return;
+ const L=ALL[ALL.length-1],px=AN.k===KLK&&AN.t===L.t?AN.c:L.c;
+ PAPER.orders.forEach(o=>{
+  if(o.sym!==sym||o.iv!==iv||o.st!=='open')return;
+  const sh=o.side==='SHORT',pnl=(sh?-1:1)*(px-o.e)*o.q,col=pnl>=0?'#3d7a5a':'#b5462f';
+  let fi=-1;for(let j=ALL.length-1;j>=0;j--){if(ALL[j].t===o.fc){fi=j;break}if(ALL[j].t<o.fc)break}
+  const x0=Math.max(0,((fi<0?start:fi)-start)*step+step/2);
+  const ln=(v,c,d)=>{const y=Math.round(Y(v))+.5;g.strokeStyle=c;g.lineWidth=1;g.setLineDash(d);g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke();g.setLineDash([])};
+  ln(o.sl,'#b5462f',[3,3]);ln(o.tp,'#3d7a5a',[3,3]);ln(o.e,col,[]);
+  pill(g,W-4,Y(o.tp),'TP '+fp(o.tp),'#3d7a5a');pill(g,W-4,Y(o.sl),'SL '+fp(o.sl),'#b5462f');pill(g,W-4,Y(o.e),'VÀO '+fp(o.e),'#3b3a36');
+  pill(g,W-4,Y(o.e)-15,o.side+' ĐANG CHẠY '+fm(pnl)+' ('+pc(pnl/o.cap*100)+')',col);
+ });
+}
+$('p_cap').oninput=e=>{SIM.cap=Math.max(0,+e.target.value||0)};
+$('p_lev').oninput=e=>{SIM.lev=Math.max(1,Math.min(125,+e.target.value||1))};
+$('p_clear').onclick=()=>{PAPER={orders:[],hist:[]};paperSave();renderPaper();drawChart()};
+$('c_rd').onchange=e=>{CANDLE.rd=+e.target.value;drawChart()};
+
 /* ---- giá trực tiếp (WebSocket Bybit) + làm mượt chuyển động nến cuối ---- */
 let WS=null,WSS='',WSOK=0,WSP=0,WSRT=0,LUI=0,LKL=0,CVIS=true;
 const AN={k:'',t:0,c:0,h:0,l:0};
@@ -1261,10 +1380,11 @@ function applyTick(q,ts){                         /* cập nhật nến đang ch
  const L=ALL[ALL.length-1],now=ts||Date.now();
  if(now>=L.t+(DUR[iv]||0)){const n=Date.now();if(!applyTick._p||n-applyTick._p>3000){applyTick._p=n;pullKl()}return}
  L.c=q;L.h=Math.max(L.h,q);L.l=Math.min(L.l,q);
+ paperTick(q);
 }
 function liveUi(){                                /* phần chữ/bảng chỉ cập nhật thưa, biểu đồ thì do animStep */
  const t=Date.now();
- if(t-LUI>1000){LUI=t;drawLive();drawList()}
+ if(t-LUI>1000){LUI=t;drawLive();drawList();renderPaper()}
  if(t-LKL>2000){LKL=t;if(KL.length)drawKl()}
 }
 function animStep(ts){
