@@ -649,7 +649,7 @@ function _smcSetups(a){
   if(!bl&&!ab)add('neu','Không có OB chưa bị phá gần giá');
  }
  const evs=[...I.ev,...S.ev].filter(e=>e.to>=n-5);
- evs.forEach(e=>add(e.up?'up':'dn',(e.up?'Phá đỉnh ':'Phá đáy ')+e.tag+(e.tag==='CHoCH'?' — đảo chiều '+(e.up?'TĂNG':'GIẢM'):' — tiếp diễn xu hướng')+(e.to===n-1?' (ngay nến đang chạy)':''),e.to));
+ evs.forEach(e=>add(e.up?'up':'dn',(e.up?'Phá đỉnh ':'Phá đáy ')+e.tag+' '+fp(e.p)+(e.tag==='CHoCH'?' — đảo chiều '+(e.up?'TĂNG':'GIẢM'):' — tiếp diễn xu hướng')+(e.to===n-1?' (ngay nến đang chạy)':''),e.to));
  const sig=[];
  [n-2,n-1].forEach((i,idx)=>pats(i).filter(p=>p.t!=='neu').forEach(p=>{sig.push(p.t);add(p.t,(idx?'Nến đang chạy: ':'Nến vừa đóng: ')+p.n+' — '+p.d,i)}));
  const sw=[...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-5);
@@ -681,47 +681,56 @@ function _smcSetups(a){
  const kzOk=kzAt(L.t).length>0;
  const EQP=smcEQ(a);
  const setup=isL=>{
-  const z=isL?(touched.find(o=>o.up)||obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0])
-             :(touched.find(o=>!o.up)||obs.filter(o=>!o.up&&o.bot>px).sort((x,y)=>x.bot-y.bot)[0]);
-  const tOk=isL?S.trend===1:S.trend===-1;
-  const trTxt=S.trend===1?'tăng':S.trend===-1?'giảm':'chưa rõ';
-  if(!z)return {isL,none:true,reason:'Chưa có OB '+(isL?'tăng':'giảm')+' phù hợp để vào lệnh.'};
-  const hit=touched.includes(z);
-  const entry=hit?px:(isL?z.top:z.bot);
-  const sl=isL?z.bot*.998:z.top*1.002;
-  /* chốt lời: thanh khoản (EQH/EQL) hoặc đỉnh/đáy swing gần nhất cùng phía */
-  const liq=EQP.filter(e=>isL?(e.H&&e.lvl>entry):(!e.H&&e.lvl<entry)).map(e=>e.lvl);
-  const pivs=(isL?lh:ll).map(p=>p.p).filter(p=>isL?p>entry:p<entry);
-  const cands=[...liq,...pivs];
-  const tp=cands.length?(isL?Math.min(...cands):Math.max(...cands)):null;
-  const risk=Math.abs(entry-sl)/entry*100;
-  const reward=tp==null?null:Math.abs(tp-entry)/entry*100;
-  const rr=reward==null||risk<=0?null:reward/risk;
-  const sg=isL?upSig:dnSig;
   const name=isL?'LONG':'SHORT';
+  const trTxt=S.trend===1?'tăng':S.trend===-1?'giảm':'chưa rõ';
+  const tOk=isL?S.trend===1:S.trend===-1;
   const htfOk=isL?HS===1:HS===-1;
+  /* danh sách OB ứng viên: OB đang bị chạm trước, rồi các OB chưa chạm theo thứ tự gần giá nhất */
+  const ahead=obs.filter(o=>o.up===isL&&!touched.includes(o)&&(isL?o.top<px:o.bot>px)).sort((x,y)=>isL?y.top-x.top:x.bot-y.bot);
+  const list=[...touched.filter(o=>o.up===isL),...ahead].slice(0,6);
+  if(!list.length)return {isL,none:true,reason:'Chưa có OB '+(isL?'tăng':'giảm')+' phù hợp để vào lệnh.'};
   if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
   if(!htfOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': xu hướng khung lớn đang '+(HS===1?'tăng':HS===-1?'giảm':'chưa rõ')+', không cùng hướng.'};
-  /* lệnh chờ chưa khớp mà giá đã chạm TP kể từ khi OB hình thành = kèo đã lỡ, không còn hiệu lực */
-  if(!hit&&tp!=null){
-   let missed=false;
-   for(let j=z.i+1;j<a.length;j++){if(isL?a[j].h>=tp:a[j].l<=tp){missed=true;break}}
-   if(missed)return {isL,none:true,reason:'Kịch bản '+name+' cũ đã hết hiệu lực: giá đã chạm TP '+fp(tp)+' mà chưa quay lại OB để khớp lệnh. Chờ kịch bản mới.'};
-  }
-  const zoneOk=mid!=null&&(isL?entry<=mid:entry>=mid);
-  if(!zoneOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': giá chưa ở vùng '+(isL?'Discount':'Premium')+' so với cân bằng swing.'};
-  if(rr==null||rr<1)return {isL,none:true,reason:'Chưa có kịch bản '+name+' đủ điều kiện: RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:1.'};
   const swOk=isL?swUp:swDn, conf=isL?confUp:confDn;
-  const missing=[];
-  if(!hit)missing.push('chạm OB');
-  if(!swOk)missing.push('quét thanh khoản');
-  if(!conf)missing.push('CHoCH/displacement');
-  if(lowTF&&!kzOk)missing.push('killzone');
-  const ready=missing.length===0;
-  const checks=[['Cấu trúc swing cùng hướng',true],['Khung lớn cùng hướng',true],['Giá ở vùng '+(isL?'Discount':'Premium'),true],['RR 1:'+rr.toFixed(2)+' (tối thiểu 1:1)',true],
-   ['Giá chạm OB',hit],['Quét thanh khoản '+(isL?'đáy':'đỉnh')+' gần đây',swOk],['CHoCH hoặc displacement '+(isL?'tăng':'giảm'),conf]];
-  if(lowTF)checks.push(['Đang trong killzone',kzOk]);
-  return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg:swOk&&conf,ready,missing,checks,dist:(entry/px-1)*100};
+  /* đánh giá một OB: trả về kịch bản hoặc {why} nếu OB này không dùng được */
+  const tryZ=z=>{
+   const hit=touched.includes(z);
+   /* 1) OB đã bị giá chạm trước đó thì đã bị tiêu thụ (mitigated), chỉ ưu tiên OB còn "tươi" */
+   for(let j=z.i+2;j<(hit?n-1:n);j++)if(a[j].l<=z.top&&a[j].h>=z.bot)return {why:'OB đã bị giá chạm trước đó (không còn tươi)'};
+   const entry=hit?px:(isL?z.top:z.bot);
+   const sl=isL?z.bot*.998:z.top*1.002;
+   /* 2) chốt lời: thanh khoản (EQH/EQL) hoặc đỉnh/đáy swing gần nhất cùng phía, tính từ điểm vào */
+   const liq=EQP.filter(e=>isL?(e.H&&e.lvl>entry):(!e.H&&e.lvl<entry)).map(e=>e.lvl);
+   const pivs=(isL?lh:ll).map(p=>p.p).filter(p=>isL?p>entry:p<entry);
+   const cands=[...liq,...pivs];
+   const tp=cands.length?(isL?Math.min(...cands):Math.max(...cands)):null;
+   if(tp==null)return {why:'không còn mục tiêu thanh khoản phía '+(isL?'trên':'dưới')};
+   /* 3) lệnh chờ chưa khớp mà giá đã chạm TP kể từ khi OB hình thành = kèo đã lỡ */
+   if(!hit)for(let j=z.i+1;j<n;j++)if(isL?a[j].h>=tp:a[j].l<=tp)return {why:'giá đã chạm TP '+fp(tp)+' khi chưa khớp lệnh (kèo đã lỡ)'};
+   const risk=Math.abs(entry-sl)/entry*100;
+   const reward=Math.abs(tp-entry)/entry*100;
+   const rr=risk>0?reward/risk:null;
+   const mid2=mid;
+   if(!(mid2!=null&&(isL?entry<=mid2:entry>=mid2)))return {why:'giá chưa ở vùng '+(isL?'Discount':'Premium')+' so với cân bằng swing'};
+   if(rr==null||rr<1)return {why:'RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:1'};
+   const missing=[];
+   if(!hit)missing.push('chạm OB');
+   if(!swOk)missing.push('quét thanh khoản');
+   if(!conf)missing.push('CHoCH/displacement');
+   if(lowTF&&!kzOk)missing.push('killzone');
+   const ready=missing.length===0;
+   const checks=[['Cấu trúc swing cùng hướng',true],['Khung lớn cùng hướng',true],['OB còn tươi (chưa bị chạm trước đó)',true],['Giá ở vùng '+(isL?'Discount':'Premium'),true],['RR 1:'+rr.toFixed(2)+' (tối thiểu 1:1)',true],
+    ['Giá chạm OB',hit],['Quét thanh khoản '+(isL?'đáy':'đỉnh')+' gần đây',swOk],['CHoCH hoặc displacement '+(isL?'tăng':'giảm'),conf]];
+   if(lowTF)checks.push(['Đang trong killzone',kzOk]);
+   return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg:swOk&&conf,ready,missing,checks,dist:(entry/px-1)*100,notes:[]};
+  };
+  const notes=[];
+  for(const z of list){
+   const r=tryZ(z);
+   if(!r.why){r.notes=notes;return r}
+   notes.push(fp(z.bot)+' – '+fp(z.top)+': '+r.why);
+  }
+  return {isL,none:true,reason:'Chưa có kịch bản '+name+' hợp lệ. Đã loại: '+notes.join(' · ')+'. Chờ OB mới hình thành.'};
  };
  return {I,S,obs,touched,sigs,sets:[setup(true),setup(false)],upSig,dnSig,px};
 }
@@ -861,7 +870,7 @@ function renderAlerts(){
    '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(s.sl)+'</b><small style="color:'+DNC+'">−'+s.risk.toFixed(2)+'%</small></div>'+
    rowTP+
    '<div class="al-row"><span>RR</span><b>'+(s.rr==null?'—':'1:'+s.rr.toFixed(2))+'</b><small></small></div>'+
-   '<div class="al-zone">OB '+(s.z.up?'tăng':'giảm')+' '+s.z.src+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+ck+
+   '<div class="al-zone">OB '+(s.z.up?'tăng':'giảm')+' '+s.z.src+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+(s.notes&&s.notes.length?'<div class="al-zone" style="color:#7d7d7d">Đã bỏ OB gần giá hơn: '+s.notes.join(' · ')+'</div>':'')+ck+
    '</div>';
  };
  el.innerHTML=
@@ -871,20 +880,33 @@ function renderAlerts(){
   '<div class="al-foot">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
 }
 /* tín hiệu hiển thị ngay trên biểu đồ: khung góc trên trái, ưu tiên tín hiệu có chiều (tăng/giảm), tối đa 4 dòng */
+/* chia các tín hiệu thành dòng, xuống dòng theo từ thay vì cắt chữ */
+function sigRows(W){
+ const order=[...LAST_SIGS.filter(x=>x.t!=='neu'),...LAST_SIGS.filter(x=>x.t==='neu')].slice(0,4);
+ const maxChars=Math.max(10,Math.floor((W-12-16)/6.2)),rows=[];
+ order.forEach(r=>{
+  const words=String(r.msg).split(' ');let cur='',first=true;
+  const push=()=>{rows.push({t:r.t,text:cur,first});first=false;cur=''};
+  words.forEach(w=>{
+   while(w.length>maxChars){if(cur)push();cur=w.slice(0,maxChars);push();w=w.slice(maxChars)}
+   if(!cur)cur=w;else if((cur+' '+w).length<=maxChars)cur+=' '+w;else{push();cur=w}
+  });
+  if(cur)push();
+ });
+ return rows;
+}
 function sigDraw(g,start,end,step,TP,W,Y){
  if(!ALL.length||!LAST_SIGS.length)return;
  const col={up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66'};
- const ordered=[...LAST_SIGS.filter(x=>x.t!=='neu'),...LAST_SIGS.filter(x=>x.t==='neu')].slice(0,4);
+ const rows=sigRows(W);
  const maxW=W-12,lh=14,x=6,y=26+2;
- const maxChars=Math.floor((maxW-16)/6.2);
- const trunc=m=>m.length>maxChars?m.slice(0,maxChars-1)+'…':m;
  g.fillStyle='rgba(246,239,220,.9)';
- g.fillRect(x-2,y-2,maxW,ordered.length*lh+6);
+ g.fillRect(x-2,y-2,maxW,rows.length*lh+6);
  g.font='10px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='left';g.textBaseline='middle';
- ordered.forEach((r,k)=>{
+ rows.forEach((r,k)=>{
   const yy=y+k*lh+lh/2;
-  g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill();
-  g.fillStyle='#3b3a36';g.fillText(trunc(r.msg),x+12,yy);
+  if(r.first){g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill()}
+  g.fillStyle='#3b3a36';g.fillText(r.text,x+12,yy);
  });
 }
 function rrect(g,x,y,w,h,r){                     /* hình chữ nhật bo góc (toạ độ pixel thiết bị) */
@@ -907,7 +929,7 @@ function drawChart(){
 g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
- const SB=(ALL.length&&LAST_SIGS.length)?Math.min(4,LAST_SIGS.length)*14+12:0;/* dải riêng cho khung tín hiệu */
+ const SB=(ALL.length&&LAST_SIGS.length)?sigRows(cw-AX).length*14+12:0;/* dải riêng cho khung tín hiệu */
  const BY=22,TP=26+SB,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
