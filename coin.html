@@ -57,7 +57,7 @@ select option{background:#000}
 <body>
 <div class="app">
  <div class="title">Thống Kê Coin</div>
- <div class="dim"><span id="clk"></span> · giá từ Binance · <span id="st">đang tải…</span></div>
+ <div class="dim"><span id="clk"></span> · giá từ OKX / Bybit · <span id="st">đang tải…</span></div>
 
  <div class="sec">CHỌN COIN</div>
  <div class="ctl"><label>Coin</label><select id="sym"></select></div>
@@ -81,23 +81,40 @@ select option{background:#000}
 
 <script>
 const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK'];
-/* Dán link Worker proxy của bạn vào đây (vd 'https://coin-proxy.ten-ban.workers.dev'). Để trống thì gọi thẳng Binance. */
-const PROXY='https://coin.khoameowstar.workers.dev';
-const HOSTS=(PROXY?[PROXY]:[]).concat(['https://data-api.binance.vision','https://api.binance.com']);
 let sym='BTC',iv='1d',N=30,KL=[],TK={},selIdx=-1;
 const $=id=>document.getElementById(id);
 
-/* ---- gọi API: thử lần lượt từng máy chủ, tối đa 8 giây ---- */
-let HX=0;   /* nhớ nguồn đang chạy được, lần sau thử nguồn đó trước */
-async function bget(path){
+/* ---- gọi API: OKX trước, lỗi thì chuyển sang Bybit (đều gọi thẳng từ trình duyệt, không cần khóa) ---- */
+function jget(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),8000))])}
+const OKX_BAR={'15m':'15m','1h':'1H','4h':'4H','1d':'1D'},BYB_BAR={'15m':'15','1h':'60','4h':'240','1d':'D'};
+const EX=[
+ {name:'OKX',
+  async ticks(){
+   const j=await jget('https://www.okx.com/api/v5/market/tickers?instType=SPOT');
+   if(j.code!=='0')throw new Error('OKX '+j.msg);
+   const o={};j.data.forEach(d=>{const c=d.instId.replace('-USDT','');if(d.instId.endsWith('-USDT')&&COINS.includes(c))o[c]={lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:d.volCcy24h}});
+   return o},
+  async klines(c,iv,n){
+   const j=await jget('https://www.okx.com/api/v5/market/candles?instId='+c+'-USDT&bar='+OKX_BAR[iv]+'&limit='+n);
+   if(j.code!=='0')throw new Error('OKX '+j.msg);
+   return j.data.slice().reverse().map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+(a[7]||a[6]*a[4])}))}},
+ {name:'Bybit',
+  async ticks(){
+   const j=await jget('https://api.bybit.com/v5/market/tickers?category=spot');
+   if(j.retCode!==0)throw new Error('Bybit '+j.retMsg);
+   const o={};j.result.list.forEach(d=>{const c=d.symbol.replace('USDT','');if(d.symbol===c+'USDT'&&COINS.includes(c))o[c]={lastPrice:d.lastPrice,openPrice:d.prevPrice24h,highPrice:d.highPrice24h,lowPrice:d.lowPrice24h,quoteVolume:d.turnover24h}});
+   return o},
+  async klines(c,iv,n){
+   const j=await jget('https://api.bybit.com/v5/market/kline?category=spot&symbol='+c+'USDT&interval='+BYB_BAR[iv]+'&limit='+n);
+   if(j.retCode!==0)throw new Error('Bybit '+j.retMsg);
+   return j.result.list.slice().reverse().map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[6]}))}}
+];
+let EXI=0;   /* nhớ sàn đang chạy được, lần sau thử sàn đó trước */
+async function viaEx(m,...args){
  let err;
- for(let t=0;t<HOSTS.length;t++){
-  const i=(HX+t)%HOSTS.length;
-  try{
-   const r=await Promise.race([fetch(HOSTS[i]+path,{cache:'no-store'}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),8000))]);
-   if(!r.ok)throw new Error('HTTP '+r.status);
-   const j=await r.json();HX=i;return j;
-  }catch(e){err=e}
+ for(let t=0;t<EX.length;t++){
+  const i=(EXI+t)%EX.length;
+  try{const r=await EX[i][m](...args);if(m==='ticks'&&!Object.keys(r).length)throw new Error('không có dữ liệu');EXI=i;return r}catch(e){err=new Error(EX[i].name+': '+e.message)}
  }
  throw err;
 }
@@ -130,10 +147,8 @@ function drawList(){
 async function pullTk(){
  if(document.hidden)return;
  try{
-  const q=encodeURIComponent(JSON.stringify(COINS.map(c=>c+'USDT')));
-  const j=await bget('/api/v3/ticker/24hr?type=MINI&symbols='+q);
-  j.forEach(o=>{TK[o.symbol.replace('USDT','')]=o});
-  drawLive();drawList();setSt(true,'cập nhật '+new Date().toLocaleTimeString('en-GB',TZ)+' · '+(HOSTS[HX]===PROXY?'qua proxy':'gọi thẳng Binance'));
+  TK=await viaEx('ticks');
+  drawLive();drawList();setSt(true,'cập nhật '+new Date().toLocaleTimeString('en-GB',TZ)+' · nguồn '+EX[EXI].name);
  }catch(e){setSt(false,'không lấy được giá ('+e.message+'), sẽ thử lại')}
 }
 
@@ -141,8 +156,7 @@ async function pullTk(){
 async function pullKl(){
  if(document.hidden)return;
  try{
-  const j=await bget('/api/v3/klines?symbol='+sym+'USDT&interval='+iv+'&limit='+N);
-  KL=j.map(a=>({t:a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[7]}));
+  KL=await viaEx('klines',sym,iv,N);
   drawKl();
  }catch(e){$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
 }
