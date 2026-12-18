@@ -295,7 +295,7 @@ button{font:inherit;cursor:pointer}
   
   if(!qo.n)hideOdds();else{var pc=function(c){return Math.round(c/qo.n*1000)/10};showOdds({P:pc(qo.pp),B:pc(qo.bp),T:pc(qo.t)})}
  }
- (async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,5000)})();
+ (async function(){try{await histLoad()}catch(e){}apiPoll();setInterval(apiPoll,15000)})();
  render();
 })();
 </script>
