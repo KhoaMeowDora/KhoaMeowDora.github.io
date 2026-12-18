@@ -441,7 +441,7 @@ try{SMC=localStorage.getItem('coinSmc')!=='0'}catch(e){}
 let SOPT={bos:true,ob:true,lq:true,pd:true};
 let ICT={on:true,eq:true,kz:true,sig:true};
 let PLAN=true;
-let LAST_SIGS=[];
+let LAST_SIGS=[],LIVE_SIG=false;
 let NOTI={on:true,br:false};
 let SIM={on:true,cap:10,lev:5};   /* giả lập: vốn gốc (USDT) và đòn bẩy */
 const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10};
@@ -796,11 +796,8 @@ function renderAlerts(){
  if(ALL.length<40){el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';const b1=$('paperSec'),b2=$('paper');if(b1)b1.style.display='none';if(b2)b2.style.display='none';return}
  const R=smcSetups(ALL),px=R.px;
  LAST_SIGS=R.sigs;
+ LIVE_SIG=R.sets.some(x=>!x.none);
  paperSync(R);renderPaper();
- {/* chỉ hiện Lãi/Lỗ giả lập khi cảnh báo có tín hiệu (hoặc đang có lệnh đã khớp cần theo dõi) */
-  const on=R.sets.some(x=>!x.none)||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open');
-  const a1=$('paperSec'),a2=$('paper');if(a1)a1.style.display=on?'':'none';if(a2)a2.style.display=on?'':'none';
- }
  const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
  const dot={up:UPC,dn:DNC,neu:NEU};
  const card=s=>{
@@ -1284,7 +1281,7 @@ $('list').onclick=e=>{const r=e.target.closest('.pr');if(!r||!r.dataset.c)return
 /* Khối lượng = vốn gốc x đòn bẩy / giá vào. Chưa tính phí và funding. Khi nến chạm cả SL và TP cùng lúc thì tính SL (thận trọng). */
 let PAPER={orders:[],hist:[]};
 try{const d=JSON.parse(localStorage.getItem('coinPaper')||'null');if(d&&Array.isArray(d.orders)&&Array.isArray(d.hist))PAPER=d}catch(e){}
-function paperSave(){try{localStorage.setItem('coinPaper',JSON.stringify({orders:PAPER.orders.slice(-30),hist:PAPER.hist.slice(-200)}))}catch(e){}}
+function paperSave(){try{localStorage.setItem('coinPaper',JSON.stringify({orders:PAPER.orders.slice(-30),hist:PAPER.hist.slice(-500)}))}catch(e){}}
 function fm(x){return (x>=0?'+':'−')+'$'+Math.abs(x).toFixed(Math.abs(x)<1?3:2)}
 function paperOpen(){return PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open')}
 /* đăng ký lệnh chờ mới từ kịch bản đang hiện, hủy lệnh chờ hết hiệu lực (OB bị phá hoặc quá 40 nến) */
@@ -1296,6 +1293,7 @@ function paperSync(R){
   const alive=R.obs.some(z=>a[z.i]&&a[z.i].t===o.ot&&z.up===(o.side==='LONG'));
   const old=(a[a.length-1].t-o.ct)/(DUR[iv]||1)>40;
   if(alive&&!old)return true;
+  PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x:null,why:'HỦY',pnl:0,cap:o.cap,t:Date.now(),c:1});   /* lệnh chờ chưa khớp đã hết hiệu lực: vẫn lưu lại */
   ch=true;return false;
  });
  if(SIM.cap>0&&SIM.lev>0)R.sets.forEach(s=>{
@@ -1337,12 +1335,13 @@ function paperTick(q){
  }
  if(ch){paperSave();renderPaper()}
 }
+function paperVis(on){const a=$('paperSec'),b=$('paper');if(a)a.style.display=on?'':'none';if(b)b.style.display=on?'':'none'}
 function renderPaper(){
  const el=$('paper');if(!el)return;
  $('pptl').textContent='vốn '+SIM.cap+' USDT · đòn bẩy '+SIM.lev+'x';
  if(!SIM.on){el.innerHTML='<div class="al-foot">Giả lập đang tắt. Bật trong ⚙ Cài đặt → Kế hoạch.</div>';return}
  const L=ALL.length&&KLK===sym+'|'+iv?ALL[ALL.length-1]:null,px=L?L.c:0;
- const mine=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv);
+ const mine=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv&&(LIVE_SIG||o.st==='open'));
  const dot=c=>'<i style="background:'+c+'"></i>';
  const rows=mine.map(o=>{
   const sh=o.side==='SHORT',sc=sh?'dn':'up',col=sh?'#ff5c5c':'#4dff7a';
@@ -1352,10 +1351,12 @@ function renderPaper(){
   }
   return '<div class="al-item">'+dot('#e5c07b')+'<span><b class="'+sc+'">'+o.side+'</b> ⏳ CHỜ khớp tại '+fp(o.e)+(px?' · cách '+pc((o.e/px-1)*100):'')+'<br><small class="dim">khi chạm sẽ tự tính lãi/lỗ · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span></div>';
  });
- const H=PAPER.hist,tot=H.reduce((s,h)=>s+h.pnl,0),w=H.filter(h=>h.pnl>0).length;
- const last=H.slice(-5).reverse().map(h=>'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+h.sym+' '+h.side+' · '+h.iv+' · chạm '+h.why+' · <b class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</b></span></div>').join('');
- el.innerHTML='<div class="al-list">'+(rows.join('')||'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>')+'</div>'+
-  (H.length?'<div class="al-sub">ĐÃ ĐÓNG · tổng <span class="'+cls(tot)+'">'+fm(tot)+'</span> · thắng '+w+' · thua '+(H.length-w)+'</div><div class="al-list">'+last+'</div>':'')+
+ const H=PAPER.hist,HC=H.filter(h=>!h.c),tot=HC.reduce((s,h)=>s+h.pnl,0),w=HC.filter(h=>h.pnl>0).length;
+ const tm=t=>{const d=new Date(t),z=n=>(n<10?'0':'')+n;return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())};
+ const last=H.slice(-30).reverse().map(h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' · chưa khớp, đã hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · chạm '+h.why+' · <b class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</b></span></div>').join('');
+ paperVis(LIVE_SIG||H.length>0||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open'));
+ el.innerHTML='<div class="al-list">'+(rows.join('')||(LIVE_SIG?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>':''))+'</div>'+
+  (H.length?'<div class="al-sub">LỊCH SỬ LONG/SHORT · tổng <span class="'+cls(tot)+'">'+fm(tot)+'</span> · thắng '+w+' · thua '+(HC.length-w)+' · hủy '+(H.length-HC.length)+'</div><div class="al-list">'+last+'</div>':'')+
   '<div class="al-foot">Giả lập trên giá thật, không phải lệnh thật. Lệnh chờ tự khớp khi giá chạm điểm vào. Chưa tính phí và funding. Nến chạm cả SL và TP thì tính SL.</div>';
 }
 /* vẽ lệnh đang chạy trên biểu đồ: đường vào, SL, TP và nhãn lãi/lỗ theo giá hiện tại */
