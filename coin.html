@@ -128,6 +128,9 @@ select option{background:#000}
 .al-row span{color:var(--dim);font-size:12px;min-width:62px}
 .al-row b{flex:1;text-align:right;font-variant-numeric:tabular-nums;font-weight:normal;color:var(--fg)}
 .al-row small{font-size:11px;min-width:88px;text-align:right;color:var(--dim)}
+.al-wait{margin:2px 0 6px;padding:6px 8px;border:1px dashed var(--amber);color:var(--amber);font-size:12px;line-height:1.5}
+.al-wait b{color:var(--fg)}
+.al-ck{margin-top:6px;padding-top:4px;border-top:1px dashed var(--line);font-size:12px;line-height:1.7}
 .al-zone{margin-top:6px;font-size:11px;color:var(--dim)}
 .al-sub{padding:8px 10px 2px;color:var(--cyan);font-weight:bold;font-size:12px}
 .al-list{padding:2px 10px 8px}
@@ -646,7 +649,10 @@ function smcSetups(a){
   if(!conf)missing.push('CHoCH/displacement');
   if(lowTF&&!kzOk)missing.push('killzone');
   const ready=missing.length===0;
-  return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg:swOk&&conf,ready,missing};
+  const checks=[['Cấu trúc swing cùng hướng',true],['Khung lớn cùng hướng',true],['Giá ở vùng '+(isL?'Discount':'Premium'),true],['RR 1:'+rr.toFixed(2)+' (tối thiểu 1:1)',true],
+   ['Giá chạm OB',hit],['Quét thanh khoản '+(isL?'đáy':'đỉnh')+' gần đây',swOk],['CHoCH hoặc displacement '+(isL?'tăng':'giảm'),conf]];
+  if(lowTF)checks.push(['Đang trong killzone',kzOk]);
+  return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg:swOk&&conf,ready,missing,checks,dist:(entry/px-1)*100};
  };
  return {I,S,obs,touched,sigs,sets:[setup(true),setup(false)],upSig,dnSig,px};
 }
@@ -716,13 +722,13 @@ function smcDraw(g,start,end,step,W,Y){
  if(cand&&PLAN){
   const x0=Math.max(0,cx(cand.z.i));
   const side=cand.isL?'#3d7a5a':'#b5462f';
-  const lv=[[cand.entry,'#3b3a36','VÀO '+fp(cand.entry)],[cand.sl,'#b5462f','SL '+fp(cand.sl)+'  −'+cand.risk.toFixed(2)+'%']];
+  const lv=[[cand.entry,'#3b3a36',(cand.hit?'VÀO ':'CHỜ VÀO ')+fp(cand.entry)],[cand.sl,'#b5462f','SL '+fp(cand.sl)+'  −'+cand.risk.toFixed(2)+'%']];
   if(cand.tp!=null)lv.push([cand.tp,'#3d7a5a','TP '+fp(cand.tp)+'  +'+cand.reward.toFixed(2)+'%']);
   g.lineWidth=1;g.setLineDash([3,3]);g.globalAlpha=.75;
   lv.forEach(([p,col])=>{const y=Math.round(Y(p))+.5;g.strokeStyle=col;g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke()});
   g.globalAlpha=1;g.setLineDash([]);
   lv.forEach(([p,col,txt])=>pill(g,W-4,Y(p),txt,col));
-  const tag=(cand.isL?'LONG':'SHORT')+(cand.ready?' ✔':'')+(cand.rr!=null?' · RR 1:'+cand.rr.toFixed(1):'');
+  const tag=(cand.isL?'LONG':'SHORT')+(cand.ready?' ✔':'')+(cand.hit?'':' · CHỜ')+(cand.rr!=null?' · RR 1:'+cand.rr.toFixed(1):'');
   pill(g,W-4,Y(cand.entry)-15,tag,side);
  }
 
@@ -759,18 +765,20 @@ function renderAlerts(){
   if(s.none)return '<div class="al-card" style="border-color:'+GRY+'"><div class="al-h"><span class="al-badge" style="background:'+GRY+'">'+name+'</span><span class="al-st" style="color:'+GRY+';border-color:'+GRY+'">KHÔNG ĐỦ ĐIỀU KIỆN</span></div><div class="al-zone">'+s.reason+'</div></div>';
   let st,sc;
   if(s.ready){st='LỆNH ĐẸP';sc=UPC}
-  else if(!s.hit){st='CHỜ · chưa chạm OB';sc=GRY}
+  else if(!s.hit){st='LỆNH CHỜ · chưa chạm OB';sc=NEU}
   else{st='CHẠM OB · thiếu: '+s.missing.join(', ');sc=NEU}
   const rowTP=s.tp==null
    ?'<div class="al-row"><span>Chốt lời</span><b style="color:'+GRY+'">chưa xác định</b><small></small></div>'
    :'<div class="al-row"><span>Chốt lời</span><b style="color:'+UPC+'">'+fp(s.tp)+'</b><small style="color:'+UPC+'">+'+s.reward.toFixed(2)+'%</small></div>';
+  const wait='<div class="al-wait">⏳ Lệnh chờ <b>'+(s.isL?'BUY LIMIT':'SELL LIMIT')+'</b> tại <b>'+fp(s.entry)+'</b>. Giá cần '+(s.isL?'giảm':'tăng')+' thêm <b>'+Math.abs(s.dist).toFixed(2)+'%</b> mới chạm OB. <b>Chưa vào lệnh</b> cho đến khi giá chạm OB và đủ các điều kiện bên dưới.</div>';
+  const ck='<div class="al-ck">'+s.checks.map(x=>'<div style="color:'+(x[1]?UPC:NEU)+'">'+(x[1]?'✔ ':'○ ')+x[0]+'</div>').join('')+'</div>';
   return '<div class="al-card" style="border-color:'+c+'">'+
    '<div class="al-h"><span class="al-badge" style="background:'+c+'">'+name+'</span><span class="al-st" style="color:'+sc+';border-color:'+sc+'">'+st+'</span></div>'+
-   '<div class="al-row"><span>Vào</span><b>'+fp(s.entry)+'</b><small>'+(s.hit?'giá hiện tại':'lệnh chờ tại mép OB')+'</small></div>'+
+   (s.hit?'':wait)+'<div class="al-row"><span>'+(s.hit?'Vào':'Chờ vào')+'</span><b>'+fp(s.entry)+'</b><small>'+(s.hit?'giá hiện tại':'mép OB')+'</small></div>'+
    '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(s.sl)+'</b><small style="color:'+DNC+'">−'+s.risk.toFixed(2)+'%</small></div>'+
    rowTP+
    '<div class="al-row"><span>RR</span><b>'+(s.rr==null?'—':'1:'+s.rr.toFixed(2))+'</b><small></small></div>'+
-   '<div class="al-zone">OB '+(s.z.up?'tăng':'giảm')+' '+s.z.src+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+
+   '<div class="al-zone">OB '+(s.z.up?'tăng':'giảm')+' '+s.z.src+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+ck+
    '</div>';
  };
  el.innerHTML=
