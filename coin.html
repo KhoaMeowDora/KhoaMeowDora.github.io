@@ -7,16 +7,16 @@ Ngôn ngữ giao diện và ghi chú: tiếng Việt.
 
 Yêu cầu của chủ dự án:
 1. Giao diện GỌN. Không hiện tất cả chỉ báo và bảng ra màn hình.
-   Chỉ báo và cài đặt nằm trong danh sách bấm mở (details), giống cách chọn coin:
-   - "Chọn chỉ báo ▾": Smart Money Concepts và ICT Concepts, tích từng mục con.
-   - "Mở cài đặt ▾": màu nến (thân, râu, viền) và kế hoạch lệnh trên biểu đồ.
+   Chỉ báo và cài đặt nằm trong bảng Cài đặt (nút ⚙, modal có tab Nến / Biểu đồ / Chỉ báo / Kế hoạch / Thông báo):
+   - Tab Chỉ báo: Smart Money Concepts và ICT Concepts, tích từng mục con.
+   - Tab Nến và Kế hoạch: màu nến (thân, râu, viền) và kế hoạch lệnh trên biểu đồ.
    Không thêm dropdown hay bảng trùng lặp.
 2. Biểu đồ chỉ hiện lớp cần thiết cho từng khung giờ (xem smcLayers).
    Mặc định không vẽ mọi thứ. Trên biểu đồ chỉ có: BOS/CHoCH, OB còn hiệu lực,
    LQ gần nhất, EQH/EQL gần nhất, killzone (khung ≤15m), một kế hoạch lệnh.
 3. Mọi lựa chọn (màu nến, bật/tắt chỉ báo và từng lớp con, kế hoạch lệnh)
    phải được LƯU trên máy (localStorage key 'coinSettings') và đọc lại khi mở trang.
-4. Số nến hiển thị mặc định: 120. App tải tối đa 300 nến/khung từ OKX (giới hạn API).
+4. Số nến hiển thị mặc định: 120 (thu phóng được 10–300 bằng chụm 2 ngón, lăn chuột hoặc nút +/−). App tải tối đa 1000 nến/khung từ Bybit (giới hạn API). Chỉ dùng MỘT nguồn dữ liệu: Bybit (linear USDT perpetual).
 5. Biểu đồ: nến tăng/giảm có màu chỉnh được; nền kiểu giấy; trục giá không bị cắt;
    người dùng có thể vuốt sang trái để thấy vùng trống bên phải (RB).
 6. Kịch bản LONG/SHORT (logic pro trade) chỉ hiện khi: swing cùng hướng, xu hướng khung lớn (gộp 4 nến) cùng hướng,
@@ -171,13 +171,13 @@ details.ind summary::-webkit-details-marker{display:none}
 <body>
 <div class="app">
  <div class="title">Thống Kê Coin</div>
- <div class="dim"><span id="clk"></span> · giá hợp đồng tương lai vĩnh cửu OKX / Bybit · <span id="st">đang tải…</span></div>
+ <div class="dim"><span id="clk"></span> · giá hợp đồng tương lai vĩnh cửu Bybit · <span id="st">đang tải…</span></div>
 
  <div class="sec">CHỌN COIN</div>
  <div class="ctl"><label>Coin</label><select id="sym"></select></div>
  <div class="ctl"><label>Khung</label><select id="iv">
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
- <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="120"><button type="button" id="p">+</button></div></div>
+ <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300"><button type="button" id="p">+</button></div></div>
  <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
@@ -185,8 +185,8 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
  <div class="chw"><canvas id="cv"></canvas></div>
- <div class="cbar"><span class="dim">vuốt ngang để xem nến cũ</span>
-  <span class="bt"><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+ <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
+  <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
  
 
@@ -290,24 +290,13 @@ details.ind summary::-webkit-details-marker{display:none}
 <div id="toast" title="Bấm để đóng"></div>
 <script>
 const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];
-let sym='BTC',iv='1d',N=120,FETCH=300,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false,selH='';
+let sym='BTC',iv='1d',N=120,FETCH=1000,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false,selH='';
 const $=id=>document.getElementById(id);
 
-/* ---- gọi API: OKX trước, lỗi thì chuyển sang Bybit (đều gọi thẳng từ trình duyệt, không cần khóa) ---- */
+/* ---- gọi API: chỉ dùng Bybit (gọi thẳng từ trình duyệt, không cần khóa) ---- */
 function jget(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),15000))])}
-const OKX_BAR={'1m':'1m','5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D'},BYB_BAR={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
+const BYB_BAR={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
 const EX=[
- {name:'OKX',
-  async ticks(){
-   const r=await Promise.allSettled(COINS.map(c=>jget('https://www.okx.com/api/v5/market/ticker?instId='+c+'-USDT-SWAP')));
-   const o={};
-   r.forEach((x,i)=>{if(x.status!=='fulfilled'||x.value.code!=='0'||!x.value.data||!x.value.data[0])return;const d=x.value.data[0];o[COINS[i]]={lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:(+d.volCcy24h)*(+d.last),src:'OKX'}});
-   if(!Object.keys(o).length)throw new Error('không có dữ liệu');
-   return o},
-  async klines(c,iv,n){
-   const j=await jget('https://www.okx.com/api/v5/market/candles?instId='+c+'-USDT-SWAP&bar='+OKX_BAR[iv]+'&limit='+n);
-   if(j.code!=='0')throw new Error('OKX '+j.msg);
-   return j.data.slice().reverse().map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+(a[8]||a[7]*a[4])}))}},
  {name:'Bybit',
   async ticks(){
    const r=await Promise.allSettled(COINS.map(c=>jget('https://api.bybit.com/v5/market/tickers?category=linear&symbol='+c+'USDT')));
@@ -320,7 +309,7 @@ const EX=[
    if(j.retCode!==0)throw new Error('Bybit '+j.retMsg);
    return j.result.list.slice().reverse().map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[6]}))}}
 ];
-let EXI=0;   /* nhớ sàn đang chạy được, lần sau thử sàn đó trước */
+let EXI=0;
 async function viaEx(m,...args){
  let err;
  for(let t=0;t<EX.length;t++){
@@ -379,9 +368,12 @@ function agg10(a){
 }
 async function pullKl(){
  if(document.hidden)return;
+ if(KLK!==sym+'|'+iv){ALL=[];KL=[];KERR='';drawChart()}   /* đổi coin/khung: bỏ dữ liệu cũ, hiện "Đang tải nến…" */
  try{
   const s0=sym,v0=iv;
-  ALL=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH);KL=ALL.slice(-N);KLK=s0+'|'+v0;
+  const d=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH);
+  if(s0!==sym||v0!==iv)return;                           /* người dùng đã đổi coin/khung trong lúc chờ: bỏ kết quả cũ */
+  ALL=d;KL=ALL.slice(-N);KLK=s0+'|'+v0;
   drawKl();
  KERR='';}catch(e){KERR='Không tải được nến: '+e.message;drawChart();$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
 }
@@ -816,8 +808,11 @@ function drawChart(){
  const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth,chh=cv.clientHeight;
  if(!cw)return;
  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr)}
- const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
- const AX=78,BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
+ const g=cv.getContext('2d');const dx=cv.width/cw,dy=cv.height/chh;g.setTransform(dx,0,0,dy,0,0);
+g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
+ const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
+ const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
+ const BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
  const end=ALL.length-OFF,start=end-V,VK=ALL.slice(start,end),n=VK.length,step=W/V;
@@ -860,18 +855,21 @@ function drawChart(){
  const si=selT?VK.findIndex(k=>k.t===selT):-1;
  if(si>=0){g.fillStyle='rgba(41,98,255,.12)';g.fillRect(si*step,TP,step,H)}
  smcDraw(g,start,end,step,W,Y);ictDraw(g,start,end,step,W,Y);
- const bw=Math.max(3,2*Math.floor(step*.72/2)+1),hb=(bw-1)/2;
+ /* vẽ nến theo pixel thiết bị thật (không làm tròn theo pixel CSS) để nét trên màn hình dpr cao */
+ g.setTransform(1,0,0,1,0,0);
+ const wpx=Math.max(1,Math.round(dx*.75)),bpx=Math.max(1,Math.round(dx*.5));
+ let bwd=Math.max(wpx,Math.floor(step*dx*.72/2)*2+1);if((bwd&1)!==(wpx&1))bwd+=1;
  VK.forEach((k,i)=>{
-  const up=k.c>=k.o,c=Math.round(X(i));
-  g.strokeStyle=up?CANDLE.wu:CANDLE.wd;
-  g.lineWidth=.6;
-  g.beginPath();g.moveTo(c+.5,Y(k.h));g.lineTo(c+.5,Y(k.l));g.stroke();
-  const y1=Math.round(Y(Math.max(k.o,k.c))),y2=Math.round(Y(Math.min(k.o,k.c)));
-  const bx=c-hb,bh=Math.max(2,y2-y1);
-  g.fillStyle=up?CANDLE.bu:CANDLE.bd;
-  g.fillRect(bx,y1,bw,bh);
-  g.lineWidth=1;g.strokeStyle=up?CANDLE.ku:CANDLE.kd;g.strokeRect(bx+.5,y1+.5,bw-1,bh-1);
+  const up=k.c>=k.o,cx=Math.round(X(i)*dx);
+  const yh=Math.round(Y(k.h)*dy),yl=Math.round(Y(k.l)*dy);
+  g.fillStyle=up?CANDLE.wu:CANDLE.wd;
+  g.fillRect(cx-(wpx>>1),yh,wpx,Math.max(1,yl-yh));
+  const y1=Math.round(Y(Math.max(k.o,k.c))*dy),y2=Math.round(Y(Math.min(k.o,k.c))*dy);
+  const bh=Math.max(Math.round(dy),y2-y1),bx=cx-(bwd>>1);
+  g.fillStyle=up?CANDLE.ku:CANDLE.kd;g.fillRect(bx,y1,bwd,bh);                 /* viền */
+  if(bwd>2*bpx&&bh>2*bpx){g.fillStyle=up?CANDLE.bu:CANDLE.bd;g.fillRect(bx+bpx,y1+bpx,bwd-2*bpx,bh-2*bpx)}   /* thân */
  });
+ g.setTransform(dx,0,0,dy,0,0);
  sigDraw(g,start,end,step,TP,W,Y);
  /* đánh dấu mô hình nến */
  VK.forEach((k,i)=>{
@@ -948,20 +946,48 @@ $('plck').onclick=e=>{const c=e.target.closest('.ck');if(!c)return;const i=+c.da
 $('plrs').onclick=()=>{PL.ck=[];plSave();plCk()};
 plCalc();plCk();
 
-/* ---- vuốt ngang để xem nến cũ; chạm để chọn nến ---- */
+/* ---- thu phóng: đổi số nến hiển thị, giữ nguyên nến đang nằm dưới ngón tay / con trỏ ---- */
+let RAFQ=0;
+function reqDraw(){if(RAFQ)return;RAFQ=requestAnimationFrame(()=>{RAFQ=0;drawChart()})}
+function zoomTo(n,x,idx0){
+ if(!CH||!ALL.length)return;
+ const maxN=Math.max(10,Math.min(300,ALL.length,Math.floor(CH.W/2.5)));
+ let nn=Math.round(n);if(nn===N&&n!==N)nn=N+(n>N?1:-1);
+ nn=Math.max(10,Math.min(maxN,nn));
+ if(nn===N)return;
+ const ax=Math.max(0,Math.min(CH.W,x)),idx=idx0!=null?idx0:CH.start+ax/CH.step;
+ N=nn;$('n').value=N;KL=ALL.slice(-N);
+ const V2=Math.min(N,ALL.length);
+ OFF=ALL.length-(idx-ax*V2/CH.W+V2);
+ reqDraw();
+ clearTimeout(zoomTo._h);zoomTo._h=setTimeout(()=>{if(KL.length)drawKl()},250);   /* cập nhật thống kê sau khi dừng thu phóng */
+}
+/* ---- vuốt ngang để xem nến cũ; chạm để chọn nến; chụm 2 ngón để thu phóng ---- */
 (()=>{
  const cv=$('cv');
- cv.addEventListener('pointerdown',e=>{if(!CH)return;DR={x:e.clientX,y:e.clientY,off:OFF,lo:manLo,hi:manHi,mv:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ const PT=new Map();let PZ=null;
+ const pts=()=>[...PT.values()],pdist=()=>{const a=pts();return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
+ const left=()=>cv.getBoundingClientRect().left;
+ cv.addEventListener('pointerdown',e=>{
+  if(!CH)return;
+  PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(PT.size===2){const a=pts(),mx=(a[0].x+a[1].x)/2-left();DR=null;PZ={d:pdist(),n:N,idx:CH.start+mx/CH.step}}
+  else if(PT.size===1)DR={x:e.clientX,y:e.clientY,off:OFF,lo:manLo,hi:manHi,mv:false};
+ });
  cv.addEventListener('pointermove',e=>{
+  if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PZ&&PT.size>=2){const a=pts();zoomTo(PZ.n*PZ.d/pdist(),(a[0].x+a[1].x)/2-left(),PZ.idx);return}
   if(!DR||!CH)return;
-  const dx=e.clientX-DR.x,dy=e.clientY-DR.y;
-  if(!DR.mv&&Math.abs(dx)<6&&Math.abs(dy)<6)return;
+  const ddx=e.clientX-DR.x,ddy=e.clientY-DR.y;
+  if(!DR.mv&&Math.abs(ddx)<6&&Math.abs(ddy)<6)return;
   DR.mv=true;
-  OFF=Math.max(-CH.RB,Math.min(Math.round(DR.off+dx/CH.step),ALL.length-CH.V));
-  if(!AUTO&&DR.lo!=null){const per=(DR.hi-DR.lo)/CH.H;manLo=DR.lo+dy*per;manHi=DR.hi+dy*per}
+  OFF=Math.max(-CH.RB,Math.min(Math.round(DR.off+ddx/CH.step),ALL.length-CH.V));
+  if(!AUTO&&DR.lo!=null){const per=(DR.hi-DR.lo)/CH.H;manLo=DR.lo+ddy*per;manHi=DR.hi+ddy*per}
   drawChart();
  });
  cv.addEventListener('pointerup',e=>{
+  PT.delete(e.pointerId);if(PT.size<2)PZ=null;
   const d=DR;DR=null;
   if(!d||d.mv||!CH)return;
   const x=e.clientX-cv.getBoundingClientRect().left;
@@ -970,7 +996,10 @@ plCalc();plCk();
   if(i<0||i>=CH.n||!k)return;
   selT=(selT===k.t)?0:k.t;drawKl();
  });
- cv.addEventListener('pointercancel',()=>{DR=null});
+ cv.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);PZ=null;DR=null});
+ cv.addEventListener('wheel',e=>{if(!CH)return;e.preventDefault();zoomTo(N*(e.deltaY>0?1.15:1/1.15),e.clientX-left())},{passive:false});
+ $('bZi').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
+ $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
  $('bA').onclick=()=>{AUTO=!AUTO;if(!AUTO&&RNG){manLo=RNG.tlo;manHi=RNG.thi}drawChart()};
  $('bL').onclick=()=>{LOG=!LOG;AUTO=true;drawChart()};
  $('bS').onclick=()=>{SMC=!SMC;saveSettings();syncSet();drawChart()};
@@ -1046,7 +1075,7 @@ function drawHours(){
  const wd=iv==='1d',B={};
  const WD=['T2','T3','T4','T5','T6','T7','CN'],MAP={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};
  const wf=new Intl.DateTimeFormat('en-US',{...TZ,weekday:'short'});
- /* nến ngày mở lúc 07h (Bybit) hoặc 23h hôm trước (OKX) giờ VN: cộng 12 giờ để rơi đúng ngày nến đó bao phủ */
+ /* nến ngày Bybit mở lúc 07h giờ VN: cộng 12 giờ để rơi đúng ngày nến đó bao phủ */
  ALL.forEach(k=>{const key=wd?MAP[wf.format(new Date(k.t+432e5))]:+tlab(k.t).slice(0,2);(B[key]=B[key]||[]).push(k)});
  const keys=Object.keys(B).map(Number).sort((x,y)=>x-y);
  const lab=x=>wd?WD[x]:String(x).padStart(2,'0')+'h';
@@ -1129,6 +1158,8 @@ syncSet();
 
 /* ---- báo lệnh đẹp: quét tất cả coin trong app theo khung đang chọn, báo khi có lệnh mới ---- */
 const NOTIFIED=new Set();
+try{JSON.parse(localStorage.getItem('coinNotified')||'[]').forEach(k=>NOTIFIED.add(k))}catch(e){}
+function saveNoti(){try{localStorage.setItem('coinNotified',JSON.stringify([...NOTIFIED].slice(-200)))}catch(e){}}
 function toast(html){
  const t=$('toast');t.innerHTML=html;t.style.display='block';
  clearTimeout(toast._h);toast._h=setTimeout(()=>{t.style.display='none'},15000);
@@ -1147,7 +1178,8 @@ async function scanGoodTrades(){
  for(const c of COINS){
   let data;
   try{data=await fetchSeries(c)}catch(e){continue}
-  if(!data||data.length<40)continue;
+  if(!data||data.length<41)continue;
+  data=data.slice(0,-1);                                 /* bỏ nến đang chạy: chỉ báo lệnh trên nến đã đóng, tránh báo rồi biến mất */
   /* smcSetups/pats đọc biến ALL toàn cục, nên tạm đặt ALL = dữ liệu của coin đang quét */
   const saved=ALL;let R=null;
   ALL=data;
@@ -1162,6 +1194,7 @@ async function scanGoodTrades(){
   });
  }
  if(!fresh.length)return;
+ saveNoti();
  const lines=fresh.map(({c,st,side})=>'<b>'+c+' '+side+'</b> · vào '+fp(st.entry)+' · SL '+fp(st.sl)+' · RR 1:'+st.rr.toFixed(2)+(st.tp!=null?' · TP '+fp(st.tp):''));
  toast('⚡ Lệnh đẹp ('+iv+'):<br>'+lines.join('<br>'));
  if(NOTI.br&&'Notification' in window&&Notification.permission==='granted'){
@@ -1175,7 +1208,7 @@ setInterval(scanGoodTrades,60000);
 $('sym').innerHTML=COINS.map(c=>'<option>'+c+'</option>').join('');
 $('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';drawLive();drawList();pullKl()};
 $('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()};
-function setN(v){N=Math.max(10,Math.min(120,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()}
+function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true,selH='';pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('grid').onclick=e=>{const c=e.target.closest('.hc');if(!c)return;selT=KL[+c.dataset.i].t;drawKl()};
 $('hgrid').onclick=e=>{const c=e.target.closest('.hc');if(!c)return;selH=(selH===c.dataset.k)?'':c.dataset.k;drawKl()};
