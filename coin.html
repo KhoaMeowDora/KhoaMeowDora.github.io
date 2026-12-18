@@ -101,7 +101,10 @@ select option{background:#000}
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
  <div class="chw"><canvas id="cv"></canvas></div>
  <div class="cbar"><span class="dim">vuốt ngang để xem nến cũ</span>
-  <span class="bt"><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+  <span class="bt"><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+
+ <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
+ <div class="tb" id="alerts"></div>
 
  <div class="sec">THỐNG KÊ <span id="stl"></span></div>
  <div id="stats" class="t">…</div>
@@ -257,13 +260,166 @@ function drawKl(){
   '<div>Nến giảm mạnh nhất: <em>'+lab(KL[iMin])+'</em> <span class="dn">'+pc(P[iMin])+'</span></div>'+
   '<div class="chips"><span class="chip">biên độ TB <b>'+rng.toFixed(2)+'%</b></span><span class="chip">chuỗi hiện tại <b>'+st+' nến '+(P[P.length-1]>=0?'tăng':'giảm')+'</b></span></div>';
  drawGrid();drawHours();
- drawDet();drawPat();drawChart();
+ drawDet();drawPat();drawChart();renderAlerts();
 }
 /* ---- biểu đồ nến (vẽ canvas, kiểu TradingView) ---- */
 let PTA=[],CH=null,DR=null,KERR='';
 const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
+/* ---- Smart Money Concepts: BOS/CHoCH, khối lệnh (OB), khoảng trống giá (FVG), vùng Premium/Discount ---- */
+let SMC=true;
+try{SMC=localStorage.getItem('coinSmc')!=='0'}catch(e){}
+/* tìm đỉnh/đáy: nến là đỉnh (đáy) khi cao (thấp) hơn L nến hai bên; chỉ xác nhận sau khi đủ L nến */
+function smcStruct(a,L){
+ const piv=[];
+ for(let i=L;i<a.length-L;i++){
+  let hi=true,lo=true;
+  for(let j=i-L;j<=i+L;j++){if(j===i)continue;if(a[j].h>=a[i].h)hi=false;if(a[j].l<=a[i].l)lo=false;if(!hi&&!lo)break}
+  if(hi)piv.push({i,c:i+L,p:a[i].h,H:true});
+  if(lo)piv.push({i,c:i+L,p:a[i].l,H:false});
+ }
+ const ev=[],obs=[];
+ let lastH=null,lastL=null,trend=0,k=0;
+ for(let i=0;i<a.length;i++){
+  while(k<piv.length&&piv[k].c<=i){const p=piv[k++];if(p.H)lastH=p;else lastL=p}
+  const b=a[i];
+  if(lastH&&!lastH.x&&b.c>lastH.p){            /* phá đỉnh: BOS (cùng xu hướng) hoặc CHoCH (đảo chiều) */
+   lastH.x=true;
+   ev.push({tag:trend===-1?'CHoCH':'BOS',up:true,from:lastH.i,to:i,p:lastH.p});
+   trend=1;
+   if(lastL){let m=lastL.i;for(let j=lastL.i;j<i;j++)if(a[j].l<a[m].l)m=j;obs.push({i:m,b:i,top:a[m].h,bot:a[m].l,up:true})}
+  }
+  if(lastL&&!lastL.x&&b.c<lastL.p){            /* phá đáy */
+   lastL.x=true;
+   ev.push({tag:trend===1?'CHoCH':'BOS',up:false,from:lastL.i,to:i,p:lastL.p});
+   trend=-1;
+   if(lastH){let m=lastH.i;for(let j=lastH.i;j<i;j++)if(a[j].h>a[m].h)m=j;obs.push({i:m,b:i,top:a[m].h,bot:a[m].l,up:false})}
+  }
+ }
+ for(const o of obs){                           /* khối lệnh bị "chạm lại" thì đánh dấu đã giảm hiệu lực */
+  o.e=-1;
+  for(let j=o.b+1;j<a.length;j++){if(o.up?a[j].l<o.bot:a[j].h>o.top){o.e=j;break}}
+ }
+ return {ev,obs,trend,lastH,lastL};
+}
+/* khoảng trống giá 3 nến: nến 3 không chạm nến 1 (gap tăng hoặc giảm), lọc gap nhỏ */
+function smcFVG(a){
+ const out=[],avg=a.reduce((s,k)=>s+(k.h-k.l),0)/(a.length||1)||1e-9;
+ for(let k=2;k<a.length;k++){
+  const A=a[k-2],C=a[k];let f=null;
+  if(C.l>A.h&&C.l-A.h>=avg*.25)f={s:k-2,top:C.l,bot:A.h,up:true,e:-1};
+  else if(C.h<A.l&&A.l-C.h>=avg*.25)f={s:k-2,top:A.l,bot:C.h,up:false,e:-1};
+  if(f){
+   for(let j=k+1;j<a.length;j++){if(f.up?a[j].l<f.bot:a[j].h>f.top){f.e=j;break}}
+   out.push(f);
+  }
+ }
+ return out;
+}
+function smcDraw(g,start,end,step,W,Y){
+ if(!SMC||!ALL.length)return;
+ const I=smcStruct(ALL,5),S=smcStruct(ALL,15),F=smcFVG(ALL);
+ const X0=j=>(j-start)*step,X1=j=>(j-start+1)*step,cx=j=>(j-start)*step+step/2;
+ /* hình chữ nhật từ nến j1 đến nến j2 (j2<0: kéo tới mép phải) */
+ const rect=(j1,j2,top,bot,fill)=>{
+  if(j1>=end)return;if(j2>=0&&j2<start)return;
+  const x=X0(Math.max(j1,start)),xr=j2<0?W:Math.min(W,X1(j2));
+  const y1=Y(top),y2=Y(bot);
+  g.fillStyle=fill;g.fillRect(x,Math.min(y1,y2),xr-x,Math.abs(y2-y1)||1);
+ };
+ /* vùng Premium / Equilibrium / Discount theo đỉnh-đáy swing gần nhất */
+ const P=S.lastH,Q=S.lastL;
+ if(P&&Q&&P.p>Q.p){
+  const top=P.p,bot=Q.p,j0=Math.min(P.i,Q.i);
+  rect(j0,-1,top,0.95*top+0.05*bot,'rgba(242,54,69,.10)');
+  rect(j0,-1,0.525*top+0.475*bot,0.525*bot+0.475*top,'rgba(135,139,148,.14)');
+  rect(j0,-1,0.95*bot+0.05*top,bot,'rgba(8,153,129,.10)');
+  g.font='9px "DejaVu Sans Mono",monospace';g.textAlign='right';g.textBaseline='middle';
+  g.fillStyle='#f23645';g.fillText('Premium',W-4,Y(top)+9);
+  g.fillStyle='#878b94';g.fillText('Equilibrium',W-4,Y((top+bot)/2)+9);
+  g.fillStyle='#089981';g.fillText('Discount',W-4,Y(bot)-9);
+ }
+ /* FVG chưa bị lấp */
+ F.filter(f=>f.e<0).slice(-10).forEach(f=>rect(f.s,-1,f.top,f.bot,f.up?'rgba(0,255,104,.18)':'rgba(255,0,8,.18)'));
+ /* khối lệnh (OB) chưa bị phá: nội bộ nhạt, swing đậm; giữ 5 cái gần nhất */
+ I.obs.filter(o=>o.e<0).slice(-5).forEach(o=>rect(o.i,-1,o.top,o.bot,o.up?'rgba(49,121,245,.25)':'rgba(247,124,128,.25)'));
+ S.obs.filter(o=>o.e<0).slice(-5).forEach(o=>rect(o.i,-1,o.top,o.bot,o.up?'rgba(24,72,204,.32)':'rgba(178,40,51,.32)'));
+ /* BOS / CHoCH: nét đứt cho cấu trúc nội bộ, nét liền cho cấu trúc swing */
+ const drawStruct=(R,dash)=>{
+  for(const e of R.ev){
+   if(e.to<start||e.from>=end)continue;
+   const col=e.up?'#089981':'#f23645',x1=Math.max(0,cx(e.from)),x2=Math.min(W,cx(e.to)),y=Y(e.p);
+   g.strokeStyle=col;g.lineWidth=1;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();g.setLineDash([]);
+   g.fillStyle=col;g.font='bold 9px "DejaVu Sans Mono",monospace';g.textAlign='center';g.textBaseline='alphabetic';
+   g.fillText(e.tag,(x1+x2)/2,y+(e.up?-3:11));
+  }
+ };
+ drawStruct(I,[3,3]);
+ drawStruct(S,[]);
+}
+/* ---- cảnh báo: nến đang chạy chạm OB nào, tín hiệu đảo chiều, kịch bản LONG/SHORT ---- */
+function renderAlerts(){
+ const el=$('alerts');if(!el)return;
+ if(ALL.length<40){el.innerHTML='<div class="ck" style="cursor:default">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';return}
+ const a=ALL,n=a.length,L=a[n-1],px=L.c;
+ const I=smcStruct(a,5),S=smcStruct(a,15);
+ const obs=[...I.obs.map(o=>({...o,src:'nội bộ'})),...S.obs.map(o=>({...o,src:'swing'}))].filter(o=>o.e<0);
+ const rows=[],col={up:'#4dff7a',dn:'#ff5c5c',neu:'#e5c07b'};
+ const add=(t,msg)=>rows.push({t,msg});
+ const dist=v=>pc((v/px-1)*100);
+
+ /* 1. nến đang chạy có chạm OB không */
+ const touched=obs.filter(o=>L.l<=o.top&&L.h>=o.bot);
+ touched.forEach(o=>add(o.up?'up':'dn','Nến đang chạy CHẠM OB '+(o.up?'tăng (hỗ trợ)':'giảm (kháng cự)')+' '+o.src+': '+fp(o.bot)+' – '+fp(o.top)));
+ if(!touched.length){
+  const bl=obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0];
+  const ab=obs.filter(o=>!o.up&&o.bot>px).sort((x,y)=>x.bot-y.bot)[0];
+  if(bl)add('neu','OB tăng gần nhất bên dưới: '+fp(bl.bot)+' – '+fp(bl.top)+' ('+dist(bl.top)+' so với giá)');
+  if(ab)add('neu','OB giảm gần nhất bên trên: '+fp(ab.bot)+' – '+fp(ab.top)+' ('+dist(ab.bot)+' so với giá)');
+  if(!bl&&!ab)add('neu','Không có OB chưa bị phá gần giá');
+ }
+
+ /* 2. dấu hiệu đảo chiều: CHoCH gần đây + mô hình nến của nến vừa đóng và nến đang chạy */
+ const evs=[...I.ev,...S.ev].filter(e=>e.to>=n-5);
+ evs.forEach(e=>add(e.up?'up':'dn',(e.up?'Phá đỉnh ':'Phá đáy ')+e.tag+(e.tag==='CHoCH'?' — đảo chiều '+(e.up?'TĂNG':'GIẢM'):' — tiếp tục xu hướng')+(e.to===n-1?' (ngay nến đang chạy)':'')));
+ const sig=[];
+ [n-2,n-1].forEach((i,idx)=>pats(i).filter(p=>p.t!=='neu').forEach(p=>{sig.push(p.t);add(p.t,(idx?'Nến đang chạy: ':'Nến vừa đóng: ')+p.n+' — '+p.d)}));
+ const upSig=evs.some(e=>e.up&&e.tag==='CHoCH')||sig.includes('up');
+ const dnSig=evs.some(e=>!e.up&&e.tag==='CHoCH')||sig.includes('dn');
+ if(!upSig&&!dnSig)add('neu','Chưa có dấu hiệu đảo chiều rõ ràng');
+
+ /* 3. kịch bản lệnh: LONG tại OB tăng, SHORT tại OB giảm; cắt lỗ sau mép OB, chốt lời tại đỉnh/đáy swing gần nhất */
+ const lh=[S.lastH,I.lastH].filter(Boolean),ll=[S.lastL,I.lastL].filter(Boolean);
+ const setup=isL=>{
+  const z=isL?(touched.find(o=>o.up)||obs.filter(o=>o.up&&o.top<px).sort((x,y)=>y.top-x.top)[0])
+             :(touched.find(o=>!o.up)||obs.filter(o=>!o.up&&o.bot>px).sort((x,y)=>x.bot-y.bot)[0]);
+  const name=isL?'LONG':'SHORT';
+  if(!z)return {isL,ok:false,txt:name+': chưa có OB '+(isL?'tăng':'giảm')+' phù hợp',st:'⏳ Chờ thêm cấu trúc'};
+  const hit=touched.includes(z);
+  const entry=hit?px:(isL?z.top:z.bot);
+  const sl=isL?z.bot*.998:z.top*1.002;
+  let tp=null;
+  if(isL){const c=lh.map(p=>p.p).filter(p=>p>entry);if(c.length)tp=Math.min(...c)}
+  else{const c=ll.map(p=>p.p).filter(p=>p<entry);if(c.length)tp=Math.max(...c)}
+  const risk=Math.abs(entry-sl)/entry*100;
+  const reward=tp==null?null:Math.abs(tp-entry)/entry*100;
+  const rr=reward==null||risk<=0?null:reward/risk;
+  const sig=isL?upSig:dnSig;
+  const ready=hit&&sig&&rr!=null&&rr>=2;
+  const txt=name+' · vào '+fp(entry)+(hit?' (giá hiện tại)':' (lệnh chờ tại mép OB)')+' · cắt lỗ '+fp(sl)+' (−'+risk.toFixed(2)+'%)'+
+   (tp!=null?' · chốt lời '+fp(tp)+' (+'+reward.toFixed(2)+'%) · RR 1:'+rr.toFixed(2):' · chưa có đỉnh/đáy swing để đặt chốt lời');
+  const st=ready?'✅ Lệnh đẹp: đang chạm OB, có tín hiệu '+(isL?'tăng':'giảm')+', RR đạt 1:2 trở lên'
+   :!hit?'⏳ Chờ: giá chưa chạm OB'
+   :!sig?'⏳ Đang chạm OB nhưng chưa có tín hiệu đảo chiều'
+   :'⚠ Có tín hiệu và đang chạm OB nhưng RR chưa đạt 1:2';
+  return {isL,ok:ready,txt,st};
+ };
+ [setup(true),setup(false)].forEach(s=>{add(s.isL?'up':'dn',s.txt);add(s.ok?'up':'neu',s.st)});
+
+ el.innerHTML=rows.map(r=>'<div class="ck" style="cursor:default;color:'+col[r.t]+'">'+r.msg+'</div>').join('')+
+  '<div class="ck" style="cursor:default;color:var(--dim);font-size:11px">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. Số % là khoảng cách so với giá vào.</div>';
+}
 function drawChart(){
  const cv=$('cv');if(!cv)return;
  if(!ALL.length){
@@ -272,7 +428,7 @@ function drawChart(){
   const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle='#fff';g0.fillRect(0,0,w,h);
   g0.fillStyle=KERR?'#f23645':'#7d7d7d';g0.font='12px monospace';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
- $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);cv.classList.toggle('free',!AUTO);
+ $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);$('bS').classList.toggle('on',SMC);cv.classList.toggle('free',!AUTO);
  const dpr=window.devicePixelRatio||1,cw=cv.clientWidth,chh=cv.clientHeight;
  if(!cw)return;
  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr)}
@@ -319,6 +475,7 @@ function drawChart(){
  g.save();g.beginPath();g.rect(0,TP,W,H);g.clip();
  const si=selT?VK.findIndex(k=>k.t===selT):-1;
  if(si>=0){g.fillStyle='rgba(41,98,255,.12)';g.fillRect(si*step,TP,step,H)}
+ smcDraw(g,start,end,step,W,Y);
  const bw=Math.max(1,Math.floor(step*.7));
  VK.forEach((k,i)=>{
   const col=k.c>=k.o?'#131722':'#f23645',x=Math.round(X(i))+.5;
@@ -427,6 +584,7 @@ plCalc();plCk();
  cv.addEventListener('pointercancel',()=>{DR=null});
  $('bA').onclick=()=>{AUTO=!AUTO;if(!AUTO&&RNG){manLo=RNG.tlo;manHi=RNG.thi}drawChart()};
  $('bL').onclick=()=>{LOG=!LOG;AUTO=true;drawChart()};
+ $('bS').onclick=()=>{SMC=!SMC;try{localStorage.setItem('coinSmc',SMC?'1':'0')}catch(e){}drawChart()};
  $('bR').onclick=()=>{OFF=0;drawChart()};
  $('bM').onclick=()=>{SHOWPAT=!SHOWPAT;try{localStorage.setItem('coinPat',SHOWPAT?'1':'0')}catch(e){}applyPat();if(KL.length)drawKl()};
  applyPat();
