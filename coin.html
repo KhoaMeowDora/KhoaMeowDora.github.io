@@ -325,6 +325,10 @@ details.ind summary::-webkit-details-marker{display:none}
     <div id="smcSub"><label class="ck2 sub"><input type="checkbox" id="s_bos">Cấu trúc BOS / CHoCH</label><label class="ck2 sub"><input type="checkbox" id="s_ob">Khối lệnh (OB)</label><label class="ck2 sub"><input type="checkbox" id="s_lq">Quét thanh khoản (LQ)</label><label class="ck2 sub"><input type="checkbox" id="s_pd">Vùng Premium / Discount (khung ngày)</label></div>
     <label class="ck2 "><input type="checkbox" id="s_ict"><b>ICT Concepts</b></label>
     <div id="ictSub"><label class="ck2 sub"><input type="checkbox" id="s_eq">EQH / EQL trên biểu đồ</label><label class="ck2 sub"><input type="checkbox" id="s_kz">Killzone (khung 15m trở xuống)</label><label class="ck2 sub"><input type="checkbox" id="s_ictsig">Tín hiệu displacement và volume imbalance</label></div>
+    <div class="mh">Hiển thị tín hiệu</div>
+    <label class="ck2 sub"><input type="checkbox" id="s_sigList">Danh sách tín hiệu (dòng trên cùng biểu đồ)</label>
+    <label class="ck2 sub"><input type="checkbox" id="s_sigBox">Khoanh nến mô hình vừa đóng</label>
+    <label class="ck2 sub"><input type="checkbox" id="s_sigOb">OB gần nhất</label>
     <div class="mh">Màu sắc và kiểu nét</div>
     <div id="indStyle"></div>
     <div class="mrow"><span></span><button type="button" class="btn" id="indReset">Mặc định màu và nét</button></div>
@@ -505,7 +509,7 @@ const IND_DEF={
  eq:{h:'#b5462f',l:'#3d7a5a',style:'dotted',w:1},
  kz:{asia:'#e91e63',lon:'#00bcd4',ny:'#ff5d00',lc:'#2157f3',a:.10},
  plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1},
- sig:{up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc',boxUp:'#1f9d55',boxDn:'#e0480f',boxStyle:'dashed',boxW:1.5,obUp:'#1848cc',obDn:'#b22833',obA:.22,obStyle:'solid',obW:1.5}};
+ sig:{up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc',boxUp:'#1f9d55',boxDn:'#e0480f',boxStyle:'dashed',boxW:1.5,obUp:'#1848cc',obDn:'#b22833',obA:.22,obStyle:'solid',obW:1.5,showList:true,showBox:true,showOb:true}};
 function cloneInd(o){return JSON.parse(JSON.stringify(o))}
 function mergeInd(src){const b=cloneInd(IND_DEF);if(src)for(const k in b)Object.assign(b[k],src[k]||{});return b}
 let IND=cloneInd(IND_DEF);
@@ -1008,8 +1012,8 @@ function smcDraw(g,start,end,step,W,Y){
 
  /* kế hoạch giao dịch: ưu tiên lệnh đã đủ điều kiện, rồi đến lệnh đang chạm OB, rồi lệnh gần giá nhất */
  const T=smcSetups(a);
- const cand=T.sets.filter(x=>!x.none).sort((x,y)=>(y.ready-x.ready)||(y.hit-x.hit)||(Math.abs(x.entry/T.px-1)-Math.abs(y.entry/T.px-1)))[0];
- if(cand&&PLAN&&!paperOpen()){
+ const cands=T.sets.filter(x=>!x.none);   /* vẽ mọi kịch bản hợp lệ: LONG và SHORT */
+ if(cands.length&&PLAN&&!paperOpen())cands.forEach(cand=>{
   const x0=Math.max(0,cx(cand.z.i));
   const side=cand.isL?IND.plan.long:IND.plan.short;
   const lv=[[cand.entry,IND.plan.entry,(cand.hit?'VÀO ':'CHỜ VÀO ')+fp(cand.entry)],[cand.sl,IND.plan.sl,'SL '+fp(cand.sl)+'  −'+cand.risk.toFixed(2)+'%']];
@@ -1021,7 +1025,7 @@ function smcDraw(g,start,end,step,W,Y){
   const tag=(cand.isL?'LONG':'SHORT')+(cand.ready?' ✔':'')+(cand.hit?'':' · CHỜ')+(cand.rr!=null?' · RR 1:'+cand.rr.toFixed(1):'');
   pill(g,W-4,Y(cand.entry)-15,tag,side);
  const pp=planPnL(a,cand);if(pp)pill(g,W-4,Y(cand.isL?cand.z.top:cand.z.bot)+16,pp.txt,pp.col);
- }
+ });
 
  /* BOS / CHoCH: chỉ vài sự kiện gần nhất của lớp đang bật */
  const drawStruct=(R,dash)=>{
@@ -1114,7 +1118,7 @@ function sigRows(W){
  return rows;
 }
 function sigDraw(g,start,end,step,TP,W,Y){
- if(!ALL.length||!LAST_ROWS.length)return;
+ if(!IND.sig.showList||!ALL.length||!LAST_ROWS.length)return;
  const SG=IND.sig,col={up:SG.up,dn:SG.dn,neu:SG.neu};
  const maxW=W-12,lh=14,x=6,y=28,mw=maxW-18,F='px Nunito,"Segoe UI",system-ui,sans-serif';
  g.fillStyle=hexA(SG.bg,.9);
@@ -1132,7 +1136,7 @@ function sigDraw(g,start,end,step,TP,W,Y){
 }
 /* đánh dấu OB tăng/giảm gần nhất lên biểu đồ (vẽ dưới nến) */
 function markZoneDraw(g,start,end,step,W,Y,TP,H){
- const M=LAST_MARKS;if(!M||!ALL.length)return;
+ const M=LAST_MARKS;if(!IND.sig.showOb||!M||!ALL.length)return;
  [['obU',IND.sig.obUp,'OB↑ gần nhất'],['obD',IND.sig.obDn,'OB↓ gần nhất']].forEach(([k,c,nm])=>{
   const m=M[k];if(!m)return;const o=m.o;
   const ya=Y(o.top),yb=Y(o.bot),yt=Math.min(ya,yb),yd=Math.max(ya,yb);
@@ -1147,7 +1151,7 @@ function markZoneDraw(g,start,end,step,W,Y,TP,H){
 }
 /* khoanh nến/mô hình nến vừa đóng (ví dụ Nhấn chìm giảm) để thấy đúng là nến nào */
 function markCandleDraw(g,start,end,step,W,Y,TP,H){
- const m=LAST_MARKS&&LAST_MARKS.candle;if(!m||!ALL.length||m.i1<start||m.i0>=end)return;
+ const m=LAST_MARKS&&LAST_MARKS.candle;if(!IND.sig.showBox||!m||!ALL.length||m.i1<start||m.i0>=end)return;
  let hi=-Infinity,lo=Infinity;
  for(let j=m.i0;j<=m.i1;j++){if(!ALL[j])return;hi=Math.max(hi,ALL[j].h);lo=Math.min(lo,ALL[j].l)}
  const x0=(m.i0-start)*step+1,x1=(m.i1-start+1)*step-1,y0=Y(hi)-5,y1=Y(lo)+5;
@@ -1161,7 +1165,7 @@ function markCandleDraw(g,start,end,step,W,Y,TP,H){
 }
 /* OB nằm ngoài khung giá đang xem: ghim mũi tên ở mép trên/dưới kèm vùng giá và khoảng cách */
 function markEdgeDraw(g,W,Y,TP,H){
- const M=LAST_MARKS;if(!M||!ALL.length)return;
+ const M=LAST_MARKS;if(!IND.sig.showOb||!M||!ALL.length)return;
  let nu=0,nd=0;
  [['obU',IND.sig.obUp],['obD',IND.sig.obDn]].forEach(([k,c])=>{
   const m=M[k];if(!m)return;const o=m.o;
@@ -1193,7 +1197,7 @@ function drawChart(){
 g.font=CHART.textSize+'px Nunito,"Segoe UI",system-ui,sans-serif';
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
- const SB=(ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
+ const SB=(ALL.length&&LAST_ROWS.length&&IND.sig.showList)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
  const BY=22,TP=26+SB,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
@@ -1526,7 +1530,10 @@ const CB=[
  ['s_eq',()=>ICT.eq,v=>{ICT.eq=v}],
  ['s_kz',()=>ICT.kz,v=>{ICT.kz=v}],
  ['s_ictsig',()=>ICT.sig,v=>{ICT.sig=v}],
- ['s_plan',()=>PLAN,v=>{PLAN=v}]];
+ ['s_plan',()=>PLAN,v=>{PLAN=v}],
+ ['s_sigList',()=>IND.sig.showList,v=>{IND.sig.showList=v}],
+ ['s_sigBox',()=>IND.sig.showBox,v=>{IND.sig.showBox=v}],
+ ['s_sigOb',()=>IND.sig.showOb,v=>{IND.sig.showOb=v}]];
 function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});$('bS').classList.toggle('on',SMC);$('smcSub').classList.toggle('off',!SMC);$('ictSub').classList.toggle('off',!ICT.on)}
 CB.forEach(([id,get,set])=>{$(id).onchange=e=>{set(e.target.checked);syncSet();drawChart();renderAlerts()}});
 syncSet();
