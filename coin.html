@@ -474,7 +474,7 @@ function drawKl(){
 /* ---- biểu đồ nến (vẽ canvas, kiểu TradingView) ---- */
 let PTA=[],CH=null,DR=null,KERR='';
 let XS=null;   /* chữ thập của nến đang chọn: {t,p} = thời điểm nến + giá tại điểm chạm */
-let XH=null,XON=false;try{XON=matchMedia('(pointer:fine)').matches}catch(e){}   /* con trỏ chữ thập: máy tính bật sẵn, điện thoại bấm nút ✛ */
+let XH=null,XON=false;   /* con trỏ chữ thập: mặc định TẮT ở mọi thiết bị, bấm nút ✛ để bật */
 const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
@@ -489,7 +489,8 @@ let SOPT={bos:true,ob:true,lq:true,pd:true};
 let ICT={on:true,eq:true,kz:true,sig:true};
 let PLAN=true;
 let LAST_SIGS=[],LIVE_SIG=false;
-let LAST_ROWS=[],LAST_MARKS={};   /* 6 dòng cố định trên biểu đồ + đánh dấu nến/OB */
+const SIG_ROWS=10;               /* số dòng tín hiệu cố định trên biểu đồ */
+let LAST_ROWS=[],LAST_MARKS={};   /* các dòng tín hiệu trên biểu đồ + đánh dấu nến/OB */
 let NOTI={on:true,br:false};
 let SIM={on:true,cap:10,lev:5};   /* giả lập: vốn gốc (USDT) và đòn bẩy */
 const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10};
@@ -502,7 +503,8 @@ const IND_DEF={
  pd:{hi:'#f23645',mid:'#878b94',lo:'#089981',a:.10},
  eq:{h:'#b5462f',l:'#3d7a5a',style:'dotted',w:1},
  kz:{asia:'#e91e63',lon:'#00bcd4',ny:'#ff5d00',lc:'#2157f3',a:.10},
- plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1}};
+ plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1},
+ sig:{up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc',boxUp:'#1f9d55',boxDn:'#e0480f',boxStyle:'dashed',boxW:1.5,obUp:'#1848cc',obDn:'#b22833',obA:.22,obStyle:'solid',obW:1.5}};
 function cloneInd(o){return JSON.parse(JSON.stringify(o))}
 function mergeInd(src){const b=cloneInd(IND_DEF);if(src)for(const k in b)Object.assign(b[k],src[k]||{});return b}
 let IND=cloneInd(IND_DEF);
@@ -770,66 +772,80 @@ function _smcSetups(a){
   }
   return {isL,none:true,reason:'Chưa có kịch bản '+name+' hợp lệ. Đã loại: '+notes.join(' · ')+'. Chờ OB mới hình thành.'};
  };
- /* ===== 6 DÒNG CỐ ĐỊNH TRÊN BIỂU ĐỒ (quan trọng nhất xếp trước) + đánh dấu lên nến/OB ===== */
+ /* ===== CÁC DÒNG TÍN HIỆU CỐ ĐỊNH TRÊN BIỂU ĐỒ (SIG_ROWS dòng, quan trọng nhất xếp trước) + đánh dấu lên nến/OB ===== */
+ const SETS=[setup(true),setup(false)];
  let rows6=[],marks={};
  try{
   const hm=j=>(iv==='1d'||iv==='1w'||iv==='1M')?dlab(a[j].t):tlab(a[j].t);
   const R6=[],push=(pr,t,msg)=>R6.push({pr,t,msg,k:R6.length});
-  /* dòng 1: nến vừa đóng (nến n-2; nến n-1 là nến đang chạy) */
+  /* 1) nến vừa đóng (nến n-2; nến n-1 là nến đang chạy). Mô hình 2-3 nến quan trọng hơn mô hình nến đơn (Marubozu, Búa...) */
   const ic=n-2;
-  const pp=ic>=3?pats(ic).filter(p=>p.t!=='neu'):[];
+  const pl=ic>=3?pats(ic):[],pp=pl.filter(p=>p.t!=='neu');
   if(pp.length){
    const p=pp[0];
-   const span=/^(Sao mai|Sao hôm|Ba )/.test(p.n)?3:(/^(Nhấn chìm|Xuyên thấu|Mây đen|Harami)/.test(p.n)?2:1);
+   const single=/^(Marubozu|Búa|Người treo cổ|Sao băng|Doji|Con quay)/.test(p.n);
+   const span=single?1:/^(Sao mai|Sao hôm|Ba )/.test(p.n)?3:2;
    const red=a[ic].c<a[ic].o;
    let msg;
    if(/^Nhấn chìm/.test(p.n))msg='Nến '+hm(ic)+' vừa đóng: '+p.n+' ('+(red?'đỏ nuốt xanh ':'xanh nuốt đỏ ')+hm(ic-1)+')';
    else msg='Nến '+hm(ic)+' vừa đóng: '+p.n+(span>1?' ('+hm(ic-span+1)+' → '+hm(ic)+')':'');
-   push(100,p.t,msg);
-   marks.candle={i0:ic-span+1,i1:ic,t:p.t,label:p.n.toUpperCase()};
-  }else{
-   const q=ic>=3?pats(ic)[0]:null;
-   push(30,'neu','Nến '+hm(ic)+' vừa đóng: '+(q?q.n:'chưa có mô hình nến rõ'));
-  }
-  /* dòng 2-3: OB tăng / OB giảm gần nhất (OB đang bị chạm thì ưu tiên cao nhất) */
+   push(single?55:100,p.t,msg);
+   if(!single)marks.candle={i0:ic-span+1,i1:ic,t:p.t,label:p.n.toUpperCase()};
+  }else push(15,'neu','Nến '+hm(ic)+' vừa đóng: '+(pl[0]?pl[0].n:'chưa có mô hình nến rõ'));
+  /* 2) trạng thái kịch bản lệnh LONG/SHORT */
+  const cs=SETS.filter(x=>!x.none).sort((x,y)=>(y.ready-x.ready)||(y.hit-x.hit)||(Math.abs(x.entry/px-1)-Math.abs(y.entry/px-1)))[0];
+  if(cs){
+   const nm=cs.isL?'LONG':'SHORT',tg=cs.tp!=null?' · TP '+fp(cs.tp):'',rr=cs.rr!=null?' · RR 1:'+cs.rr.toFixed(1):'';
+   if(cs.ready)push(97,cs.isL?'up':'dn',nm+' ĐỦ ĐIỀU KIỆN: vào '+fp(cs.entry)+' · SL '+fp(cs.sl)+tg+rr);
+   else if(cs.hit)push(90,cs.isL?'up':'dn',nm+' đang chạm OB · thiếu: '+cs.missing.join(', '));
+   else push(70,'neu',nm+' chờ vào '+fp(cs.entry)+' ('+pc(cs.dist)+') · SL '+fp(cs.sl)+tg+rr);
+  }else push(25,'neu','Kịch bản lệnh: chưa có LONG/SHORT hợp lệ');
+  /* 3-4) OB tăng / OB giảm gần nhất: chỉ lên cao khi giá đã gần hoặc đang chạm */
   [true,false].forEach(up=>{
    const nm='OB '+(up?'tăng':'giảm');
    const tc=touched.filter(o=>o.up===up)[0];
    const o=tc||obs.filter(o=>o.up===up&&(up?o.top<px:o.bot>px)).sort((x,y)=>up?y.top-x.top:x.bot-y.bot)[0];
-   if(!o){push(20,'neu',nm+' gần nhất: chưa có OB còn hiệu lực gần giá');return}
+   if(!o){push(10,'neu',nm+' gần nhất: chưa có OB còn hiệu lực gần giá');return}
    const edge=up?o.top:o.bot,dd=Math.abs(edge/px-1)*100;
-   const pr=tc?98:(dd<=0.5?78:dd<=1.5?62:50);
+   const pr=tc?98:(dd<=0.5?78:dd<=1.5?62:dd<=3?42:28);
    const rng=fp(o.bot)+'–'+fp(o.top);
    push(pr,tc?(up?'up':'dn'):'neu',tc?'Đang chạm '+nm+' '+rng+' · nến '+hm(o.i):nm+' gần nhất '+rng+' ('+dist(edge)+') · nến '+hm(o.i));
    marks[up?'obU':'obD']={o,hit:!!tc,txt:nm+' '+rng+(tc?'':' ('+dist(edge)+')')};
   });
-  /* dòng 4: cấu trúc BOS / CHoCH mới nhất */
+  /* 5) cấu trúc BOS / CHoCH mới nhất */
   const evAll=[...I.ev,...S.ev].sort((x,y)=>x.to-y.to),le=evAll[evAll.length-1];
   if(le){const rec=le.to>=n-5;
    push(rec?(le.tag==='CHoCH'?92:80):40,le.up?'up':'dn',(rec?'':'Gần nhất: ')+le.tag+' '+(le.up?'tăng':'giảm')+' phá '+fp(le.p)+' · nến '+hm(le.to)+(le.tag==='CHoCH'?' — đảo chiều':' — tiếp diễn'));
-  }else push(20,'neu','Cấu trúc: chưa có BOS/CHoCH gần đây');
-  /* dòng 5: quét thanh khoản (LQ) mới nhất, không có thì EQH/EQL gần giá nhất */
+  }else push(15,'neu','Cấu trúc: chưa có BOS/CHoCH gần đây');
+  /* 6) quét thanh khoản (LQ) */
   const swr=[...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-5).sort((x,y)=>y.i-x.i)[0];
   if(swr)push(90,swr.up?'up':'dn','Quét '+(swr.up?'đáy ':'đỉnh ')+fp(swr.lvl)+' · nến '+hm(swr.i)+(swr.up?' — dễ đảo tăng':' — dễ đảo giảm'));
-  else{
-   const EQ=smcEQ(a),eA=EQ.filter(e=>e.H&&e.lvl>px).sort((x,y)=>x.lvl-y.lvl)[0],eB=EQ.filter(e=>!e.H&&e.lvl<px).sort((x,y)=>y.lvl-x.lvl)[0],pt=[];
-   if(eA)pt.push('EQH '+fp(eA.lvl)+' ('+dist(eA.lvl)+')');
-   if(eB)pt.push('EQL '+fp(eB.lvl)+' ('+dist(eB.lvl)+')');
-   push(45,'neu',pt.length?'Thanh khoản: '+pt.join(' · '):'Thanh khoản: chưa có EQH/EQL rõ');
-  }
-  /* dòng 6: displacement, không có thì killzone, không có nữa thì xu hướng */
+  else push(12,'neu','Quét thanh khoản: chưa có trong 5 nến gần nhất');
+  /* 7) EQH / EQL gần giá nhất */
+  const EQ=smcEQ(a),eA=EQ.filter(e=>e.H&&e.lvl>px).sort((x,y)=>x.lvl-y.lvl)[0],eB=EQ.filter(e=>!e.H&&e.lvl<px).sort((x,y)=>y.lvl-x.lvl)[0],pt=[];
+  if(eA)pt.push('EQH '+fp(eA.lvl)+' ('+dist(eA.lvl)+')');
+  if(eB)pt.push('EQL '+fp(eB.lvl)+' ('+dist(eB.lvl)+')');
+  push(pt.length?45:10,'neu',pt.length?'Thanh khoản: '+pt.join(' · '):'Thanh khoản: chưa có EQH/EQL rõ');
+  /* 8) displacement */
   let dsp=0,di=-1;
   for(let i=n-1;i>=n-3&&i>=0;i--){const d=smcDisp(a,i);if(d){dsp=d;di=i;break}}
   if(dsp)push(85,dsp>0?'up':'dn','Displacement '+(dsp>0?'tăng':'giảm')+' · nến '+hm(di)+(di===n-1?' (đang chạy)':'')+': lực '+(dsp>0?'mua':'bán')+' mạnh');
-  else{
-   const kz=kzAt(L.t);
-   if(kz.length)push(50,'neu','Đang trong killzone '+kz.map(z=>z.name).join(', ')+' (giờ VN)');
-   else push(35,'neu','Xu hướng swing: '+(S.trend===1?'tăng':S.trend===-1?'giảm':'chưa rõ')+' · khung lớn: '+(HS===1?'tăng':HS===-1?'giảm':'chưa rõ'));
-  }
+  else push(12,'neu','Displacement: chưa có trong 3 nến gần nhất');
+  /* 9) killzone */
+  const kz=kzAt(L.t);
+  if(kz.length)push(50,'neu','Đang trong killzone '+kz.map(z=>z.name).join(', ')+' (giờ VN)');
+  else push(lowTF?18:8,'neu',lowTF?'Ngoài killzone (giờ VN)':'Killzone chỉ áp dụng cho khung 15m trở xuống');
+  /* 10) Premium / Discount của biên swing hiện tại */
+  if(hasRange){
+   const pz=(px-rLo)/(rHi-rLo)*100;
+   push(pz>=75||pz<=25?68:42,'neu',(pz>=50?'Premium ':'Discount ')+pz.toFixed(0)+'% biên swing'+(pz>=75?' — giá đắt, ưu tiên SHORT':pz<=25?' — giá rẻ, ưu tiên LONG':''));
+  }else push(10,'neu','Premium/Discount: chưa xác định biên swing');
+  /* 11) xu hướng swing + khung lớn */
+  push(40,S.trend!==0&&S.trend===HS?(S.trend===1?'up':'dn'):'neu','Xu hướng swing: '+(S.trend===1?'tăng':S.trend===-1?'giảm':'chưa rõ')+' · khung lớn: '+(HS===1?'tăng':HS===-1?'giảm':'chưa rõ'));
   R6.sort((x,y)=>y.pr-x.pr||x.k-y.k);
-  rows6=R6.slice(0,6);
+  rows6=R6;                           /* giữ hết ứng viên, việc cắt còn SIG_ROWS dòng làm ở sigWithTrend */
  }catch(e){rows6=[];marks={}}
- return {I,S,obs,touched,sigs,sets:[setup(true),setup(false)],upSig,dnSig,px,rows6,marks};
+ return {I,S,obs,touched,sigs,sets:SETS,upSig,dnSig,px,rows6,marks};
 }
 /* cache kết quả SMC: tính lại tối đa 1 lần/giây (hoặc khi có nến mới) để vẽ mượt nhiều khung hình/giây */
 const _MC=new WeakMap();
@@ -940,11 +956,28 @@ function smcDraw(g,start,end,step,W,Y){
  });
 }
 /* ---- bảng cảnh báo: thẻ LONG/SHORT và danh sách tín hiệu ---- */
+/* thêm dòng "trend nhiều khung" (lấy từ bảng TREND HIỆN TẠI) vào danh sách ứng viên rồi cắt còn SIG_ROWS dòng */
+function sigWithTrend(rows){
+ let all=rows.slice();
+ try{
+  if(TRD.rows&&TRD.sym===sym){
+   const Rw=TRD.rows,m=Rw.length,up=Rw.filter(r=>r.S===1).length,dn=Rw.filter(r=>r.S===-1).length,thr=Math.max(1,Math.ceil(m*.8));
+   const big=Rw.filter(r=>['1h','4h','1d'].includes(r.f));
+   let t='neu',pr=38,msg='Trend các khung: lẫn lộn ('+up+' tăng · '+dn+' giảm)';
+   if(up>=thr){t='up';pr=66;msg='Trend các khung: đồng thuận TĂNG ('+up+'/'+m+')'}
+   else if(dn>=thr){t='dn';pr=66;msg='Trend các khung: đồng thuận GIẢM ('+dn+'/'+m+')'}
+   else if(big.length&&big.every(r=>r.S===1)){t='up';pr=52;msg='Trend: khung lớn cùng TĂNG, khung nhỏ chưa đồng thuận'}
+   else if(big.length&&big.every(r=>r.S===-1)){t='dn';pr=52;msg='Trend: khung lớn cùng GIẢM, khung nhỏ chưa đồng thuận'}
+   all.push({pr,t,msg,k:99});
+  }
+ }catch(e){}
+ return all.sort((x,y)=>y.pr-x.pr||x.k-y.k).slice(0,SIG_ROWS);
+}
 function renderAlerts(){
  const el=$('alerts');if(!el)return;
  if(ALL.length<40){LAST_ROWS=[];LAST_MARKS={};el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';const b1=$('paperSec'),b2=$('paper');if(b1)b1.style.display='none';if(b2)b2.style.display='none';return}
  const R=smcSetups(ALL),px=R.px;
- LAST_SIGS=R.sigs;LAST_ROWS=R.rows6||[];LAST_MARKS=R.marks||{};
+ LAST_SIGS=R.sigs;LAST_ROWS=sigWithTrend(R.rows6||[]);LAST_MARKS=R.marks||{};
  LIVE_SIG=R.sets.some(x=>!x.none);
  paperSync(R);renderPaper();renderTrend();
  const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
@@ -994,31 +1027,31 @@ function sigRows(W){
 }
 function sigDraw(g,start,end,step,TP,W,Y){
  if(!ALL.length||!LAST_ROWS.length)return;
- const col={up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66'};
+ const SG=IND.sig,col={up:SG.up,dn:SG.dn,neu:SG.neu};
  const maxW=W-12,lh=14,x=6,y=28,mw=maxW-18,F='px Nunito,"Segoe UI",system-ui,sans-serif';
- g.fillStyle='rgba(246,239,220,.9)';
- rrect(g,x-2,y-2,maxW,6*lh+6,10);                 /* luôn đúng 6 dòng nên chiều cao cố định */
+ g.fillStyle=hexA(SG.bg,.9);
+ rrect(g,x-2,y-2,maxW,SIG_ROWS*lh+6,10);                 /* luôn đúng SIG_ROWS dòng nên chiều cao cố định */
  g.textAlign='left';g.textBaseline='middle';
- LAST_ROWS.slice(0,6).forEach((r,k)=>{
+ LAST_ROWS.slice(0,SIG_ROWS).forEach((r,k)=>{
   const yy=y+k*lh+lh/2,b=k===0?'bold ':'';
   g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill();
   let s=String(r.msg);
   g.font=b+'10'+F;
   if(g.measureText(s).width>mw){g.font=b+'9'+F;           /* chữ dài quá thì thu nhỏ trước, rồi mới cắt bằng … */
    if(g.measureText(s).width>mw){while(s.length>1&&g.measureText(s+'…').width>mw)s=s.slice(0,-1);s+='…'}}
-  g.fillStyle='#3b3a36';g.fillText(s,x+12,yy);
+  g.fillStyle=SG.tx;g.fillText(s,x+12,yy);
  });
 }
 /* đánh dấu OB tăng/giảm gần nhất lên biểu đồ (vẽ dưới nến) */
 function markZoneDraw(g,start,end,step,W,Y,TP,H){
  const M=LAST_MARKS;if(!M||!ALL.length)return;
- [['obU',IND.ob.up,'OB↑ gần nhất'],['obD',IND.ob.dn,'OB↓ gần nhất']].forEach(([k,c,nm])=>{
+ [['obU',IND.sig.obUp,'OB↑ gần nhất'],['obD',IND.sig.obDn,'OB↓ gần nhất']].forEach(([k,c,nm])=>{
   const m=M[k];if(!m)return;const o=m.o;
   const ya=Y(o.top),yb=Y(o.bot),yt=Math.min(ya,yb),yd=Math.max(ya,yb);
   if(yd<TP||yt>TP+H)return;                       /* nằm ngoài khung giá: có nhãn mũi tên ở mép (markEdgeDraw) */
   const x=Math.max(0,(o.i-start)*step),h=Math.max(3,yd-yt);
-  g.fillStyle=hexA(c,.22);g.fillRect(x,yt,W-x,h);
-  g.strokeStyle=c;g.lineWidth=m.hit?2:1.5;g.setLineDash([]);g.strokeRect(x+.5,yt+.5,W-x-1,h-1);
+  g.fillStyle=hexA(c,IND.sig.obA);g.fillRect(x,yt,W-x,h);
+  g.strokeStyle=c;g.lineWidth=IND.sig.obW+(m.hit?.5:0);g.setLineDash(dashOf(IND.sig.obStyle));g.strokeRect(x+.5,yt+.5,W-x-1,h-1);g.setLineDash([]);
   g.fillStyle=c;g.font='bold 9px Nunito,"Segoe UI",system-ui,sans-serif';g.textAlign='right';g.textBaseline='alphabetic';
   g.fillText(nm,W-6,Math.max(yt-3,TP+10));
  });
@@ -1030,8 +1063,8 @@ function markCandleDraw(g,start,end,step,W,Y,TP,H){
  let hi=-Infinity,lo=Infinity;
  for(let j=m.i0;j<=m.i1;j++){if(!ALL[j])return;hi=Math.max(hi,ALL[j].h);lo=Math.min(lo,ALL[j].l)}
  const x0=(m.i0-start)*step+1,x1=(m.i1-start+1)*step-1,y0=Y(hi)-5,y1=Y(lo)+5;
- const c=m.t==='up'?'#1f9d55':m.t==='dn'?'#e0480f':'#8a7f66';
- g.strokeStyle=c;g.lineWidth=1.5;g.setLineDash([4,3]);g.beginPath();g.moveTo(x0+5,y0);g.arcTo(x1,y0,x1,y1,5);g.arcTo(x1,y1,x0,y1,5);g.arcTo(x0,y1,x0,y0,5);g.arcTo(x0,y0,x1,y0,5);g.closePath();g.stroke();g.setLineDash([]);
+ const c=m.t==='up'?IND.sig.boxUp:m.t==='dn'?IND.sig.boxDn:IND.sig.neu;
+ g.strokeStyle=c;g.lineWidth=IND.sig.boxW;g.setLineDash(dashOf(IND.sig.boxStyle));g.beginPath();g.moveTo(x0+5,y0);g.arcTo(x1,y0,x1,y1,5);g.arcTo(x1,y1,x0,y1,5);g.arcTo(x0,y1,x0,y0,5);g.arcTo(x0,y0,x1,y0,5);g.closePath();g.stroke();g.setLineDash([]);
  const txt=(m.t==='up'?'▲ ':'▼ ')+m.label;
  g.font='bold 9px Nunito,"Segoe UI",system-ui,sans-serif';
  const tw=g.measureText(txt).width+10,xr=Math.max(tw+2,Math.min(W-2,(x0+x1)/2+tw/2));
@@ -1042,7 +1075,7 @@ function markCandleDraw(g,start,end,step,W,Y,TP,H){
 function markEdgeDraw(g,W,Y,TP,H){
  const M=LAST_MARKS;if(!M||!ALL.length)return;
  let nu=0,nd=0;
- [['obU',IND.ob.up],['obD',IND.ob.dn]].forEach(([k,c])=>{
+ [['obU',IND.sig.obUp],['obD',IND.sig.obDn]].forEach(([k,c])=>{
   const m=M[k];if(!m)return;const o=m.o;
   const ya=Y(o.top),yb=Y(o.bot),yt=Math.min(ya,yb),yd=Math.max(ya,yb);
   if(!(yd<TP||yt>TP+H))return;
@@ -1072,7 +1105,7 @@ function drawChart(){
 g.font=CHART.textSize+'px Nunito,"Segoe UI",system-ui,sans-serif';
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
- const SB=(ALL.length&&LAST_ROWS.length)?6*14+12:0;/* dải riêng cho khung tín hiệu */
+ const SB=(ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
  const BY=22,TP=26+SB,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
@@ -1151,7 +1184,7 @@ g.font=CHART.textSize+'px Nunito,"Segoe UI",system-ui,sans-serif';
  g.fillText(fp(L.c),W+5,ly-6);g.fillText(cd(L.t+(DUR[iv]||0)-Date.now()),W+5,ly+8);
  /* dòng O H L C */
  const live=!!(XON&&XH&&XH.x>=0&&XH.x<W&&XH.y>=TP&&XH.y<=TP+H);
- const sx=(!live&&XS&&selT&&XS.t===selT)?VK.findIndex(q=>q.t===selT):-1;
+ const sx=(XON&&!live&&XS&&selT&&XS.t===selT)?VK.findIndex(q=>q.t===selT):-1;
  const xi=live?Math.min(n-1,Math.max(0,Math.floor(XH.x/step))):sx;
  const xyp=live?XH.y:(sx>=0?Math.min(TP+H,Math.max(TP,Y(XS.p))):0);
  const k=(xi>=0&&VK[xi])||(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
@@ -1440,6 +1473,7 @@ const IND_UI=[
  ['indStyle','Premium / Discount','pd',[['Premium','hi','color'],['Cân bằng','mid','color'],['Discount','lo','color'],['Độ đậm nền','a','alpha']]],
  ['indStyle','EQH / EQL','eq',[['Màu EQH','h','color'],['Màu EQL','l','color'],['Kiểu nét','style','dash'],['Độ dày','w','width']]],
  ['indStyle','Killzone','kz',[['Asia','asia','color'],['London Open','lon','color'],['New York','ny','color'],['London Close','lc','color'],['Độ đậm nền','a','alpha']]],
+ ['indStyle','Tín hiệu trên biểu đồ (danh sách dòng, khung nến, OB gần nhất)','sig',[['Chấm dòng tăng','up','color'],['Chấm dòng giảm','dn','color'],['Chấm dòng trung lập','neu','color'],['Màu chữ','tx','color'],['Màu nền khung','bg','color'],['Khung nến: màu tăng','boxUp','color'],['Khung nến: màu giảm','boxDn','color'],['Khung nến: kiểu nét','boxStyle','dash'],['Khung nến: độ dày','boxW','width'],['OB gần nhất: màu tăng','obUp','color'],['OB gần nhất: màu giảm','obDn','color'],['OB gần nhất: độ đậm nền','obA','alpha'],['OB gần nhất: kiểu nét','obStyle','dash'],['OB gần nhất: độ dày','obW','width']]],
  ['planStyle','LONG / SHORT (đường vào, SL, TP)','plan',[['Màu LONG','long','color'],['Màu SHORT','short','color'],['Đường vào','entry','color'],['Đường cắt lỗ (SL)','sl','color'],['Đường chốt lời (TP)','tp','color'],['Kiểu nét','style','dash'],['Độ dày','w','width']]]];
 IND_UI.forEach(([host,title,key,rows])=>{
  const d=document.createElement('details');
