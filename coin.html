@@ -37,6 +37,12 @@ Yêu cầu của chủ dự án:
    nằm trong đối tượng IND (mặc định IND_DEF, lưu ở coinSettings.ind). Giao diện tự sinh từ bảng IND_UI vào #indStyle (tab Chỉ báo) và #planStyle (tab Kế hoạch).
    Kiểu nét 'auto' của BOS giữ hành vi cũ (cấu trúc nội bộ nét đứt, swing nét liền).
 
+10. Logic LONG/SHORT: OB còn tươi tính từ sau lúc phá cấu trúc (z.b+1); TP chỉ lấy đỉnh/đáy CHƯA bị phá, ưu tiên RR >= 1.5;
+    SL đệm = max(0.2%, 0.5 ATR); Premium/Discount theo đỉnh/đáy của nhịp hiện tại; quét thanh khoản phải dẫn tới OB, CHoCH/displacement chỉ tính khi đang chạm OB.
+
+11. Backtest (btFetch/btReplay/btSummary): tải nến lịch sử Bybit theo trang 1000 nến, chạy lại _smcSetups trên từng nến đóng với cửa sổ 400 nến,
+    mô phỏng lệnh chờ → khớp → SL/TP, tính R sau phí. Chạy theo lát 25ms để không đứng trang.
+
 Nguyên tắc khi sửa:
 - Không thêm chỉ báo mới vào biểu đồ mặc định nếu chủ dự án chưa yêu cầu.
 - Không sao chép mã của LuxAlgo (CC BY-NC-SA 4.0). Logic ICT/SMC được viết lại từ khái niệm.
@@ -101,8 +107,11 @@ select option{background:#000}
 .pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:var(--red)}
-.chw{border:1px solid #8a7f66;background:#f6efdc}
-#cv{display:block;width:100%;height:clamp(500px,80vh,860px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.chw{position:relative;border:1px solid #8a7f66;background:#f6efdc}
+.fsb{position:absolute;top:2px;right:2px;width:28px;height:22px;padding:0;font-size:14px;line-height:1;background:rgba(59,58,54,.85);color:#fff;border:0;cursor:pointer;z-index:2}
+.chw.full{position:fixed;inset:0;z-index:40;border:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.chw.full #cv{height:100%}
+#cv{display:block;width:100%;height:clamp(520px,85vh,1100px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #cv.free,#cv.xh{touch-action:none}
 .cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .cbar .bt{display:flex;gap:4px}
@@ -207,7 +216,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div id="live" class="t">…</div>
 
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
- <div class="chw"><canvas id="cv"></canvas></div>
+ <div class="chw" id="chw"><canvas id="cv"></canvas><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
  <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
   <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
@@ -218,6 +227,13 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div class="sec" id="paperSec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
  <div class="tb" id="paper"></div>
+
+ <div class="sec">BACKTEST <span>chạy lại đúng logic hiện tại trên nến lịch sử Bybit</span></div>
+ <div class="tb" id="bt">
+  <div class="al-item"><span>Số nến <input type="number" id="bt_n" value="3000" min="500" max="20000" step="500" style="width:92px"> · Phí mỗi chiều (%) <input type="number" id="bt_fee" value="0.055" min="0" step="0.005" style="width:72px"></span></div>
+  <div class="al-item"><button type="button" class="btn" id="bt_run">Chạy backtest</button> <button type="button" class="btn" id="bt_stop">Dừng</button> <span class="dim" id="bt_st"></span></div>
+  <div id="bt_out"></div>
+ </div>
 
  <div class="sec">THỐNG KÊ <span id="stl"></span></div>
  <div id="stats" class="t">…</div>
@@ -672,8 +688,13 @@ function _smcSetups(a){
  /* ---- logic pro trade ---- */
  const lowTF=['1m','5m','10m','15m'].includes(iv);
  const HS=smcStruct(smcAgg(a,4),3).trend;               /* xu hướng khung lớn (gộp 4 nến) */
- const hasRange=S.lastH&&S.lastL&&S.lastH.p>S.lastL.p;
- const mid=hasRange?(S.lastH.p+S.lastL.p)/2:null;      /* mức cân bằng của biên swing */
+ let rHi=S.lastH?S.lastH.p:0,rLo=S.lastL?S.lastL.p:0;
+ if(S.lastH&&S.lastL){
+  if(S.lastH.x)for(let j=S.lastL.i;j<n;j++)rHi=Math.max(rHi,a[j].h);   /* đỉnh đã bị phá: lấy đỉnh cao nhất của nhịp */
+  if(S.lastL.x)for(let j=S.lastH.i;j<n;j++)rLo=Math.min(rLo,a[j].l);   /* đáy đã bị phá: lấy đáy thấp nhất của nhịp */
+ }
+ const hasRange=S.lastH&&S.lastL&&rHi>rLo;
+ const mid=hasRange?(rHi+rLo)/2:null;                  /* mức cân bằng của biên swing hiện tại */
  const swS=[...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-12);
  const swUp=swS.some(x=>x.up), swDn=swS.some(x=>!x.up); /* đã quét thanh khoản đáy / đỉnh gần đây */
  const confUp=evs.some(e=>e.up&&e.tag==='CHoCH')||[n-3,n-2,n-1].some(i=>smcDisp(a,i)>0);
@@ -691,22 +712,28 @@ function _smcSetups(a){
   if(!list.length)return {isL,none:true,reason:'Chưa có OB '+(isL?'tăng':'giảm')+' phù hợp để vào lệnh.'};
   if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
   if(!htfOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': xu hướng khung lớn đang '+(HS===1?'tăng':HS===-1?'giảm':'chưa rõ')+', không cùng hướng.'};
-  const swOk=isL?swUp:swDn, conf=isL?confUp:confDn;
+  const swAll=[...smcSweeps(a,5),...smcSweeps(a,15)], conf0=isL?confUp:confDn;
   /* đánh giá một OB: trả về kịch bản hoặc {why} nếu OB này không dùng được */
   const tryZ=z=>{
    const hit=touched.includes(z);
+   /* quét thanh khoản phải dẫn tới OB này (xảy ra quanh lúc OB hình thành); CHoCH/displacement chỉ tính khi giá đang chạm OB */
+   const swOk=swAll.some(x=>x.up===isL&&x.i>=z.i-3&&x.i<=z.b), conf=hit&&conf0;
    /* 1) OB đã bị giá chạm trước đó thì đã bị tiêu thụ (mitigated), chỉ ưu tiên OB còn "tươi" */
-   for(let j=z.i+2;j<(hit?n-1:n);j++)if(a[j].l<=z.top&&a[j].h>=z.bot)return {why:'OB đã bị giá chạm trước đó (không còn tươi)'};
+   for(let j=z.b+1;j<(hit?n-1:n);j++)if(a[j].l<=z.top&&a[j].h>=z.bot)return {why:'OB đã bị giá chạm trước đó (không còn tươi)'};
    const entry=hit?px:(isL?z.top:z.bot);
-   const sl=isL?z.bot*.998:z.top*1.002;
-   /* 2) chốt lời: thanh khoản (EQH/EQL) hoặc đỉnh/đáy swing gần nhất cùng phía, tính từ điểm vào */
+   const buf=Math.max(entry*.002,.5*smcATR(a,14));   /* đệm SL: tối thiểu 0.2% hoặc nửa ATR */
+   const sl=isL?z.bot-buf:z.top+buf;
+   /* 2) chốt lời: thanh khoản (EQH/EQL) hoặc đỉnh/đáy swing CHƯA bị phá cùng phía */
    const liq=EQP.filter(e=>isL?(e.H&&e.lvl>entry):(!e.H&&e.lvl<entry)).map(e=>e.lvl);
-   const pivs=(isL?lh:ll).map(p=>p.p).filter(p=>isL?p>entry:p<entry);
-   const cands=[...liq,...pivs];
-   const tp=cands.length?(isL?Math.min(...cands):Math.max(...cands)):null;
-   if(tp==null)return {why:'không còn mục tiêu thanh khoản phía '+(isL?'trên':'dưới')};
-   /* 3) lệnh chờ chưa khớp mà giá đã chạm TP kể từ khi OB hình thành = kèo đã lỡ */
-   if(!hit)for(let j=z.i+1;j<n;j++)if(isL?a[j].h>=tp:a[j].l<=tp)return {why:'giá đã chạm TP '+fp(tp)+' khi chưa khớp lệnh (kèo đã lỡ)'};
+   const pivs=(isL?lh:ll).filter(p=>!p.x).map(p=>p.p).filter(p=>isL?p>entry:p<entry);
+   let cands=[...liq,...pivs];
+   if(!cands.length)return {why:'không còn mục tiêu thanh khoản phía '+(isL?'trên':'dưới')};
+   /* 3) lệnh chờ chưa khớp mà giá đã chạm mục tiêu kể từ khi OB hình thành = mục tiêu đó đã lỡ */
+   if(!hit)cands=cands.filter(t=>{for(let j=z.i+1;j<n;j++)if(isL?a[j].h>=t:a[j].l<=t)return false;return true});
+   if(!cands.length)return {why:'các mục tiêu đã bị giá chạm khi chưa khớp lệnh (kèo đã lỡ)'};
+   cands.sort((x,y)=>isL?x-y:y-x);
+   const r0=Math.abs(entry-sl);   /* chọn mục tiêu gần nhất cho RR >= 1.5, không có thì RR >= 1 */
+   const tp=cands.find(t=>Math.abs(t-entry)>=1.5*r0)??cands.find(t=>Math.abs(t-entry)>=r0)??cands[0];
    const risk=Math.abs(entry-sl)/entry*100;
    const reward=Math.abs(tp-entry)/entry*100;
    const rr=risk>0?reward/risk:null;
@@ -720,7 +747,7 @@ function _smcSetups(a){
    if(lowTF&&!kzOk)missing.push('killzone');
    const ready=missing.length===0;
    const checks=[['Cấu trúc swing cùng hướng',true],['Khung lớn cùng hướng',true],['OB còn tươi (chưa bị chạm trước đó)',true],['Giá ở vùng '+(isL?'Discount':'Premium'),true],['RR 1:'+rr.toFixed(2)+' (tối thiểu 1:1)',true],
-    ['Giá chạm OB',hit],['Quét thanh khoản '+(isL?'đáy':'đỉnh')+' gần đây',swOk],['CHoCH hoặc displacement '+(isL?'tăng':'giảm'),conf]];
+    ['Giá chạm OB',hit],['Quét thanh khoản '+(isL?'đáy':'đỉnh')+' dẫn tới OB',swOk],['CHoCH hoặc displacement '+(isL?'tăng':'giảm'),conf]];
    if(lowTF)checks.push(['Đang trong killzone',kzOk]);
    return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg:swOk&&conf,ready,missing,checks,dist:(entry/px-1)*100,notes:[]};
   };
@@ -1575,6 +1602,126 @@ setInterval(async()=>{
 },2000);
 try{new IntersectionObserver(es=>{CVIS=es[0].isIntersecting}).observe($('cv'))}catch(e){}
 requestAnimationFrame(animStep);
+
+/* ---- BACKTEST: tải nhiều nến Bybit, chạy lại logic LONG/SHORT từng nến đóng, khớp lệnh chờ, tính lãi/lỗ sau phí ---- */
+/* Giả định: chỉ 1 lệnh tại một thời điểm; lệnh chờ khớp đúng giá vào; nến khớp lệnh chỉ tính SL (thận trọng);
+   nến chạm cả SL và TP thì tính SL; không tính trượt giá và funding; mỗi bước chỉ nhìn WIN nến gần nhất như khi chạy trực tiếp. */
+const BT={run:false,stop:false};
+async function btFetch(c,ivx,total,onp){
+ const bar=BYB_BAR[ivx==='10m'?'5m':ivx],need=total*(ivx==='10m'?2:1);
+ let end=0,all=[];
+ while(all.length<need&&!BT.stop){
+  const lim=Math.min(1000,need-all.length);
+  const j=await jget('https://api.bybit.com/v5/market/kline?category=linear&symbol='+c+'USDT&interval='+bar+'&limit='+lim+(end?'&end='+end:''));
+  if(j.retCode!==0)throw new Error('Bybit '+j.retMsg);
+  const rows=j.result.list;if(!rows.length)break;
+  all=all.concat(rows);end=+rows[rows.length-1][0]-1;onp(Math.min(1,all.length/need));
+  if(rows.length<lim)break;
+ }
+ const a=all.reverse().map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[6]}));
+ return ivx==='10m'?agg10(a):a;
+}
+function* btReplay(data,fee,WIN){
+ WIN=WIN||400;
+ const trades=[];let pend=null,pos=null,expired=0,errs=0;
+ for(let i=Math.min(120,data.length-1);i<data.length;i++){
+  const k=data[i];
+  const close=why=>{
+   const x=why==='SL'?pos.sl:pos.tp,dir=pos.sh?-1:1,risk=Math.abs(pos.e-pos.sl)/pos.e*100,ret=dir*(x-pos.e)/pos.e*100-2*fee;
+   trades.push({sh:pos.sh,e:pos.e,x,why,risk,ret,R:ret/risk,rr:pos.rr,t:k.t});pos=null;
+  };
+  if(pend){
+   if(pend.sh?k.h>=pend.e:k.l<=pend.e){pos=pend;pend=null;if(pos.sh?k.h>=pos.sl:k.l<=pos.sl)close('SL')}   /* nến khớp: chỉ tính SL */
+  }else if(pos){
+   const slH=pos.sh?k.h>=pos.sl:k.l<=pos.sl,tpH=pos.sh?k.l<=pos.tp:k.h>=pos.tp;
+   if(slH)close('SL');else if(tpH)close('TP');
+  }
+  if(!pos){
+   const win=data.slice(Math.max(0,i-WIN+1),i+1);
+   try{
+    ALL=win;const R=_smcSetups(win);
+    if(pend){
+     const alive=R.obs.some(z=>win[z.i]&&win[z.i].t===pend.ot&&z.up===!pend.sh);
+     if(!alive||i-pend.ci>40){pend=null;expired++}
+    }
+    if(!pend){
+     const c=R.sets.filter(x=>!x.none&&!x.hit&&x.tp!=null).sort((x,y)=>y.rr-x.rr)[0];
+     if(c)pend={sh:!c.isL,e:c.entry,sl:c.sl,tp:c.tp,rr:c.rr,ot:win[c.z.i].t,ci:i};
+    }
+   }catch(e){errs++}
+  }
+  yield i;
+ }
+ return {trades,expired,errs,pend:!!pend,pos:!!pos};
+}
+function btSummary(r,c,ivx,data,fee){
+ const T=r.trades,n=T.length,days=((data[data.length-1].t-data[0].t)/864e5).toFixed(0);
+ const head='<div class="al-sub">'+c+' · '+ivx+' · '+data.length+' nến (~'+days+' ngày) · phí '+fee+'%/chiều</div>';
+ if(!n)return head+'<div class="al-foot">Không có lệnh nào khớp trong đoạn dữ liệu này'+(r.expired?' (đã hủy/hết hạn '+r.expired+' lệnh chờ)':'')+'. Thử tăng số nến hoặc đổi khung giờ.</div>';
+ const sg=x=>(x>=0?'+':'')+x.toFixed(2);
+ const W=T.filter(t=>t.R>0),p=W.length/n,se=1.96*Math.sqrt(p*(1-p)/n)*100;
+ const sumR=T.reduce((s,t)=>s+t.R,0),avgR=sumR/n,gw=W.reduce((s,t)=>s+t.R,0),gl=-T.filter(t=>t.R<=0).reduce((s,t)=>s+t.R,0);
+ let cum=0,peak=0,dd=0,ls=0,mls=0;const pts=[0];
+ T.forEach(t=>{cum+=t.R;pts.push(cum);peak=Math.max(peak,cum);dd=Math.max(dd,peak-cum);if(t.R<=0){ls++;mls=Math.max(mls,ls)}else ls=0});
+ const avgRR=T.reduce((s,t)=>s+t.rr,0)/n,be=100/(1+avgRR),usd=T.reduce((s,t)=>s+t.ret/100*SIM.cap*SIM.lev,0);
+ const side=sh=>{const x=T.filter(t=>t.sh===sh);return x.length?x.length+' lệnh · '+sg(x.reduce((s,t)=>s+t.R,0)/x.length)+'R/lệnh':'0 lệnh'};
+ const row=(a,b,k)=>'<div class="al-item"><span>'+a+' <b'+(k?' class="'+k+'"':'')+'>'+b+'</b></span></div>';
+ const mn=Math.min(...pts),mx=Math.max(...pts),sy=v=>56-(v-mn)/(mx-mn||1)*52,sx=i=>i/(pts.length-1||1)*300;
+ const svg='<svg viewBox="0 0 300 60" style="width:100%;height:60px"><polyline fill="none" stroke="'+(cum>=0?'#4dff7a':'#ff5c5c')+'" stroke-width="1.5" points="'+pts.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')+'"/></svg>';
+ let v;
+ if(n<30)v='Mẫu quá ít ('+n+' lệnh) nên chưa kết luận được. Tăng số nến hoặc chọn khung nhỏ hơn.';
+ else if(avgR<=0)v='Sau phí, bộ luật này KHÔNG có lãi trên đoạn dữ liệu này.';
+ else v='Có lãi trên đoạn dữ liệu này, nhưng chưa chứng minh sẽ còn lãi. Thử thêm coin, khung giờ và giai đoạn khác trước khi tin.';
+ return head+row('Lệnh đã khớp',n+' (LONG '+side(false)+' · SHORT '+side(true)+')')+
+  row('Tỷ lệ thắng',(p*100).toFixed(0)+'% ± '+se.toFixed(0)+'%  (hòa vốn cần ~'+be.toFixed(0)+'% với RR TB 1:'+avgRR.toFixed(2)+', chưa tính phí)')+
+  row('Lãi kỳ vọng sau phí',sg(avgR)+'R mỗi lệnh',cls(avgR))+
+  row('Tổng',sg(sumR)+'R · '+fm(usd)+' với vốn '+SIM.cap+' USDT x'+SIM.lev,cls(sumR))+
+  row('Profit factor',gl>0?(gw/gl).toFixed(2):'∞')+row('Sụt vốn tối đa',dd.toFixed(1)+'R · chuỗi thua dài nhất '+mls)+
+  row('Lệnh chờ bị hủy/hết hạn',r.expired+(r.pend?' · 1 lệnh chờ cuối kỳ chưa khớp':'')+(r.pos?' · 1 lệnh chưa đóng':'')+(r.errs?' · '+r.errs+' bước lỗi':''))+
+  '<div class="al-item"><span class="dim">Đường vốn (R tích lũy)</span></div>'+svg+
+  '<div class="al-foot"><b>'+v+'</b><br>1R = mức rủi ro ban đầu của lệnh (khoảng cách từ giá vào tới SL). Giả định: 1 lệnh một lúc, khớp đúng giá vào, nến khớp chỉ tính SL, nến chạm cả SL và TP tính SL, chưa tính trượt giá và funding.</div>';
+}
+async function btRun(){
+ if(BT.run)return;
+ BT.run=true;BT.stop=false;$('bt_run').disabled=true;
+ const out=$('bt_out'),st=$('bt_st'),c=sym,ivx=iv;
+ const total=Math.max(500,Math.min(20000,Math.round(+$('bt_n').value||3000))),fee=Math.max(0,+$('bt_fee').value||0);
+ try{localStorage.setItem('coinBT',JSON.stringify({n:total,fee}))}catch(e){}
+ out.innerHTML='';
+ try{
+  st.textContent='Đang tải nến…';
+  const data=await btFetch(c,ivx,total,q=>{st.textContent='Đang tải nến… '+Math.round(q*100)+'%'});
+  if(BT.stop)throw new Error('đã dừng');
+  data.pop();                                             /* bỏ nến đang chạy */
+  if(data.length<200)throw new Error('không đủ nến để chạy');
+  const g=btReplay(data,fee);let r=null;
+  while(!r&&!BT.stop){
+   if(iv!==ivx)throw new Error('bạn đã đổi khung giờ, backtest dừng');
+   const t0=performance.now(),saved=ALL;
+   try{while(performance.now()-t0<25){const x=g.next();if(x.done){r=x.value;break}st.textContent='Đang chạy '+Math.round(x.value/data.length*100)+'%'}}
+   finally{ALL=saved}
+   await new Promise(res=>setTimeout(res,0));
+  }
+  if(!r)throw new Error('đã dừng');
+  out.innerHTML=btSummary(r,c,ivx,data,fee);st.textContent='';
+ }catch(e){st.textContent='Dừng: '+e.message}
+ BT.run=false;$('bt_run').disabled=false;
+}
+try{const d=JSON.parse(localStorage.getItem('coinBT')||'{}');if(d.n)$('bt_n').value=d.n;if(d.fee!=null)$('bt_fee').value=d.fee}catch(e){}
+$('bt_run').onclick=btRun;
+$('bt_stop').onclick=()=>{BT.stop=true};
+
+/* ---- toàn màn hình cho biểu đồ (Fullscreen API nếu có, không thì phủ kín khung nhìn) ---- */
+let FS=false;
+function setFS(on){
+ FS=on;$('chw').classList.toggle('full',on);document.body.style.overflow=on?'hidden':'';$('bF').textContent=on?'✕':'⛶';
+ if(on){try{const r=$('chw').requestFullscreen&&$('chw').requestFullscreen({navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+ else if(document.fullscreenElement){try{document.exitFullscreen()}catch(e){}}
+ requestAnimationFrame(()=>{drawChart();requestAnimationFrame(drawChart)});
+}
+$('bF').onclick=()=>setFS(!FS);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FS)setFS(false)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&FS)setFS(false)});
 
 /* ---- đồng hồ + vòng cập nhật ---- */
 function clk(){$('clk').textContent=new Date().toLocaleTimeString('en-GB',{...TZ,hour12:false});drawChart()}
