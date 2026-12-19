@@ -3,97 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0B0E11">
 <title>MeowTrader</title>
 <style>
-:root{color-scheme:dark;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c}
+:root{color-scheme:dark;--bg:#0B0E11;--card:#181A20;--fg:#EAECEF;--dim:#848E9C;--line:#2B3139;--green:#0ECB81;--gbright:#0ECB81;--cyan:#EAECEF;--amber:#FCD535;--red:#F6465D;--yel:#FCD535}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{background:#000}
-body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px));
- font:14px/1.45 Nunito,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html,body{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--fg);padding:8px 8px calc(24px + env(safe-area-inset-bottom,0px));
+ font:14px/1.45 "IBM Plex Sans",Nunito,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .app{max-width:min(1200px,100%);margin:0 auto}
-.title{color:var(--gbright);font:800 36px/1.05 Nunito,"Segoe UI",system-ui,sans-serif;margin:6px 0 4px}
 .dim{color:var(--dim);font-size:12px}
-.sec{margin:16px 0 6px;color:var(--cyan);font-weight:bold}
-.sec::before{content:"";display:inline-block;width:4px;height:1.05em;border-radius:3px;background:var(--green);margin-right:8px;vertical-align:-.18em}
-.sec span{color:var(--dim);font-weight:normal}
-.up{color:var(--gbright)}.dn{color:var(--red)}
-.err{color:var(--red)}
+.sec{margin:14px 0 6px;color:var(--fg);font-weight:600;font-size:15px}
+.sec::before{content:"";display:inline-block;width:3px;height:1em;border-radius:2px;background:var(--yel);margin-right:8px;vertical-align:-.15em}
+.sec span{color:var(--dim);font-weight:normal;font-size:12px}
+.up{color:var(--green)}.dn{color:var(--red)}.err{color:var(--red)}
 .ctl{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}
-.ctl label{color:var(--amber);min-width:64px}
-select,input{font:inherit;color:var(--gbright);background:#000;border:1px solid var(--line);border-radius:10px;padding:4px 8px;outline:none;appearance:none;-webkit-appearance:none}
-select{min-width:130px;background-image:linear-gradient(45deg,transparent 50%,var(--green) 50%),linear-gradient(135deg,var(--green) 50%,transparent 50%);
+.ctl label{color:var(--dim);min-width:64px}
+select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 8px;outline:none;appearance:none;-webkit-appearance:none}
+select:focus,input:focus{border-color:var(--yel)}
+select{min-width:130px;background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
  background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:4px 4px;background-repeat:no-repeat;padding-right:26px}
-select option{background:#000}
-.step{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.step button{width:38px;background:#000;color:var(--gbright);font-weight:bold;font-size:16px;cursor:pointer;border:0;font-family:inherit}
-.step button:active{background:var(--green);color:#000}
-.step input{border:0;text-align:center;width:64px}
+select option{background:var(--card)}
+.step{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.step button{width:38px;background:var(--card);color:var(--fg);font-size:16px;cursor:pointer;border:0;font-family:inherit}
+.step button:active{background:var(--yel);color:#181A20}
+.step input{border:0;text-align:center;width:64px;border-radius:0}
 .step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none}
 .step input[type=number]{-moz-appearance:textfield}
-.num{font:800 34px/1.2 Nunito,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:4px 0 2px;text-shadow:0 0 8px rgba(77,255,122,.35)}
-.num.dn{text-shadow:0 0 8px rgba(255,92,92,.35)}
-.sub b{color:var(--amber)}
-.sub b.up{color:var(--gbright)}.sub b.dn{color:var(--red)}
-.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
-.chip{color:var(--dim);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-.chip b{color:var(--cyan);font-weight:normal}
-.t{margin:8px 0;color:var(--fg)}
-.tb{border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.pr{display:flex;align-items:center;border-top:1px solid var(--line);cursor:pointer;padding:5px 8px;gap:8px}
+.pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pair b{font-size:20px;font-weight:700}
+.tag{font-size:11px;color:var(--dim);background:var(--line);border-radius:999px;padding:1px 8px}
+.chg{font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px;background:rgba(14,203,129,.12)}
+.chg.dn{background:rgba(246,70,93,.12)}
+.num{font:700 32px/1.2 "IBM Plex Sans",Nunito,system-ui,sans-serif;margin:2px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.stats div{display:flex;flex-direction:column;font-size:12px;color:var(--dim)}
+.stats b{color:var(--fg);font-weight:500;font-size:13px}
+.t{margin:6px 0}
+.tb{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.pr{display:flex;align-items:center;border-top:1px solid var(--line);cursor:pointer;padding:9px 10px;gap:8px}
 .pr:first-child{border-top:0}
-.pr.on{background:#0d1a10}
-.pr .n{width:52px;color:var(--cyan);font-weight:bold}
-.pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
-.pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
-.chw{position:relative;border:1px solid #8a7f66;background:#f6efdc;border-radius:16px;overflow:hidden}
-.fsb{position:absolute;top:6px;right:6px;width:30px;height:24px;border-radius:8px;padding:0;font-size:14px;line-height:1;background:rgba(59,58,54,.85);color:#fff;border:0;cursor:pointer;z-index:2}
+.pr.on{background:#1E2329;box-shadow:inset 3px 0 0 var(--yel)}
+.pr .n{width:70px;color:var(--fg);font-weight:600}
+.pr .p{flex:1;text-align:right}
+.pr .d{min-width:76px;text-align:right;font-weight:600;border-radius:999px;padding:2px 8px}
+.pr .d.up{background:rgba(14,203,129,.12)}.pr .d.dn{background:rgba(246,70,93,.12)}
+.chw{position:relative;border:1px solid var(--line);background:var(--bg);border-radius:16px;overflow:hidden}
+.fsb{position:absolute;top:6px;right:6px;width:30px;height:24px;border-radius:8px;padding:0;font-size:14px;line-height:1;background:var(--line);color:var(--fg);border:0;cursor:pointer;z-index:2}
 .chw.full{position:fixed;inset:0;z-index:40;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .chw.full #cv{height:100%}
-#cv{display:block;width:100%;height:clamp(520px,85vh,1100px);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
-#cv.free,#cv.xh{touch-action:none}
-.cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+#cv{display:block;width:100%;height:clamp(520px,85vh,1100px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#cv.free,#cv.xh,.chw.full #cv{touch-action:none}
+.cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .cbar .bt{display:flex;gap:4px}
-.cbar button{font:inherit;font-size:12px;min-width:36px;height:30px;background:#000;color:var(--dim);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:0 6px}
-.cbar button.on{color:#000;background:var(--amber);border-color:var(--amber);font-weight:bold}
-.btn{font:inherit;font-size:12px;height:30px;background:#000;color:var(--gbright);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:0 12px}
-.btn:active{background:var(--green);color:#000}
-input[type=color]{width:34px;height:26px;padding:0;border-radius:8px;border:1px solid var(--line);background:#000;cursor:pointer}
-input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-color:#3d7a5a;appearance:auto;-webkit-appearance:checkbox;background:none;border:0}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:50;padding:10px}
-.mbox{background:#fff;color:#131722;width:min(520px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:20px;font:14px/1.4 Nunito,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+.cbar button{font:inherit;font-size:12px;min-width:36px;height:30px;background:var(--card);color:var(--dim);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:0 6px}
+.cbar button.on{color:#181A20;background:var(--yel);border-color:var(--yel);font-weight:600}
+.btn{font:inherit;font-size:12px;height:30px;background:var(--line);color:var(--fg);border:0;border-radius:9px;cursor:pointer;padding:0 12px}
+.btn:active{background:var(--yel);color:#181A20}
+input[type=color]{width:34px;height:26px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-color:#FCD535;appearance:auto;-webkit-appearance:checkbox;background:none;border:0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:center;justify-content:center;z-index:50;padding:10px}
+.mbox{background:#1E2329;color:var(--fg);width:min(520px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:20px;font:14px/1.4 "IBM Plex Sans",Nunito,system-ui,sans-serif;overflow:hidden}
 .mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}
-.mhead b{font-size:20px}
-.mx{background:none;border:0;font-size:18px;cursor:pointer;color:#131722}
-.mtabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid #e0e3eb;overflow-x:auto}
-.mtab{background:none;border:0;padding:10px 12px;cursor:pointer;color:#787b86;border-bottom:2px solid transparent;white-space:nowrap;font:inherit}
-.mtab.on{color:#131722;border-bottom-color:#2962ff}
+.mhead b{font-size:18px}
+.mx{background:none;border:0;font-size:18px;cursor:pointer;color:var(--dim)}
+.mtabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.mtab,.stab{background:none;border:0;padding:10px 12px;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;white-space:nowrap;font:inherit}
+.mtab.on,.stab.on{color:var(--yel);border-bottom-color:var(--yel);font-weight:600}
 .mbody{padding:4px 18px 12px;overflow:auto;flex:1}
-.mh{font-size:12px;color:#787b86;text-transform:uppercase;margin:14px 0 4px}
-.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f0f3fa}
-.mbox input,.mbox select{background:#fff;color:#131722;border:1px solid #e0e3eb;border-radius:9px;font:inherit;padding:4px 8px}
-.mbox input[type=color]{width:40px;height:28px;padding:2px;border-radius:8px;cursor:pointer}
+.mh{font-size:12px;color:var(--dim);text-transform:uppercase;margin:14px 0 4px}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.mbox input,.mbox select,#ictModal .mbox input[type=text]{background:#2B3139;color:var(--fg);border:1px solid #2B3139;border-radius:9px;font:inherit;padding:4px 8px}
+.mbox input[type=color]{width:40px;height:28px;padding:2px;cursor:pointer}
 .mbox input[type=number]{width:90px}
-.mbox input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#2962ff;appearance:auto;-webkit-appearance:checkbox;border:0}
-.mbox .btn{background:#fff;color:#131722;border:1px solid #e0e3eb;border-radius:10px;font:inherit;padding:6px 12px;cursor:pointer;height:auto}
-.mfoot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #e0e3eb}
-.mfoot button{padding:8px 18px;border:1px solid #e0e3eb;border-radius:10px;background:#fff;color:#131722;cursor:pointer;font:inherit}
-.mfoot .okb{background:#131722;color:#fff;border-color:#131722}
-.stab{background:none;border:0;padding:10px 12px;cursor:pointer;color:#787b86;border-bottom:2px solid transparent;white-space:nowrap;font:inherit}
-.stab.on{color:#131722;border-bottom-color:#131722;font-weight:bold}
-#ictModal .mhead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
-#ictModal .mrow>span:first-child{flex:1}
+.mbox input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#FCD535;appearance:auto;-webkit-appearance:checkbox;border:0}
+.mbox .btn{background:#2B3139;color:var(--fg);border-radius:10px;padding:6px 12px;height:auto}
+.mfoot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.mfoot button{padding:8px 18px;border:0;border-radius:10px;background:#2B3139;color:var(--fg);cursor:pointer;font:inherit}
+.mfoot .okb{background:var(--yel);color:#181A20;font-weight:600}
+#ictModal .mhead b,#smcModal .mhead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
+#ictModal .mrow>span:first-child,#smcModal .mrow>span:first-child{flex:1}
 #ictModal .mbox input[type=number]{width:64px}
-#ictModal .mbox input[type=text]{background:#fff;color:#131722;border:1px solid #e0e3eb;border-radius:9px;font:inherit;padding:4px 8px}
-#ictModal .mbox select{max-width:170px}
-#smcModal .mhead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
-#smcModal .mrow>span:first-child{flex:1}
 #smcModal .mbox input[type=number]{width:72px}
-#smcModal .mbox select{max-width:170px}
+#ictModal .mbox select,#smcModal .mbox select{max-width:170px}
+.mbox textarea{width:100%;min-height:200px;background:#2B3139;color:var(--fg);border:1px solid #2B3139;border-radius:10px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px;resize:vertical;outline:none}
+.xdel{background:none;border:0;color:var(--dim);cursor:pointer;font-size:16px;padding:2px 6px}
+.xdel:active{color:var(--red)}
+.mfoot .dang{background:var(--red);color:#fff;font-weight:600}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div class="app">
@@ -105,8 +105,6 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
  <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300"><button type="button" id="p">+</button></div></div>
  <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
- <div class="ctl"><label style="min-width:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="smcOn" checked> SMC LuxAlgo</label><button type="button" class="btn" id="smcSet">⚙ Chỉ báo</button></div>
- <div class="ctl"><label style="min-width:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="ictOn"> ICT LuxAlgo</label><button type="button" class="btn" id="ictSet">⚙ Chỉ báo</button></div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>trực tiếp qua WebSocket Bybit</span></div>
  <div id="live" class="t">…</div>
@@ -126,6 +124,7 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
   <div class="mtabs">
    <button type="button" class="mtab on" data-pane="pCandle">Nến</button>
    <button type="button" class="mtab" data-pane="pChart">Biểu đồ</button>
+   <button type="button" class="mtab" data-pane="pInd">Chỉ báo</button>
   </div>
   <div class="mbody">
    <div class="mpane" id="pCandle">
@@ -154,6 +153,13 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
     <div class="mrow"><span>Đáy (%)</span><input type="number" id="m_bot" min="0" max="50"></div>
     <div class="mrow"><span>Phải (số nến trống)</span><input type="number" id="m_right" min="0" max="30"></div>
    </div>
+   <div class="mpane" id="pInd" style="display:none">
+    <div class="mh">Bật / tắt và cài đặt chỉ báo</div>
+    <div id="rowSmc" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="smcOn" checked> SMC LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="smcSet">⚙ Cài đặt</button><button type="button" class="xdel" id="smcDel" title="Xóa">✕</button></span></div>
+    <div id="rowIct" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ictOn"> ICT LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="ictSet">⚙ Cài đặt</button><button type="button" class="xdel" id="ictDel" title="Xóa">✕</button></span></div>
+    <div id="indCust"></div><div id="indDel"></div>
+    <div class="mrow" style="border:0"><button type="button" class="btn" id="indAdd">＋ Thêm chỉ báo</button></div>
+   </div>
   </div>
   <div class="mfoot"><button type="button" id="mReset">Mặc định</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
  </div>
@@ -177,7 +183,8 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
 </div>
 
 <script>
-const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];
+const COINS=['BTC','ETH','BNB','SOL','ZEC'];
+var CUST=[],IDEL={};   /* chỉ báo tự thêm / chỉ báo gốc đã xóa (nạp ở script cuối trang) */
 let sym='BTC',iv='1d',N=120,FETCH=1000,KLK='',ALL=[],TK={},selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null;
 const $=id=>document.getElementById(id);
 /* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
@@ -210,7 +217,7 @@ async function viaEx(m,...args){
  let err;
  for(let t=0;t<EX.length;t++){
   const i=(EXI+t)%EX.length;
-  try{const r=await EX[i][m](...args);if(m==='ticks'&&!Object.keys(r).length)throw new Error('không có dữ liệu');EXI=i;return r}catch(e){err=new Error(EX[i].name+': '+e.message)}
+  try{const r=await EX[i][m](...args);EXI=i;return r}catch(e){err=new Error(EX[i].name+': '+e.message)}
  }
  throw err;
 }
@@ -229,9 +236,9 @@ function tlab(t){return new Date(t).toLocaleTimeString('en-GB',{...TZ,hour:'2-di
 function drawLive(){
  const k=TK[sym];if(!k){$('live').textContent='Chưa có dữ liệu';return}
  const last=+k.lastPrice,ch=(last/+k.openPrice-1)*100;
- $('live').innerHTML='<div class="num '+cls(ch)+'">'+fp(last)+' <small class="dim">USDT</small></div>'+
-  '<div class="sub">'+sym+' · 24 giờ: <b class="'+cls(ch)+'">'+pc(ch)+'</b></div>'+
-  '<div class="chips"><span class="chip">cao <b>'+fp(k.highPrice)+'</b></span><span class="chip">thấp <b>'+fp(k.lowPrice)+'</b></span><span class="chip">khối lượng <b>'+vol(k.quoteVolume)+' USDT</b></span></div>';
+ $('live').innerHTML='<div class="pair"><b>'+sym+'/USDT</b><span class="tag">Vĩnh cửu</span><span class="chg '+cls(ch)+'">'+pc(ch)+'</span></div>'+
+  '<div class="num '+cls(ch)+'">'+fp(last)+'</div>'+
+  '<div class="stats"><div>Cao 24h<b>'+fp(k.highPrice)+'</b></div><div>Thấp 24h<b>'+fp(k.lowPrice)+'</b></div><div>KL 24h (USDT)<b>'+vol(k.quoteVolume)+'</b></div></div>';
 }
 function drawList(){
  $('list').innerHTML=COINS.map(c=>{
@@ -277,15 +284,15 @@ async function pullKl(){
 }
 
 /* ---- cài đặt hiển thị: màu nến + kiểu biểu đồ ---- */
-const CDEF={bu:'#3d7a5a',bd:'#b5462f',wu:'#3d7a5a',wd:'#b5462f',ku:'#3d7a5a',kd:'#b5462f',rd:0};
+const CDEF={bu:'#0ECB81',bd:'#F6465D',wu:'#0ECB81',wd:'#F6465D',ku:'#0ECB81',kd:'#F6465D',rd:0.5};
 let CANDLE={...CDEF};
-const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10};
+const CHART_DEF={bg:'#0B0E11',gridV:true,gridH:true,gridColor:'#1E2329',gridStyle:'solid',priceColor:'#848E9C',textColor:'#848E9C',textSize:11,pt:10,pb:8,mr:10};
 let CHART={...CHART_DEF};
 function ldash(){return CHART.gridStyle==='solid'?[]:CHART.gridStyle==='dashed'?[6,4]:[1,3]}
-function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,chart:CHART}))}catch(e){}}
+function saveSettings(){try{localStorage.setItem('coinSettingsBN',JSON.stringify({candle:CANDLE,chart:CHART}))}catch(e){}}
 function loadSettings(){
  try{
-  const d=JSON.parse(localStorage.getItem('coinSettings')||'null');
+  const d=JSON.parse(localStorage.getItem('coinSettingsBN')||'null');
   if(!d)return;
   if(d.candle)Object.assign(CANDLE,d.candle);
   if(d.chart)Object.assign(CHART,d.chart);
@@ -295,6 +302,17 @@ loadSettings();
 
 /* ---- biểu đồ nến (vẽ canvas) ---- */
 let CH=null,DR=null,KERR='';
+/* chống chồng nhãn: nhãn nào đè lên nhãn đã vẽ trước đó (SMC/ICT) sẽ được đẩy ra xa đường giá */
+let LBX=[];
+function lblFit(g,s,x,y,up,a,fs){
+ const w=g.measureText(s).width,l=a==='right'?x-w:a==='left'?x:x-w/2,r=l+w,hh=fs+1;let sh=0;
+ for(let k=0;k<8;k++){
+  const t=up?y+sh-2-fs:y+sh+2,b=t+fs;
+  if(!LBX.some(q=>l<q[1]&&r>q[0]&&t<q[3]&&b>q[2]))break;
+  sh+=up?-hh:hh;
+ }
+ const t=up?y+sh-2-fs:y+sh+2;LBX.push([l,r,t,t+fs]);return sh;
+}
 let XS=null;   /* chữ thập của nến đang chọn: {t,p} = thời điểm nến + giá tại điểm chạm */
 let XH=null,XON=false;   /* con trỏ chữ thập: mặc định TẮT, bấm nút ✛ để bật */
 const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
@@ -318,7 +336,7 @@ function drawChart(){
   const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   const d=Math.max(2,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);
   const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle=CHART.bg;g0.fillRect(0,0,w,h);
-  g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font='12px Nunito,"Segoe UI",system-ui,sans-serif';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
+  g0.fillStyle=KERR?'#F6465D':'#848E9C';g0.font='12px Nunito,"Segoe UI",system-ui,sans-serif';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
  $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);cv.classList.toggle('free',!AUTO);
  const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth,chh=cv.clientHeight;
@@ -385,11 +403,13 @@ function drawChart(){
   if(bwd>2*bpx&&bh>2*bpx){g.fillStyle=sc||(up?CANDLE.bu:CANDLE.bd);rrect(g,bx+bpx,y1+bpx,bwd-2*bpx,bh-2*bpx,Math.max(0,rr-bpx))}   /* thân */
  });
  g.setTransform(dx,0,0,dy,0,0);
+ LBX=[];
  if(typeof smcDraw==='function')smcDraw(g,{start,step,W,H,TP,Y});
  if(typeof ictDraw==='function')ictDraw(g,{start,step,W,H,TP,Y});
+ if(typeof custDraw==='function')custDraw(g,{start,step,W,H,TP,Y});
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
- const L=ALL[ALL.length-1],yl=Y(AN.k===sym+'|'+iv&&AN.t===L.t?AN.c:L.c),col=L.c>=L.o?'#3d7a5a':'#b5462f',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
+ const L=ALL[ALL.length-1],yl=Y(AN.k===sym+'|'+iv&&AN.t===L.t?AN.c:L.c),col=L.c>=L.o?'#0ECB81':'#F6465D',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
  if(yl>=TP&&yl<=TP+H){g.strokeStyle=CHART.priceColor;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,Math.round(yl)+.5);g.lineTo(W,Math.round(yl)+.5);g.stroke();g.setLineDash([])}
  g.fillStyle=col;rrect(g,W+2,ly-17,AX-4,34,8);
  g.fillStyle='#fff';g.textAlign='left';
@@ -405,17 +425,17 @@ function drawChart(){
  g.fillStyle=CHART.textColor;
  const head=sym+'USDT · '+iv+'  O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
  g.fillText(head,6,12);
- g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
+ g.fillStyle=pc2>=0?'#0ECB81':'#F6465D';
  g.fillText(pc(pc2),6+g.measureText(head).width,12);
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
   const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
-  g.save();g.strokeStyle='#3b3a36';g.lineWidth=1;g.setLineDash([4,3]);
+  g.save();g.strokeStyle='#2B3139';g.lineWidth=1;g.setLineDash([4,3]);
   g.beginPath();g.moveTo(0,cyp);g.lineTo(W,cyp);g.moveTo(cxp,TP);g.lineTo(cxp,TP+H);g.stroke();g.restore();
-  pill(g,cw-2,xyp,fp(price),'#3b3a36');
+  pill(g,cw-2,xyp,fp(price),'#2B3139');
   const d=new Date(VK[xi].t),z2=q=>(q<10?'0':'')+q,tt=iv==='1d'?z2(d.getDate())+'/'+z2(d.getMonth()+1)+'/'+d.getFullYear():z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes());
   g.font='bold 9px Nunito,"Segoe UI",system-ui,sans-serif';const tw=g.measureText(tt).width+10,tx=Math.max(0,Math.min(W-tw,cxp-tw/2));
-  g.fillStyle='#3b3a36';rrect(g,tx,TP+H+3,tw,13,6.5);g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(tt,tx+5,TP+H+9.5);
+  g.fillStyle='#2B3139';rrect(g,tx,TP+H+3,tw,13,6.5);g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(tt,tx+5,TP+H+9.5);
  }
 }
 
@@ -466,8 +486,6 @@ function zoomTo(n,x,idx0){
   if(DR.mode==='p'&&DR.rl!=null){AUTO=false;const mid=(DR.rl+DR.rh)/2,r=(DR.rh-DR.rl)*Math.exp(-ddy*0.006);manLo=mid-r/2;manHi=mid+r/2;drawChart();return}
   if(DR.mode==='x'){zoomTo(DR.n0*Math.exp(ddx*0.006),CH.W,DR.i0);return}
   OFF=Math.max(-CH.RB,Math.min(Math.round(DR.off+ddx/CH.step),ALL.length-CH.V));
-  if(AUTO&&Math.abs(ddy)>12&&DR.lo!=null)AUTO=false;
-  if(!AUTO&&DR.lo!=null){const per=(DR.hi-DR.lo)/CH.H;manLo=DR.lo+ddy*per;manHi=DR.hi+ddy*per}
   drawChart();
  });
  cv.addEventListener('pointerup',e=>{
@@ -483,6 +501,16 @@ function zoomTo(n,x,idx0){
   drawChart();
  });
  cv.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);PZ=null;DR=null});
+ /* cho phép vuốt dọc để cuộn trang; chỉ khóa cuộn khi chụm 2 ngón, đang bật thập tự, hoặc kéo ở trục giá/thời gian */
+ let LK=false;
+ cv.addEventListener('touchstart',e=>{
+  if(!CH){LK=false;return}
+  const t=e.touches[0],r=cv.getBoundingClientRect(),x=t.clientX-r.left,y=t.clientY-r.top;
+  LK=e.touches.length>=2||XON||x>=CH.W||y>CH.TP+CH.H;
+  if(LK&&e.cancelable)e.preventDefault();
+ },{passive:false});
+ cv.addEventListener('touchmove',e=>{if(LK&&e.cancelable)e.preventDefault()},{passive:false});
+ cv.addEventListener('touchend',e=>{if(!e.touches.length)LK=false});
  cv.addEventListener('wheel',e=>{if(!CH)return;e.preventDefault();zoomTo(N*(e.deltaY>0?1.15:1/1.15),e.clientX-left())},{passive:false});
  $('bZi').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
  $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
@@ -649,7 +677,7 @@ try{SMC=smcMerge(JSON.parse(localStorage.getItem('smcSettings')||'null'))}catch(
 const TFMS={'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 
 function smcOk(){
- if(!SMC.on)return false;
+ if(!SMC.on||IDEL.smc)return false;
  const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
  if(!m)return true;const v=SMC.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
 }
@@ -771,7 +799,7 @@ function smcDraw(g,c){
  const SZ={tiny:9,small:11,normal:13},FF='px Nunito,"Segoe UI",system-ui,sans-serif',last=n-1,xr=X(last+20);
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const ln=(x1,y1,x2,y2,col,dash)=>{g.strokeStyle=col;g.lineWidth=P.lw;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
- const tx=(s,x,y,col,sz,up,a)=>{g.font=SZ[sz]+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';g.fillText(s,x,up?y-2:y+2)};
+ const tx=(s,x,y,col,sz,up,a)=>{const fs=SZ[sz];g.font=fs+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
  const bx=(x1,y1,x2,y2,fill,stk)=>{const x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);g.fillStyle=fill;g.fillRect(x,y,w,h);if(stk){g.strokeStyle=stk;g.lineWidth=1;g.strokeRect(x,y,w,h)}};
  const bull=mono?MB:P.swBullC,bear=mono?MR:P.swBearC;
  const t=R.tr;
@@ -870,7 +898,7 @@ function ictMerge(d){const o=smcClone(ICT_DEF);if(d){for(const k in d){if(k==='v
 let ICT=ICT_DEF,IV=0;
 try{ICT=ictMerge(JSON.parse(localStorage.getItem('ictSettings')||'null'))}catch(e){ICT=ictMerge(null)}
 function ictOk(){
- if(!ICT.on)return false;
+ if(!ICT.on||IDEL.ict)return false;
  const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
  if(!m)return true;const v=ICT.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
 }
@@ -890,7 +918,7 @@ function ictCompute(){
   atr[i]=i>=9?rma:null;
   sb+=bd[i];if(i>=len)sb-=bd[i-len];mb[i]=i>=len-1?sb/len:null;
  }
- const LB=[],LBU=[],LBD=[];
+ const LBU=[],LBD=[];
  for(let i=0;i<n;i++){
   const lb=H[i]-mx[i]<bd[i]*.36&&mn[i]-L[i]<bd[i]*.36;
   LBU[i]=mb[i]!=null&&bd[i]>mb[i]&&lb&&C[i]>O[i];LBD[i]=mb[i]!=null&&bd[i]>mb[i]&&lb&&C[i]<O[i];
@@ -1074,7 +1102,7 @@ function ictDraw(g,c){
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const DSH={solid:[],dashed:[5,3],dotted:[1,3]};
  const ln=(x1,y1,x2,y2,col,dash,w)=>{g.strokeStyle=col;g.lineWidth=w||P.lw;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
- const tx=(s,x,y,col,sz,up,a)=>{g.font=sz+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';g.fillText(s,x,up?y-2:y+2)};
+ const tx=(s,x,y,col,sz,up,a)=>{g.font=sz+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',sz);g.fillText(s,x,up?y-2:y+2)};
  const box=(l,r,t,b,fill,stk,dash)=>{const x=X(l),w=X(r)-x,y=Math.min(Y(t),Y(b)),h=Math.abs(Y(t)-Y(b));
   if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
   if(stk){g.strokeStyle=stk;g.lineWidth=1;g.setLineDash(dash||[]);g.strokeRect(x,y,w,h);g.setLineDash([])}};
@@ -1187,6 +1215,80 @@ function ictUI(){
 }
 if(typeof document!=='undefined')ictUI();
 
+</script>
+
+<div id="addModal" class="modal" style="display:none"><div class="mbox">
+ <div class="mhead"><b>Thêm chỉ báo</b><button type="button" id="addX" class="mx">✕</button></div>
+ <div class="mbody">
+  <div class="dim" style="margin:4px 0 8px">Chép mã JavaScript vào ô dưới. Mã chạy mỗi lần vẽ biểu đồ với 2 biến: <b>g</b> (canvas 2D) và <b>c</b> gồm c.candles (nến {t,o,h,l,c,v}), c.start, c.end, c.n, c.X(chỉ số nến), c.Y(giá), c.W, c.H, c.TP. Không hỗ trợ Pine Script. Chỉ chép mã bạn tin tưởng.</div>
+  <input id="addName" type="text" placeholder="Tên chỉ báo" style="width:100%;margin-bottom:8px">
+  <textarea id="addCode" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// mã chỉ báo..."></textarea>
+  <div id="addErr" style="color:var(--red);font-size:12px;min-height:16px;margin-top:4px"></div>
+ </div>
+ <div class="mfoot"><button type="button" id="addEx">Chèn ví dụ MA20</button><span style="flex:1"></span><button type="button" id="addNo">Hủy bỏ</button><button type="button" id="addOk" class="okb">Thêm</button></div>
+</div></div>
+<div id="delModal" class="modal" style="display:none"><div class="mbox" style="width:min(380px,100%)">
+ <div class="mhead"><b>Xác nhận xóa</b></div>
+ <div class="mbody" id="delMsg" style="padding:4px 18px 16px"></div>
+ <div class="mfoot"><span style="flex:1"></span><button type="button" id="delNo">Hủy bỏ</button><button type="button" id="delYes" class="dang">Xóa</button></div>
+</div></div>
+<script>
+/* ---- quản lý chỉ báo: thêm bằng mã JS, xóa có xác nhận ---- */
+(()=>{
+ const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
+ const sv=()=>{try{localStorage.setItem('customInd',JSON.stringify(CUST.map(x=>({id:x.id,name:x.name,code:x.code,on:x.on}))));localStorage.setItem('indDeleted',JSON.stringify(IDEL))}catch(e){}};
+ CUST=LS('customInd',[]);IDEL=LS('indDeleted',{});
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const BI={smc:['SMC LuxAlgo','rowSmc'],ict:['ICT LuxAlgo','rowIct']},show=(id,v)=>$(id).style.display=v?'flex':'none';
+ let pend=null;
+ function render(){
+  for(const k in BI)$(BI[k][1]).style.display=IDEL[k]?'none':'';
+  $('indCust').innerHTML=CUST.map(x=>'<div class="mrow"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:0"><input type="checkbox" data-t="'+x.id+'"'+(x.on?' checked':'')+'><span>'+esc(x.name)+'</span></label><button type="button" class="xdel" data-d="'+x.id+'" title="Xóa">✕</button></div>'+(x.err?'<div style="color:var(--red);font-size:12px;padding:2px 0">Lỗi: '+esc(x.err)+'</div>':'')).join('');
+  const dl=Object.keys(BI).filter(k=>IDEL[k]);
+  $('indDel').innerHTML=dl.length?'<div class="mh">Chỉ báo gốc đã xóa</div>'+dl.map(k=>'<div class="mrow"><span>'+BI[k][0]+'</span><button type="button" class="btn" data-r="'+k+'">Khôi phục</button></div>').join(''):'';
+ }
+ function ask(k,id){
+  const x=id&&CUST.find(q=>q.id===id);pend={k,id};
+  $('delMsg').textContent=id?'Xóa chỉ báo "'+(x?x.name:'')+'"? Mã nguồn sẽ bị xóa và không thể hoàn tác.':'Xóa chỉ báo "'+BI[k][0]+'"? Bạn có thể khôi phục lại sau.';
+  show('delModal',1);
+ }
+ $('smcDel').onclick=()=>ask('smc');$('ictDel').onclick=()=>ask('ict');
+ $('delNo').onclick=()=>show('delModal',0);
+ $('delYes').onclick=()=>{
+  if(pend){if(pend.id)CUST=CUST.filter(q=>q.id!==pend.id);else IDEL[pend.k]=true;sv();render();drawChart()}
+  pend=null;show('delModal',0);
+ };
+ $('pInd').addEventListener('click',e=>{
+  const d=e.target.closest('[data-d]'),r=e.target.closest('[data-r]');
+  if(d)ask(null,d.dataset.d);
+  if(r){delete IDEL[r.dataset.r];sv();render();drawChart()}
+ });
+ $('pInd').addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.t,x=id&&CUST.find(q=>q.id===id);
+  if(x){x.on=e.target.checked;if(x.on)x.err='';sv();render();drawChart()}
+ });
+ const EX="g.strokeStyle='#FCD535';g.lineWidth=1.5;g.beginPath();let f=1;\nfor(let i=Math.max(c.start,19);i<c.end;i++){\n let s=0;for(let j=i-19;j<=i;j++)s+=c.candles[j].c;\n const x=c.X(i),y=c.Y(s/20);\n if(f){g.moveTo(x,y);f=0}else g.lineTo(x,y)\n}\ng.stroke();";
+ $('indAdd').onclick=()=>{$('addName').value='';$('addCode').value='';$('addErr').textContent='';show('addModal',1)};
+ $('addX').onclick=$('addNo').onclick=()=>show('addModal',0);
+ $('addEx').onclick=()=>{$('addName').value||($('addName').value='MA20');$('addCode').value=EX};
+ $('addOk').onclick=()=>{
+  const name=$('addName').value.trim(),code=$('addCode').value.trim();
+  if(!name||!code){$('addErr').textContent='Nhập tên và mã nguồn.';return}
+  try{new Function('g','c',code)}catch(e){$('addErr').textContent='Mã lỗi cú pháp: '+e.message;return}
+  CUST.push({id:Date.now().toString(36),name,code,on:true});sv();render();drawChart();show('addModal',0);
+ };
+ window.custDraw=function(g,c){
+  const n=ALL.length;if(!n||!CUST.length)return;
+  const a={candles:ALL,start:c.start,end:Math.min(n,Math.ceil(c.start+c.W/c.step)+1),n,step:c.step,W:c.W,H:c.H,TP:c.TP,Y:c.Y,X:i=>(i-c.start)*c.step+c.step/2,iv,sym};
+  CUST.forEach(x=>{
+   if(!x.on||x.err)return;
+   g.save();
+   try{if(!x._f)x._f=new Function('g','c',x.code);x._f(g,a)}catch(e){x.err=e.message;setTimeout(render,0)}
+   g.restore();g.setLineDash([]);
+  });
+ };
+ render();
+})();
 </script>
 </body>
 </html>
