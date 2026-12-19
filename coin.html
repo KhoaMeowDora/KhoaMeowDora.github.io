@@ -128,24 +128,22 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
  <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300"><button type="button" id="p">+</button></div></div>
  <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
 
- <div class="sec">GIÁ HIỆN TẠI <span>trực tiếp qua WebSocket Bybit</span></div>
+ <div class="sec">GIÁ HIỆN TẠI</div>
  <div id="live" class="t">…</div>
 
- <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
+ <div class="sec">BIỂU ĐỒ NẾN</div>
  <div class="chw" id="chw"><canvas id="cv"></canvas><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
- <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
+ <div class="cbar"><span></span>
   <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
- <div class="sec">TREND THEO KHUNG <span>EMA20/50 + RSI14 · chạm hàng để xem biểu đồ</span></div>
+ <div class="sec">TREND THEO KHUNG</div>
  <div class="tb trw"><table class="trt"><thead><tr><th>Khung</th><th>Xu hướng</th><th>RSI</th><th>EMA20</th><th>EMA50</th><th>Thay đổi</th></tr></thead><tbody id="trBody"><tr><td colspan="6" class="dim" style="text-align:center">Đang tải…</td></tr></tbody></table></div>
 
- <div class="sec">QUÉT TỰ ĐỘNG MSS / CHoCH + FVG <span>mọi coin · mọi khung · nến đã đóng</span></div>
- <div class="ctl"><button type="button" class="btn" id="msNoti">🔔 Bật thông báo</button><span class="dim" id="msInfo">đang quét…</span></div>
- <div class="tb trw"><table class="trt"><thead><tr><th>Coin</th><th>1p</th><th>5p</th><th>15p</th><th>1g</th><th>4g</th><th>1n</th></tr></thead><tbody id="msMat"></tbody></table></div>
- <div class="dim" style="margin:4px 2px">▲ ▼ = CHoCH/MSS có FVG đi kèm · ○ = CHoCH chưa có FVG · – = không có</div>
- <div class="tb" id="msList" style="margin-top:6px"></div>
+ <div class="sec">LỆNH HỢP LỆ</div>
+ <div class="ctl"><button type="button" class="btn" id="msNoti">🔔 Bật thông báo</button></div>
+ <div class="tb" id="msList"></div>
 
- <div class="sec">TOP COIN <span>chạm để chọn</span></div>
+ <div class="sec">TOP COIN</div>
  <div class="tb" id="list"></div>
 </div>
 
@@ -1304,11 +1302,11 @@ if(typeof document!=='undefined')ictUI();
 
 
 <script>
-/* ===== Cảnh báo MSS/CHoCH + FVG theo từng khung (dùng lại smcCompute của LuxAlgo SMC) ===== */
-const MS_LOOK=10;
-let MSA={},MSDONE={},MSBUSY=false,MSAT=0;
-const MS_SEEN=(()=>{try{return JSON.parse(localStorage.getItem('coinMsSeen')||'[]')}catch(e){return []}})();
-function msSeenSave(){try{localStorage.setItem('coinMsSeen',JSON.stringify(MS_SEEN.slice(-300)))}catch(e){}}
+/* ===== Lệnh hợp lệ: CHoCH/MSS + FVG, nến quay lại test FVG rồi giá đi đúng hướng ===== */
+const MS_LOOK=30;
+let MSA={},MSDONE={},MSBUSY=false;
+const MS_SEEN=(()=>{try{return JSON.parse(localStorage.getItem('coinMsSeen2')||'[]')}catch(e){return []}})();
+function msSeenSave(){try{localStorage.setItem('coinMsSeen2',JSON.stringify(MS_SEEN.slice(-300)))}catch(e){}}
 function msRun(k,v){
  const sA=ALL,sI=iv,sS=SMC;
  try{
@@ -1320,12 +1318,24 @@ function msRun(k,v){
 function msFind(k,v){
  const R=msRun(k,v);if(!R)return null;
  const n=k.length;
- const ev=R.st.filter(o=>o.tag==='CHoCH'&&o.b>=n-1-MS_LOOK);
- if(!ev.length)return {none:true};
- ev.sort((x,y)=>y.b-x.b||(x.inl?1:0)-(y.inl?1:0));
- const e=ev[0];
- const fv=R.fvg.filter(f=>f.bias===(e.bull?1:-1)&&f.l>=e.a&&f.l<=e.b+1).sort((x,y)=>y.l-x.l)[0]||null;
- return {bull:e.bull,inl:e.inl,b:e.b,t:k[e.b].t,bars:n-1-e.b,lv:e.lv,fvg:fv?{top:fv.top,bot:fv.bot,alive:fv.alive}:null};
+ const all=R.st.filter(o=>o.tag==='CHoCH');
+ if(!all.length)return null;
+ all.sort((x,y)=>y.b-x.b||(x.inl?1:0)-(y.inl?1:0));
+ const e=all[0];                                   /* CHoCH/MSS gần nhất của khung */
+ if(e.b<n-1-MS_LOOK)return null;
+ const bull=e.bull;
+ const fv=R.fvg.filter(f=>f.bias===(bull?1:-1)&&f.l>=e.a&&f.l<=e.b+1).sort((x,y)=>y.l-x.l)[0];
+ if(!fv)return null;
+ const hi=Math.max(fv.top,fv.bot),lo=Math.min(fv.top,fv.bot);   /* FVG giảm của LuxAlgo có top<bot: chuẩn hóa */
+ let rt=-1,ci=-1;
+ for(let j=Math.max(e.b,fv.l+1)+1;j<n;j++){
+  const x=k[j];
+  if(bull?x.c<lo:x.c>hi)break;                     /* đóng nến xuyên FVG: hỏng */
+  if(rt<0&&(bull?x.l<=hi:x.h>=lo))rt=j;            /* nến quay lại test FVG */
+  if(rt>=0&&(bull?(x.c>hi&&x.c>x.o):(x.c<lo&&x.c<x.o))){ci=j;break}   /* giá đi đúng hướng */
+ }
+ if(ci<0)return null;
+ return {bull,inl:e.inl,t:k[e.b].t,ct:k[ci].t,bars:n-1-ci,lv:e.lv,fvg:{top:hi,bot:lo}};
 }
 function msBeep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(a.currentTime+.18)}catch(e){}}
 
@@ -1334,49 +1344,42 @@ function msGo(c,v){
  const s=$('iv');s.value=v;s.onchange({target:s});
  msDraw();$('chw').scrollIntoView({behavior:'smooth',block:'center'});
 }
+
+function msGo(c,v){
+ if(c!==sym){sym=c;$('sym').value=c;resetView();drawLive();drawList();pullKl()}
+ const s=$('iv');s.value=v;s.onchange({target:s});
+ $('chw').scrollIntoView({behavior:'smooth',block:'center'});
+}
 function msToast(c,v,r){
  const box=$('msBox'),d=document.createElement('div');
  d.className='mst '+(r.bull?'up':'dn');
- const title=c+' · '+v+' · CHoCH/MSS '+(r.bull?'TĂNG':'GIẢM')+' + FVG';
- d.innerHTML='<span class="msx">✕</span><b>'+title+'</b><small>'+(r.inl?'cấu trúc nội bộ':'cấu trúc swing')+' · phá '+fp(r.lv)+' · FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)+'</small>';
+ const title=c+' · '+v+' · '+(r.bull?'LONG':'SHORT')+' hợp lệ';
+ d.innerHTML='<span class="msx">✕</span><b>'+title+'</b><small>FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)+'</small>';
  d.onclick=e=>{if(!e.target.classList.contains('msx'))msGo(c,v);d.remove()};
  box.appendChild(d);while(box.children.length>4)box.firstChild.remove();
  setTimeout(()=>{if(d.parentNode)d.remove()},60000);
  msBeep();try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
- try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body:(r.bull?'Tăng':'Giảm')+' · FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)})}catch(e){}
+ try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body:'FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)})}catch(e){}
 }
 function msDraw(){
- $('msMat').innerHTML=COINS.map(c=>{
-  const row=MSA[c];
-  const cells=TR_TF.map(([v])=>{
-   const r=row&&row[v];
-   if(row===undefined||r===undefined)return '<td class="dim">…</td>';
-   if(!r||r.none)return '<td class="dim">–</td>';
-   if(r.fvg)return '<td><span class="msg '+(r.bull?'up':'dn')+'">'+(r.bull?'▲':'▼')+'</span></td>';
-   return '<td class="dim">○</td>';
-  }).join('');
-  return '<tr data-c="'+c+'"'+(c===sym?' class="on"':'')+'><td>'+c+'</td>'+cells+'</tr>';
- }).join('');
  const L=[];
- COINS.forEach(c=>{const row=MSA[c];if(!row)return;TR_TF.forEach(([v,name])=>{const r=row[v];if(r&&!r.none&&r.fvg)L.push({c,v,name,r})})});
- L.sort((x,y)=>y.r.t-x.r.t);
+ COINS.forEach(c=>{const row=MSA[c];if(!row)return;TR_TF.forEach(([v,name])=>{const r=row[v];if(r)L.push({c,v,name,r})})});
+ L.sort((x,y)=>y.r.ct-x.r.ct);
  $('msList').innerHTML=L.length?L.map(o=>{
   const r=o.r,side=r.bull?'up':'dn';
-  return '<div class="pr" data-c="'+o.c+'" data-v="'+o.v+'" style="flex-wrap:wrap"><span class="n">'+o.c+'</span><span class="msg '+side+'">'+o.name+' · CHoCH '+(r.bull?'tăng':'giảm')+'</span>'+
-   '<span class="p '+side+'">FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)+' <small class="dim">'+(r.fvg.alive?'chưa lấp':'đã lấp')+'</small></span>'+
-   '<span class="dim" style="min-width:64px;text-align:right">'+r.bars+' nến · '+(r.inl?'nội bộ':'swing')+'</span></div>';
- }).join(''):'<div class="pr dim">Hiện chưa coin nào có CHoCH/MSS kèm FVG</div>';
- const n=L.length;
- $('msInfo').textContent=(MSAT?'cập nhật '+new Date(MSAT).toLocaleTimeString('en-GB',TZ)+' · ':'')+(n?n+' tín hiệu':'chưa có tín hiệu');
+  return '<div class="pr" data-c="'+o.c+'" data-v="'+o.v+'" style="flex-wrap:wrap"><span class="n">'+o.c+'</span><span class="msg '+side+'">'+o.name+' · '+(r.bull?'LONG':'SHORT')+'</span>'+
+   '<span class="p '+side+'">'+fp(r.fvg.bot)+' – '+fp(r.fvg.top)+'</span>'+
+   '<span class="dim" style="min-width:56px;text-align:right">'+r.bars+' nến</span></div>';
+ }).join(''):'<div class="pr dim">Chưa có lệnh hợp lệ</div>';
 }
 async function msScanCoin(c){
  const kl=await Promise.allSettled(TR_TF.map(([v])=>viaEx('klines',c,v,300)));
  const first=!MSDONE[c],out={};
  TR_TF.forEach(([v],i)=>{
-  const x=kl[i];if(x.status!=='fulfilled'||x.value.length<61){out[v]=MSA[c]?MSA[c][v]:undefined;return}
+  const x=kl[i];if(x.status!=='fulfilled'||x.value.length<61){out[v]=MSA[c]?MSA[c][v]:null;return}
   let r=null;try{r=msFind(x.value.slice(0,-1),v)}catch(e){console.error('ms',c,v,e)}
   out[v]=r;
-  if(r&&!r.none&&r.fvg){
+  if(r){
    const key=c+'|'+v+'|'+(r.bull?1:0)+'|'+(r.inl?1:0)+'|'+r.t;
    if(!MS_SEEN.includes(key)){MS_SEEN.push(key);msSeenSave();if(!first)msToast(c,v,r)}
   }
@@ -1388,12 +1391,9 @@ async function msAll(){
  MSBUSY=true;
  try{
   for(const c of COINS){try{await msScanCoin(c)}catch(e){console.error('ms',c,e)}msDraw()}
-  MSAT=Date.now();msDraw();
+  msDraw();
  }finally{MSBUSY=false}
 }
-$('msMat').onclick=e=>{const r=e.target.closest('tr');if(!r||!r.dataset.c)return;
- const td=e.target.closest('td'),k=td?td.cellIndex:0;
- msGo(r.dataset.c,k>0?TR_TF[k-1][0]:iv)};
 $('msList').onclick=e=>{const r=e.target.closest('.pr');if(!r||!r.dataset.v)return;msGo(r.dataset.c,r.dataset.v)};
 (function(){
  const b=$('msNoti');
