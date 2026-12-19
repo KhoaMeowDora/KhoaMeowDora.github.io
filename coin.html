@@ -1622,7 +1622,7 @@ function paperSync(R){
   if(s.none||s.hit||s.tp==null)return;
   const ot=a[s.z.i].t,id=[sym,iv,s.isL?'L':'S',ot].join('|');
   if(PAPER.orders.some(o=>o.id===id)||PAPER.hist.some(h=>h.id===id))return;
-  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry});
+  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry,ready:!!s.ready,ck:s.checks.map(x=>[x[0],!!x[1]]),tr:trSnap()});
   ch=true;
  });
  if(ch)paperSave();
@@ -1649,13 +1649,27 @@ function paperTick(q){
    if(slHit||tpHit){
     const x=slHit?o.sl:o.tp,pnl=(sh?-1:1)*(x-o.e)*o.q;
     PAPER.orders=PAPER.orders.filter(z=>z!==o);
-    PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x,why:slHit?'SL':'TP',pnl,cap:o.cap,t:Date.now()});
+    PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x,why:slHit?'SL':'TP',pnl,cap:o.cap,t:Date.now(),ready:o.ready,ck:o.ck,tr:o.tr});
     ch=true;
     toast('🏁 <b>'+o.sym+' '+o.side+'</b> chạm '+(slHit?'SL':'TP')+': <b>'+fm(pnl)+'</b>');
    }
   }
  }
  if(ch){paperSave();renderPaper()}
+}
+function trSnap(){if(!TRD.rows||TRD.sym!==sym)return null;return {up:TRD.rows.filter(r=>r.S===1).length,dn:TRD.rows.filter(r=>r.S===-1).length,n:TRD.rows.length}}
+/* phân loại lệnh đã đóng: đúng/sai, và vì sao (thiếu điều kiện nào, trend lúc vào có ngược không) */
+function verdict(h){
+ if(h.ck===undefined)return 'Không có dữ liệu điều kiện lúc vào (lệnh cũ)';
+ const miss=h.ck.filter(x=>!x[1]).map(x=>x[0]),tr=h.tr;
+ const ngc=!!tr&&(h.side==='LONG'?tr.dn>tr.up:tr.up>tr.dn);
+ const ctx=[];
+ if(ngc)ctx.push('lúc vào trend ngược hướng ('+(h.side==='LONG'?'giảm '+tr.dn:'tăng '+tr.up)+'/'+tr.n+' khung)');
+ if(h.why==='TP')return 'ĐÚNG: chạm TP'+(miss.length?' · lúc vào còn thiếu: '+miss.join(', '):'')+(ctx.length?' · '+ctx.join(' · '):'');
+ const reasons=ctx.slice();
+ if(miss.length)reasons.push('thiếu: '+miss.join(', '));
+ if(!reasons.length)reasons.push('đủ điều kiện, có thể SL quá sát hoặc vào sớm');
+ return 'SAI: chạm SL · '+reasons.join(' · ');
 }
 function paperVis(on){const a=$('paperSec'),b=$('paper');if(a)a.style.display=on?'':'none';if(b)b.style.display=on?'':'none'}
 function renderPaper(){
@@ -1673,7 +1687,7 @@ function renderPaper(){
   return {t:o.fc||0,html:'<div class="al-item">'+dot(col)+'<span><b class="'+sc+'">'+o.side+'</b> ĐANG CHẠY · vào '+fp(o.e)+' · giá '+fp(px)+'<br>lãi/lỗ <b class="'+cls(pnl)+'">'+fm(pnl)+' ('+pc(pnl/o.cap*100)+' vốn)</b><br><small class="dim">khối lượng '+fp(o.q)+' '+o.sym+' · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span></div>'};
  });
  const H=PAPER.hist,HC=H.filter(h=>!h.c),tot=HC.reduce((s,h)=>s+h.pnl,0),w=HC.filter(h=>h.pnl>0).length;
- const done=HC.map(h=>({t:h.t,html:'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · chạm '+h.why+' · <b class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</b></span></div>'}));
+ const done=HC.map(h=>({t:h.t,html:'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · chạm '+h.why+' · <b class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</b><br><small class="dim">'+verdict(h)+'</small></span></div>'}));
  const rows=live.concat(done).sort((a,b)=>b.t-a.t).slice(0,5);
  if(!rows.length){el.innerHTML='<div class="al-foot">Chưa có lệnh nào khớp cho '+sym+' '+iv+'. Lệnh chờ chưa khớp không hiện ở đây.</div>';return}
  el.innerHTML='<div class="al-list">'+rows.map(r=>r.html).join('')+'</div>'+
