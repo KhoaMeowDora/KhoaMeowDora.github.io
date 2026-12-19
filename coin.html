@@ -1351,7 +1351,7 @@ function cpPanel(g,c){
  const fit=(t,w)=>{if(g.measureText(t).width<=w)return t;while(t.length>2&&g.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
  g.save();g.textAlign='left';g.textBaseline='middle';
  for(let r=0;r<5;r++){
-  const idx=c.idx-r,k=ALL[idx],y=Y0+r*RH;if(!k)continue;
+  const idx=Math.min(c.idx,ALL.length-1)-r,k=ALL[idx],y=Y0+r*RH;if(!k)continue;
   let p=cpDetect(ALL,idx);
   if(!p){
    const ar=cpAr(ALL,idx)||(k.h-k.l),rr=k.h-k.l,sz=rr>=1.5*ar?' lớn':rr<=.5*ar?' nhỏ':'';
