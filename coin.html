@@ -1707,7 +1707,7 @@ function paperDraw(g,start,step,W,Y){
   pill(g,W-4,Y(o.e),'Vào '+fp(o.e),'#3b3a36');
   pill(g,W-4,Y(px),'Mark '+fp(px),'#3b3a36');
   /* hộp thông tin vị thế: kiểu bảng vị thế trên sàn */
-  const bx=x0+8,by=Math.min(yE,yM)+6,bw=168,bh=40;
+  const bw=168,bh=40,bx=W-bw-4,by=Math.round((yE+yM)/2-bh/2);   /* sát mép phải, chồng lên cột nhãn giá, nằm giữa giá vào và mark */
   g.fillStyle='#f6efdc';g.fillRect(bx,by,bw,bh);g.strokeStyle=col;g.lineWidth=1.2;g.strokeRect(bx,by,bw,bh);
   g.textAlign='left';g.textBaseline='middle';g.font='bold 11px Nunito,"Segoe UI",system-ui,sans-serif';
   g.fillStyle=sh?IND.plan.sl:IND.plan.tp;g.fillText((sh?'SHORT':'LONG')+' '+lev+'x · '+fp(o.q)+' '+o.sym,bx+8,by+12);
