@@ -102,12 +102,22 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
 .trd{display:inline-block;min-width:74px;text-align:center;font-weight:600;border-radius:999px;padding:2px 8px}
 .trd.up{background:rgba(14,203,129,.12)}.trd.dn{background:rgba(246,70,93,.12)}.trd.fl{background:var(--line);color:var(--dim)}
 .trw{overflow-x:auto}
+
+.msb{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:520px;margin:0 auto}
+.mst{pointer-events:auto;background:#1E2329;border:1px solid var(--yel);border-left-width:4px;border-radius:12px;padding:9px 12px;box-shadow:0 6px 20px rgba(0,0,0,.5);cursor:pointer;font-size:13px}
+.mst.up{border-color:var(--green)}.mst.dn{border-color:var(--red)}
+.mst b{display:block;font-size:14px}
+.mst small{color:var(--dim)}
+.msx{float:right;color:var(--dim);font-size:16px;line-height:1;margin-left:8px}
+.msg{display:inline-block;font-weight:600;border-radius:999px;padding:2px 9px}
+.msg.up{background:rgba(14,203,129,.12);color:var(--green)}.msg.dn{background:rgba(246,70,93,.12);color:var(--red)}.msg.fl{background:var(--line);color:var(--dim)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+<div class="msb" id="msBox"></div>
 <div class="app">
   <div class="dim"><span id="clk"></span> · giá hợp đồng tương lai vĩnh cửu Bybit · <span id="st">đang tải…</span></div>
 
@@ -128,6 +138,12 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
 
  <div class="sec">TREND THEO KHUNG <span>EMA20/50 + RSI14 · chạm hàng để xem biểu đồ</span></div>
  <div class="tb trw"><table class="trt"><thead><tr><th>Khung</th><th>Xu hướng</th><th>RSI</th><th>EMA20</th><th>EMA50</th><th>Thay đổi</th></tr></thead><tbody id="trBody"><tr><td colspan="6" class="dim" style="text-align:center">Đang tải…</td></tr></tbody></table></div>
+
+ <div class="sec">QUÉT TỰ ĐỘNG MSS / CHoCH + FVG <span>mọi coin · mọi khung · nến đã đóng</span></div>
+ <div class="ctl"><button type="button" class="btn" id="msNoti">🔔 Bật thông báo</button><span class="dim" id="msInfo">đang quét…</span></div>
+ <div class="tb trw"><table class="trt"><thead><tr><th>Coin</th><th>1p</th><th>5p</th><th>15p</th><th>1g</th><th>4g</th><th>1n</th></tr></thead><tbody id="msMat"></tbody></table></div>
+ <div class="dim" style="margin:4px 2px">▲ ▼ = CHoCH/MSS có FVG đi kèm · ○ = CHoCH chưa có FVG · – = không có</div>
+ <div class="tb" id="msList" style="margin-top:6px"></div>
 
  <div class="sec">TOP COIN <span>chạm để chọn</span></div>
  <div class="tb" id="list"></div>
@@ -712,10 +728,11 @@ async function trPull(){
  TRBUSY=true;
  const s0=sym;
  try{
-  const r=await Promise.allSettled(TR_TF.map(([v])=>viaEx('klines',s0,v,200)));
+  const r=await Promise.allSettled(TR_TF.map(([v])=>viaEx('klines',s0,v,300)));
   if(s0!==sym)return;
   const o={};
-  r.forEach((x,i)=>{if(x.status==='fulfilled'){const d=trCalc(x.value);if(d)o[TR_TF[i][0]]=d}});
+  const kl={};
+  r.forEach((x,i)=>{if(x.status==='fulfilled'){kl[TR_TF[i][0]]=x.value;const d=trCalc(x.value);if(d)o[TR_TF[i][0]]=d}});
   TR=o;TRK=s0;trDraw();
  }finally{TRBUSY=false}
 }
@@ -1286,5 +1303,109 @@ if(typeof document!=='undefined')ictUI();
 </script>
 
 
+<script>
+/* ===== Cảnh báo MSS/CHoCH + FVG theo từng khung (dùng lại smcCompute của LuxAlgo SMC) ===== */
+const MS_LOOK=10;
+let MSA={},MSDONE={},MSBUSY=false,MSAT=0;
+const MS_SEEN=(()=>{try{return JSON.parse(localStorage.getItem('coinMsSeen')||'[]')}catch(e){return []}})();
+function msSeenSave(){try{localStorage.setItem('coinMsSeen',JSON.stringify(MS_SEEN.slice(-300)))}catch(e){}}
+function msRun(k,v){
+ const sA=ALL,sI=iv,sS=SMC;
+ try{
+  ALL=k;iv=v;
+  SMC=Object.assign(smcClone(sS),{on:true,mode:'Historical',fvg:true,fvgTf:'',fvgExt:1,showInt:true,showSw:true,intBull:'All',intBear:'All',swBull:'All',swBear:'All',conf:false,iob:false,sob:false,showHL:false,zones:false,eq:false,trend:false,showPts:false,dOn:false,wOn:false,mOn:false});
+  return smcCompute();
+ }finally{ALL=sA;iv=sI;SMC=sS}
+}
+function msFind(k,v){
+ const R=msRun(k,v);if(!R)return null;
+ const n=k.length;
+ const ev=R.st.filter(o=>o.tag==='CHoCH'&&o.b>=n-1-MS_LOOK);
+ if(!ev.length)return {none:true};
+ ev.sort((x,y)=>y.b-x.b||(x.inl?1:0)-(y.inl?1:0));
+ const e=ev[0];
+ const fv=R.fvg.filter(f=>f.bias===(e.bull?1:-1)&&f.l>=e.a&&f.l<=e.b+1).sort((x,y)=>y.l-x.l)[0]||null;
+ return {bull:e.bull,inl:e.inl,b:e.b,t:k[e.b].t,bars:n-1-e.b,lv:e.lv,fvg:fv?{top:fv.top,bot:fv.bot,alive:fv.alive}:null};
+}
+function msBeep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(a.currentTime+.18)}catch(e){}}
+
+function msGo(c,v){
+ if(c!==sym){sym=c;$('sym').value=c;resetView();drawLive();drawList();pullKl()}
+ const s=$('iv');s.value=v;s.onchange({target:s});
+ msDraw();$('chw').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function msToast(c,v,r){
+ const box=$('msBox'),d=document.createElement('div');
+ d.className='mst '+(r.bull?'up':'dn');
+ const title=c+' · '+v+' · CHoCH/MSS '+(r.bull?'TĂNG':'GIẢM')+' + FVG';
+ d.innerHTML='<span class="msx">✕</span><b>'+title+'</b><small>'+(r.inl?'cấu trúc nội bộ':'cấu trúc swing')+' · phá '+fp(r.lv)+' · FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)+'</small>';
+ d.onclick=e=>{if(!e.target.classList.contains('msx'))msGo(c,v);d.remove()};
+ box.appendChild(d);while(box.children.length>4)box.firstChild.remove();
+ setTimeout(()=>{if(d.parentNode)d.remove()},60000);
+ msBeep();try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+ try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body:(r.bull?'Tăng':'Giảm')+' · FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)})}catch(e){}
+}
+function msDraw(){
+ $('msMat').innerHTML=COINS.map(c=>{
+  const row=MSA[c];
+  const cells=TR_TF.map(([v])=>{
+   const r=row&&row[v];
+   if(row===undefined||r===undefined)return '<td class="dim">…</td>';
+   if(!r||r.none)return '<td class="dim">–</td>';
+   if(r.fvg)return '<td><span class="msg '+(r.bull?'up':'dn')+'">'+(r.bull?'▲':'▼')+'</span></td>';
+   return '<td class="dim">○</td>';
+  }).join('');
+  return '<tr data-c="'+c+'"'+(c===sym?' class="on"':'')+'><td>'+c+'</td>'+cells+'</tr>';
+ }).join('');
+ const L=[];
+ COINS.forEach(c=>{const row=MSA[c];if(!row)return;TR_TF.forEach(([v,name])=>{const r=row[v];if(r&&!r.none&&r.fvg)L.push({c,v,name,r})})});
+ L.sort((x,y)=>y.r.t-x.r.t);
+ $('msList').innerHTML=L.length?L.map(o=>{
+  const r=o.r,side=r.bull?'up':'dn';
+  return '<div class="pr" data-c="'+o.c+'" data-v="'+o.v+'" style="flex-wrap:wrap"><span class="n">'+o.c+'</span><span class="msg '+side+'">'+o.name+' · CHoCH '+(r.bull?'tăng':'giảm')+'</span>'+
+   '<span class="p '+side+'">FVG '+fp(r.fvg.bot)+' – '+fp(r.fvg.top)+' <small class="dim">'+(r.fvg.alive?'chưa lấp':'đã lấp')+'</small></span>'+
+   '<span class="dim" style="min-width:64px;text-align:right">'+r.bars+' nến · '+(r.inl?'nội bộ':'swing')+'</span></div>';
+ }).join(''):'<div class="pr dim">Hiện chưa coin nào có CHoCH/MSS kèm FVG</div>';
+ const n=L.length;
+ $('msInfo').textContent=(MSAT?'cập nhật '+new Date(MSAT).toLocaleTimeString('en-GB',TZ)+' · ':'')+(n?n+' tín hiệu':'chưa có tín hiệu');
+}
+async function msScanCoin(c){
+ const kl=await Promise.allSettled(TR_TF.map(([v])=>viaEx('klines',c,v,300)));
+ const first=!MSDONE[c],out={};
+ TR_TF.forEach(([v],i)=>{
+  const x=kl[i];if(x.status!=='fulfilled'||x.value.length<61){out[v]=MSA[c]?MSA[c][v]:undefined;return}
+  let r=null;try{r=msFind(x.value.slice(0,-1),v)}catch(e){console.error('ms',c,v,e)}
+  out[v]=r;
+  if(r&&!r.none&&r.fvg){
+   const key=c+'|'+v+'|'+(r.bull?1:0)+'|'+(r.inl?1:0)+'|'+r.t;
+   if(!MS_SEEN.includes(key)){MS_SEEN.push(key);msSeenSave();if(!first)msToast(c,v,r)}
+  }
+ });
+ MSA[c]=out;MSDONE[c]=1;
+}
+async function msAll(){
+ if(document.hidden||MSBUSY)return;
+ MSBUSY=true;
+ try{
+  for(const c of COINS){try{await msScanCoin(c)}catch(e){console.error('ms',c,e)}msDraw()}
+  MSAT=Date.now();msDraw();
+ }finally{MSBUSY=false}
+}
+$('msMat').onclick=e=>{const r=e.target.closest('tr');if(!r||!r.dataset.c)return;
+ const td=e.target.closest('td'),k=td?td.cellIndex:0;
+ msGo(r.dataset.c,k>0?TR_TF[k-1][0]:iv)};
+$('msList').onclick=e=>{const r=e.target.closest('.pr');if(!r||!r.dataset.v)return;msGo(r.dataset.c,r.dataset.v)};
+(function(){
+ const b=$('msNoti');
+ function upd(){if(!('Notification' in window)){b.style.display='none';return}
+  b.textContent=Notification.permission==='granted'?'🔔 Thông báo: bật':Notification.permission==='denied'?'🔕 Thông báo bị chặn':'🔔 Bật thông báo'}
+ b.onclick=()=>{msBeep();if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(upd)};
+ upd();
+})();
+msDraw();
+setTimeout(msAll,2500);
+setInterval(msAll,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)msAll()});
+</script>
 </body>
 </html>
