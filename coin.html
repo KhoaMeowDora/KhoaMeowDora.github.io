@@ -52,8 +52,8 @@ select option{background:var(--card)}
 .fsb{position:absolute;top:6px;right:6px;width:30px;height:24px;border-radius:8px;padding:0;font-size:14px;line-height:1;background:var(--line);color:var(--fg);border:0;cursor:pointer;z-index:2}
 .chw.full{position:fixed;inset:0;z-index:40;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .chw.full #cv{height:100%}
-#cv{display:block;width:100%;height:clamp(520px,85vh,1100px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#cv.free,#cv.xh,.chw.full #cv{touch-action:none}
+#cv{display:block;width:100%;height:clamp(520px,85vh,1100px);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv.free,#cv.xh{touch-action:none}
 .cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .cbar .bt{display:flex;gap:4px}
 .cbar button{font:inherit;font-size:12px;min-width:36px;height:30px;background:var(--card);color:var(--dim);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:0 6px}
@@ -177,9 +177,7 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
     <div id="rowSmc" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="smcOn" checked> SMC LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="smcSet">⚙ Cài đặt</button><button type="button" class="xdel" id="smcDel" title="Xóa">✕</button></span></div>
     <div id="rowIct" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ictOn"> ICT LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="ictSet">⚙ Cài đặt</button><button type="button" class="xdel" id="ictDel" title="Xóa">✕</button></span></div>
     <div class="mrow" style="flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pro_on"> <b>SMC Pro</b> · kịch bản LONG/SHORT</label></div>
-    <div class="mrow" style="flex-wrap:wrap;gap:6px 16px;font-size:13px;justify-content:flex-start">
-     <label><input type="checkbox" id="pro_ob"> OB</label><label><input type="checkbox" id="pro_bos"> BOS/CHoCH</label><label><input type="checkbox" id="pro_lq"> LQ</label><label><input type="checkbox" id="pro_pd"> Premium/Discount</label><label><input type="checkbox" id="pro_eq"> EQH/EQL</label><label><input type="checkbox" id="pro_kz"> Killzone</label><label><input type="checkbox" id="pro_plan"> Đường Vào/SL/TP</label><label><input type="checkbox" id="pro_cards"> Thẻ LONG/SHORT</label>
-    </div>
+    <div class="mrow" style="flex-wrap:wrap;gap:6px 16px;font-size:13px;justify-content:flex-start"><label><input type="checkbox" id="pro_plan"> Đường Vào/SL/TP</label><label><input type="checkbox" id="pro_cards"> Thẻ LONG/SHORT</label></div>
     <div id="indCust"></div><div id="indDel"></div>
     <div class="mrow" style="border:0"><button type="button" class="btn" id="indAdd">＋ Thêm chỉ báo</button></div>
    </div>
@@ -525,16 +523,6 @@ function zoomTo(n,x,idx0){
   drawChart();
  });
  cv.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);PZ=null;DR=null});
- /* cho phép vuốt dọc để cuộn trang; chỉ khóa cuộn khi chụm 2 ngón, đang bật thập tự, hoặc kéo ở trục giá/thời gian */
- let LK=false;
- cv.addEventListener('touchstart',e=>{
-  if(!CH){LK=false;return}
-  const t=e.touches[0],r=cv.getBoundingClientRect(),x=t.clientX-r.left,y=t.clientY-r.top;
-  LK=e.touches.length>=2||XON||x>=CH.W||y>CH.TP+CH.H;
-  if(LK&&e.cancelable)e.preventDefault();
- },{passive:false});
- cv.addEventListener('touchmove',e=>{if(LK&&e.cancelable)e.preventDefault()},{passive:false});
- cv.addEventListener('touchend',e=>{if(!e.touches.length)LK=false});
  cv.addEventListener('wheel',e=>{if(!CH)return;e.preventDefault();zoomTo(N*(e.deltaY>0?1.15:1/1.15),e.clientX-left())},{passive:false});
  $('bZi').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
  $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
@@ -1349,6 +1337,7 @@ let CF=null;
 const PRO=(()=>{
 const PS={on:true,ob:true,bos:true,lq:true,pd:true,eq:true,kz:true,plan:true,cards:true};
 try{Object.assign(PS,JSON.parse(localStorage.getItem('coinPro')||'{}'))}catch(e){}
+PS.ob=PS.bos=PS.lq=PS.pd=PS.eq=PS.kz=false;   /* các lớp này đã có trong SMC/ICT LuxAlgo */
 const SOPT={get bos(){return PS.bos},get ob(){return PS.ob},get lq(){return PS.lq},get pd(){return PS.pd}};
 const ICT={get on(){return PS.on},get eq(){return PS.eq},get kz(){return PS.kz},sig:true};
 const IND={bos:{up:'#26a69a',dn:'#ef5350',style:'auto',w:1},ob:{up:'#2962ff',dn:'#f23645',a:.28,border:'none',w:1},lq:{up:'#26a69a',dn:'#ef5350'},
@@ -1687,11 +1676,11 @@ function updCards(force){
 function draw(g,c){
  if(!PS.on||!ALL.length)return;
  const end=Math.ceil(c.start+c.W/c.step)+1;
- try{_ictDraw(g,c.start,end,c.step,c.W,c.Y);_smcDraw(g,c.start,end,c.step,c.W,c.Y)}catch(e){console.error('PRO draw',e)}
+ try{_smcDraw(g,c.start,end,c.step,c.W,c.Y)}catch(e){console.error('PRO draw',e)}
  updCards();
 }
 function save(){try{localStorage.setItem('coinPro',JSON.stringify(PS))}catch(e){}}
-['on','ob','bos','lq','pd','eq','kz','plan','cards'].forEach(k=>{
+['on','plan','cards'].forEach(k=>{
  const el=document.getElementById('pro_'+k);if(!el)return;
  el.checked=!!PS[k];
  el.onchange=()=>{PS[k]=el.checked;save();lastHtml='';updCards(true);if(typeof reqDraw==='function')reqDraw()};
