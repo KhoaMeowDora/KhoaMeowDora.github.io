@@ -239,10 +239,7 @@ details.ind summary::-webkit-details-marker{display:none}
   <div class="al-item"><span>Chế độ <select id="bt_mode"><option value="base">Logic hiện tại</option><option value="trend">Theo trend: các khung đồng thuận</option></select></span></div>
   <div class="al-item"><span class="dim" id="bt_modeh"></span></div>
   <div class="al-item"><span>Số nến <input type="number" id="bt_n" value="3000" min="500" max="20000" step="500" style="width:92px"> · Phí mỗi chiều (%) <input type="number" id="bt_fee" value="0.055" min="0" step="0.005" style="width:72px"></span></div>
-  <div class="al-item"><span>Kết thúc <input type="date" id="bt_end" style="width:150px"> (trống = mới nhất) · Trượt giá (%/chiều) <input type="number" id="bt_slip" value="0" min="0" step="0.01" style="width:72px"></span></div>
-  <div class="al-item"><span><label><input type="checkbox" id="bt_strict"> Chỉ lệnh đẹp (đủ điều kiện Lớp 2 trên thẻ)</label></span></div>
-  <div class="al-item"><span>Điều kiện (bỏ tick để tắt khi chạy): <label><input type="checkbox" id="ab_sw" checked> quét TK</label> <label><input type="checkbox" id="ab_cf" checked> CHoCH/displacement</label> <label><input type="checkbox" id="ab_kz" checked> killzone</label> <label><input type="checkbox" id="ab_htf" checked> khung lớn</label> <label><input type="checkbox" id="ab_fvg" checked> FVG</label> <label><input type="checkbox" id="ab_ote" checked> OTE</label> <label><input type="checkbox" id="ab_jd" checked> Judas</label> <label><input type="checkbox" id="ab_bias" checked> bias ngày</label> <label><input type="checkbox" id="ab_brk" checked> breaker</label> <label><input type="checkbox" id="ab_ipda" checked> IPDA 20 ngày</label> <label><input type="checkbox" id="ab_smt" checked> SMT</label></span></div>
-  <div class="al-item"><span>Phạm vi báo cáo <select id="bt_scope"><option value="all">Toàn bộ</option><option value="h0">Nửa đầu dữ liệu</option><option value="h1">Nửa sau dữ liệu</option></select></span></div>
+  <div class="al-item"><span class="dim">Ngày kết thúc, trượt giá, điều kiện và phạm vi báo cáo nằm ở ⚙ Cài đặt → Kế hoạch.</span></div>
   <div class="al-item"><button type="button" class="btn" id="bt_run">Chạy backtest</button> <button type="button" class="btn" id="bt_all">Chạy tất cả coin</button> <button type="button" class="btn" id="bt_stop">Dừng</button> <span class="dim" id="bt_st"></span></div>
   <div id="bt_out"></div>
  </div>
@@ -337,6 +334,11 @@ details.ind summary::-webkit-details-marker{display:none}
     <div class="mh">Màu sắc và kiểu nét LONG / SHORT</div>
     <div id="planStyle"></div>
     <div class="mrow"><span></span><button type="button" class="btn" id="planReset">Mặc định LONG / SHORT</button></div>
+<div class="mh">Backtest</div>
+  <div class="mrow"><span>Kết thúc <input type="date" id="bt_end" style="width:150px"> (trống = mới nhất) · Trượt giá (%/chiều) <input type="number" id="bt_slip" value="0" min="0" step="0.01" style="width:72px"></span></div>
+  <div class="mrow"><span><label><input type="checkbox" id="bt_strict"> Chỉ lệnh đẹp (đủ điều kiện Lớp 2 trên thẻ)</label></span></div>
+  <div class="mrow"><span>Điều kiện (bỏ tick để tắt khi chạy): <label><input type="checkbox" id="ab_sw" checked> quét TK</label> <label><input type="checkbox" id="ab_cf" checked> CHoCH/displacement</label> <label><input type="checkbox" id="ab_kz" checked> killzone</label> <label><input type="checkbox" id="ab_htf" checked> khung lớn</label> <label><input type="checkbox" id="ab_fvg" checked> FVG</label> <label><input type="checkbox" id="ab_ote" checked> OTE</label> <label><input type="checkbox" id="ab_jd" checked> Judas</label> <label><input type="checkbox" id="ab_bias" checked> bias ngày</label> <label><input type="checkbox" id="ab_brk" checked> breaker</label> <label><input type="checkbox" id="ab_ipda" checked> IPDA 20 ngày</label> <label><input type="checkbox" id="ab_smt" checked> SMT</label></span></div>
+  <div class="mrow"><span>Phạm vi báo cáo <select id="bt_scope"><option value="all">Toàn bộ</option><option value="h0">Nửa đầu dữ liệu</option><option value="h1">Nửa sau dữ liệu</option></select></span></div>
    </div>
   <div class="mpane" id="pNoti" style="display:none">
     <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp ở tất cả coin trong app</b></label>
@@ -932,6 +934,24 @@ function smcAgg(a,f){
  for(let i=st;i<a.length;i+=f){const g=a.slice(i,i+f);out.push({o:g[0].o,c:g[g.length-1].c,h:Math.max(...g.map(k=>k.h)),l:Math.min(...g.map(k=>k.l))})}
  return out;
 }
+/* lãi lỗ tạm tính của kế hoạch đang vẽ: tính từ nến, chỉ bắt đầu khi giá chạm điểm vào; không lưu vào lịch sử */
+function planPnL(a,cand){
+ if(!cand||cand.tp==null)return null;
+ const e=cand.isL?cand.z.top:cand.z.bot,dir=cand.isL?1:-1,n=a.length;
+ let j=-1;
+ for(let k=cand.z.i+1;k<n;k++){if(cand.isL?a[k].l<=e:a[k].h>=e){j=k;break}}
+ if(j<0)return null;
+ const risk=Math.abs(e-cand.sl)/e*100;
+ let st='open',pct=dir*(a[n-1].c-e)/e*100;
+ for(let k=j;k<n;k++){
+  if(cand.isL?a[k].l<=cand.sl:a[k].h>=cand.sl){st='SL';pct=-risk;break}
+  if(cand.isL?a[k].h>=cand.tp:a[k].l<=cand.tp){st='TP';pct=Math.abs(cand.tp-e)/e*100;break}
+ }
+ const R=pct/risk,s2=(R>=0?'+':'')+R.toFixed(2)+'R ('+(pct>=0?'+':'')+pct.toFixed(2)+'%)';
+ if(st==='SL')return {txt:'ĐÃ CHẠM SL · '+s2,col:'#b5462f'};
+ if(st==='TP')return {txt:'ĐÃ CHẠM TP · '+s2,col:'#3d7a5a'};
+ return {txt:'ĐÃ VÀO @'+fp(e)+' · tạm tính '+s2,col:'#3b3a36'};
+}
 function pill(g,xRight,y,txt,bg){
  g.font='bold 9px Nunito,"Segoe UI",system-ui,sans-serif';
  const w=g.measureText(txt).width+10,h=13;
@@ -1000,6 +1020,7 @@ function smcDraw(g,start,end,step,W,Y){
   lv.forEach(([p,col,txt])=>pill(g,W-4,Y(p),txt,col));
   const tag=(cand.isL?'LONG':'SHORT')+(cand.ready?' ✔':'')+(cand.hit?'':' · CHỜ')+(cand.rr!=null?' · RR 1:'+cand.rr.toFixed(1):'');
   pill(g,W-4,Y(cand.entry)-15,tag,side);
+ const pp=planPnL(a,cand);if(pp)pill(g,W-4,Y(cand.isL?cand.z.top:cand.z.bot)+16,pp.txt,pp.col);
  }
 
  /* BOS / CHoCH: chỉ vài sự kiện gần nhất của lớp đang bật */
@@ -1921,7 +1942,7 @@ function* btReplay(data,fee,WIN,mode){
     }
     if(pend&&TR&&!btAllow(mode,lab,!pend.sh)){pend=null;trCancel++}   /* trend đổi hướng: hủy lệnh chờ ngược trend */
     if(!pend){
-     const c=R.sets.filter(x=>!x.none&&!x.hit&&x.tp!=null&&(!BT_OPT.strict||x.missing.every(m=>m==='chạm OB'))&&(!TR||btAllow(mode,lab,x.isL))).sort((x,y)=>y.rr-x.rr)[0];
+     const c=R.sets.filter(x=>!x.none&&!x.hit&&x.tp!=null&&(!BT_OPT.strict||!x.missing.includes('quét thanh khoản'))&&(!TR||btAllow(mode,lab,x.isL))).sort((x,y)=>y.rr-x.rr)[0];
      if(c)pend={sh:!c.isL,e:c.entry,sl:c.sl,tp:c.tp,rr:c.rr,ot:win[c.z.i].t,zt:c.z.top,ci:i,tr:lab};
     }
    }catch(e){errs++}
