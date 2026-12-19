@@ -1048,8 +1048,9 @@ function sigDraw(g,start,end,step,TP,W,Y){
  });
 }
 /* đánh dấu OB tăng/giảm gần nhất lên biểu đồ (vẽ dưới nến) */
+const SHOW_OB_GAN_NHAT=false;   /* đặt true để hiện lại vùng OB gần nhất trên biểu đồ */
 function markZoneDraw(g,start,end,step,W,Y,TP,H){
- const M=LAST_MARKS;if(!M||!ALL.length)return;
+ const M=LAST_MARKS;if(!SHOW_OB_GAN_NHAT||!M||!ALL.length)return;
  [['obU',IND.sig.obUp,'OB↑ gần nhất'],['obD',IND.sig.obDn,'OB↓ gần nhất']].forEach(([k,c,nm])=>{
   const m=M[k];if(!m)return;const o=m.o;
   const ya=Y(o.top),yb=Y(o.bot),yt=Math.min(ya,yb),yd=Math.max(ya,yb);
@@ -1078,7 +1079,7 @@ function markCandleDraw(g,start,end,step,W,Y,TP,H){
 }
 /* OB nằm ngoài khung giá đang xem: ghim mũi tên ở mép trên/dưới kèm vùng giá và khoảng cách */
 function markEdgeDraw(g,W,Y,TP,H){
- const M=LAST_MARKS;if(!M||!ALL.length)return;
+ const M=LAST_MARKS;if(!SHOW_OB_GAN_NHAT||!M||!ALL.length)return;
  let nu=0,nd=0;
  [['obU',IND.sig.obUp],['obD',IND.sig.obDn]].forEach(([k,c])=>{
   const m=M[k];if(!m)return;const o=m.o;
