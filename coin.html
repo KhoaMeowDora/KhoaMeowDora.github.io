@@ -231,7 +231,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">BACKTEST <span>chạy lại đúng logic hiện tại trên nến lịch sử Bybit</span></div>
  <div class="tb" id="bt">
   <div class="al-item"><span>Số nến <input type="number" id="bt_n" value="3000" min="500" max="20000" step="500" style="width:92px"> · Phí mỗi chiều (%) <input type="number" id="bt_fee" value="0.055" min="0" step="0.005" style="width:72px"></span></div>
-  <div class="al-item"><button type="button" class="btn" id="bt_run">Chạy backtest</button> <button type="button" class="btn" id="bt_stop">Dừng</button> <span class="dim" id="bt_st"></span></div>
+  <div class="al-item"><button type="button" class="btn" id="bt_run">Chạy backtest</button> <button type="button" class="btn" id="bt_all">Chạy tất cả coin</button> <button type="button" class="btn" id="bt_stop">Dừng</button> <span class="dim" id="bt_st"></span></div>
   <div id="bt_out"></div>
  </div>
 
@@ -1623,12 +1623,13 @@ async function btFetch(c,ivx,total,onp){
 }
 function* btReplay(data,fee,WIN){
  WIN=WIN||400;
+ const midT=data[data.length>>1].t;   /* mốc chia nửa đầu / nửa sau của dữ liệu */
  const trades=[];let pend=null,pos=null,expired=0,errs=0;
  for(let i=Math.min(120,data.length-1);i<data.length;i++){
   const k=data[i];
   const close=why=>{
    const x=why==='SL'?pos.sl:pos.tp,dir=pos.sh?-1:1,risk=Math.abs(pos.e-pos.sl)/pos.e*100,ret=dir*(x-pos.e)/pos.e*100-2*fee;
-   trades.push({sh:pos.sh,e:pos.e,x,why,risk,ret,R:ret/risk,rr:pos.rr,t:k.t});pos=null;
+   trades.push({sh:pos.sh,e:pos.e,x,why,risk,ret,R:ret/risk,rr:pos.rr,t:k.t,h:k.t<midT?0:1});pos=null;
   };
   if(pend){
    if(pend.sh?k.h>=pend.e:k.l<=pend.e){pos=pend;pend=null;if(pos.sh?k.h>=pos.sl:k.l<=pos.sl)close('SL')}   /* nến khớp: chỉ tính SL */
@@ -1654,61 +1655,91 @@ function* btReplay(data,fee,WIN){
  }
  return {trades,expired,errs,pend:!!pend,pos:!!pos};
 }
-function btSummary(r,c,ivx,data,fee){
- const T=r.trades,n=T.length,days=((data[data.length-1].t-data[0].t)/864e5).toFixed(0);
- const head='<div class="al-sub">'+c+' · '+ivx+' · '+data.length+' nến (~'+days+' ngày) · phí '+fee+'%/chiều</div>';
- if(!n)return head+'<div class="al-foot">Không có lệnh nào khớp trong đoạn dữ liệu này'+(r.expired?' (đã hủy/hết hạn '+r.expired+' lệnh chờ)':'')+'. Thử tăng số nến hoặc đổi khung giờ.</div>';
- const sg=x=>(x>=0?'+':'')+x.toFixed(2);
+const sgR=x=>(x>=0?'+':'')+x.toFixed(2);
+function bStat(T){const n=T.length,W=T.filter(t=>t.R>0).length,sumR=T.reduce((s,t)=>s+t.R,0);return {n,W,p:n?W/n:0,sumR,avgR:n?sumR/n:0}}
+function bLine(name,T){const x=bStat(T);return name+': '+(x.n?x.n+' lệnh · thắng '+(x.p*100).toFixed(0)+'% · '+sgR(x.avgR)+'R/lệnh':'0 lệnh')}
+/* báo cáo từ danh sách lệnh (một coin hoặc gộp nhiều coin) */
+function btReport(T,head,extra,fee){
+ const n=T.length,row=(a,b,k)=>'<div class="al-item"><span>'+a+' <b'+(k?' class="'+k+'"':'')+'>'+b+'</b></span></div>';
+ if(!n)return head+'<div class="al-foot">Không có lệnh nào khớp trong đoạn dữ liệu này. Thử tăng số nến hoặc đổi khung giờ.</div>';
  const W=T.filter(t=>t.R>0),p=W.length/n,se=1.96*Math.sqrt(p*(1-p)/n)*100;
  const sumR=T.reduce((s,t)=>s+t.R,0),avgR=sumR/n,gw=W.reduce((s,t)=>s+t.R,0),gl=-T.filter(t=>t.R<=0).reduce((s,t)=>s+t.R,0);
+ const TS=T.slice().sort((x,y)=>x.t-y.t);
  let cum=0,peak=0,dd=0,ls=0,mls=0;const pts=[0];
- T.forEach(t=>{cum+=t.R;pts.push(cum);peak=Math.max(peak,cum);dd=Math.max(dd,peak-cum);if(t.R<=0){ls++;mls=Math.max(mls,ls)}else ls=0});
+ TS.forEach(t=>{cum+=t.R;pts.push(cum);peak=Math.max(peak,cum);dd=Math.max(dd,peak-cum);if(t.R<=0){ls++;mls=Math.max(mls,ls)}else ls=0});
  const avgRR=T.reduce((s,t)=>s+t.rr,0)/n,be=100/(1+avgRR),usd=T.reduce((s,t)=>s+t.ret/100*SIM.cap*SIM.lev,0);
- const side=sh=>{const x=T.filter(t=>t.sh===sh);return x.length?x.length+' lệnh · '+sg(x.reduce((s,t)=>s+t.R,0)/x.length)+'R/lệnh':'0 lệnh'};
- const row=(a,b,k)=>'<div class="al-item"><span>'+a+' <b'+(k?' class="'+k+'"':'')+'>'+b+'</b></span></div>';
+ const h0=T.filter(t=>t.h===0),h1=T.filter(t=>t.h===1),a0=bStat(h0),a1=bStat(h1);
  const mn=Math.min(...pts),mx=Math.max(...pts),sy=v=>56-(v-mn)/(mx-mn||1)*52,sx=i=>i/(pts.length-1||1)*300;
  const svg='<svg viewBox="0 0 300 60" style="width:100%;height:60px"><polyline fill="none" stroke="'+(cum>=0?'#4dff7a':'#ff5c5c')+'" stroke-width="1.5" points="'+pts.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')+'"/></svg>';
  let v;
  if(n<30)v='Mẫu quá ít ('+n+' lệnh) nên chưa kết luận được. Tăng số nến hoặc chọn khung nhỏ hơn.';
  else if(avgR<=0)v='Sau phí, bộ luật này KHÔNG có lãi trên đoạn dữ liệu này.';
  else v='Có lãi trên đoạn dữ liệu này, nhưng chưa chứng minh sẽ còn lãi. Thử thêm coin, khung giờ và giai đoạn khác trước khi tin.';
- return head+row('Lệnh đã khớp',n+' (LONG '+side(false)+' · SHORT '+side(true)+')')+
+ if(a0.n>=5&&a1.n>=5&&(a0.avgR>0)!==(a1.avgR>0))v+=' Nửa đầu và nửa sau trái dấu: kết quả không ổn định theo thời gian.';
+ return head+row('Lệnh đã khớp',String(n))+
   row('Tỷ lệ thắng',(p*100).toFixed(0)+'% ± '+se.toFixed(0)+'%  (hòa vốn cần ~'+be.toFixed(0)+'% với RR TB 1:'+avgRR.toFixed(2)+', chưa tính phí)')+
-  row('Lãi kỳ vọng sau phí',sg(avgR)+'R mỗi lệnh',cls(avgR))+
-  row('Tổng',sg(sumR)+'R · '+fm(usd)+' với vốn '+SIM.cap+' USDT x'+SIM.lev,cls(sumR))+
+  row('Lãi kỳ vọng sau phí',sgR(avgR)+'R mỗi lệnh',cls(avgR))+
+  row('Tổng',sgR(sumR)+'R · '+fm(usd)+' với vốn '+SIM.cap+' USDT x'+SIM.lev,cls(sumR))+
   row('Profit factor',gl>0?(gw/gl).toFixed(2):'∞')+row('Sụt vốn tối đa',dd.toFixed(1)+'R · chuỗi thua dài nhất '+mls)+
-  row('Lệnh chờ bị hủy/hết hạn',r.expired+(r.pend?' · 1 lệnh chờ cuối kỳ chưa khớp':'')+(r.pos?' · 1 lệnh chưa đóng':'')+(r.errs?' · '+r.errs+' bước lỗi':''))+
+  '<div class="al-sub">TÁCH NHÓM</div>'+
+  row('',bLine('LONG',T.filter(t=>!t.sh)))+row('',bLine('SHORT',T.filter(t=>t.sh)))+
+  row('',bLine('Nửa đầu dữ liệu',h0))+row('',bLine('Nửa sau dữ liệu',h1))+
+  (extra?'<div class="al-item"><span class="dim">'+extra+'</span></div>':'')+
   '<div class="al-item"><span class="dim">Đường vốn (R tích lũy)</span></div>'+svg+
   '<div class="al-foot"><b>'+v+'</b><br>1R = mức rủi ro ban đầu của lệnh (khoảng cách từ giá vào tới SL). Giả định: 1 lệnh một lúc, khớp đúng giá vào, nến khớp chỉ tính SL, nến chạm cả SL và TP tính SL, chưa tính trượt giá và funding.</div>';
 }
-async function btRun(){
+/* tải nến + chạy lại logic cho một coin, chia lát 25ms để không đứng trang */
+async function btExec(c,ivx,total,fee,tag){
+ const st=$('bt_st');
+ const data=await btFetch(c,ivx,total,q=>{st.textContent=tag+c+' · tải nến '+Math.round(q*100)+'%'});
+ if(BT.stop)throw new Error('đã dừng');
+ data.pop();                                             /* bỏ nến đang chạy */
+ if(data.length<200)throw new Error(c+': không đủ nến để chạy');
+ const g=btReplay(data,fee);let r=null;
+ while(!r&&!BT.stop){
+  if(iv!==ivx)throw new Error('bạn đã đổi khung giờ, backtest dừng');
+  const t0=performance.now(),saved=ALL;
+  try{while(performance.now()-t0<25){const x=g.next();if(x.done){r=x.value;break}st.textContent=tag+c+' · chạy '+Math.round(x.value/data.length*100)+'%'}}
+  finally{ALL=saved}
+  await new Promise(res=>setTimeout(res,0));
+ }
+ if(!r)throw new Error('đã dừng');
+ return {c,data,r};
+}
+async function btRun(all){
  if(BT.run)return;
- BT.run=true;BT.stop=false;$('bt_run').disabled=true;
- const out=$('bt_out'),st=$('bt_st'),c=sym,ivx=iv;
+ BT.run=true;BT.stop=false;$('bt_run').disabled=$('bt_all').disabled=true;
+ const out=$('bt_out'),st=$('bt_st'),ivx=iv;
  const total=Math.max(500,Math.min(20000,Math.round(+$('bt_n').value||3000))),fee=Math.max(0,+$('bt_fee').value||0);
  try{localStorage.setItem('coinBT',JSON.stringify({n:total,fee}))}catch(e){}
  out.innerHTML='';
  try{
-  st.textContent='Đang tải nến…';
-  const data=await btFetch(c,ivx,total,q=>{st.textContent='Đang tải nến… '+Math.round(q*100)+'%'});
-  if(BT.stop)throw new Error('đã dừng');
-  data.pop();                                             /* bỏ nến đang chạy */
-  if(data.length<200)throw new Error('không đủ nến để chạy');
-  const g=btReplay(data,fee);let r=null;
-  while(!r&&!BT.stop){
-   if(iv!==ivx)throw new Error('bạn đã đổi khung giờ, backtest dừng');
-   const t0=performance.now(),saved=ALL;
-   try{while(performance.now()-t0<25){const x=g.next();if(x.done){r=x.value;break}st.textContent='Đang chạy '+Math.round(x.value/data.length*100)+'%'}}
-   finally{ALL=saved}
-   await new Promise(res=>setTimeout(res,0));
+  if(!all){
+   const x=await btExec(sym,ivx,total,fee,''),d=x.data,days=((d[d.length-1].t-d[0].t)/864e5).toFixed(0);
+   out.innerHTML=btReport(x.r.trades,'<div class="al-sub">'+x.c+' · '+ivx+' · '+d.length+' nến (~'+days+' ngày) · phí '+fee+'%/chiều</div>',
+    'Lệnh chờ bị hủy/hết hạn: '+x.r.expired+(x.r.pend?' · 1 lệnh chờ cuối kỳ chưa khớp':'')+(x.r.pos?' · 1 lệnh chưa đóng':'')+(x.r.errs?' · '+x.r.errs+' bước lỗi':''),fee);
+  }else{
+   const res=[],skip=[];
+   for(let q=0;q<COINS.length&&!BT.stop;q++){
+    try{res.push(await btExec(COINS[q],ivx,total,fee,'Coin '+(q+1)+'/'+COINS.length+' · '))}
+    catch(e){if(BT.stop||/khung giờ/.test(e.message))throw e;skip.push(COINS[q])}
+   }
+   if(BT.stop)throw new Error('đã dừng');
+   if(!res.length)throw new Error('không tải được coin nào');
+   const T=res.flatMap(x=>x.r.trades.map(t=>({...t,c:x.c}))),exp=res.reduce((s,x)=>s+x.r.expired,0);
+   const per=res.map(x=>'<div class="al-item"><span class="dim">'+bLine(x.c,x.r.trades)+'</span></div>').join('');
+   const pos=res.filter(x=>x.r.trades.length&&bStat(x.r.trades).avgR>0).length;
+   out.innerHTML=btReport(T,'<div class="al-sub">TẤT CẢ COIN · '+ivx+' · '+total+' nến mỗi coin · phí '+fee+'%/chiều</div>',
+    'Lệnh chờ bị hủy/hết hạn: '+exp+' · coin có lãi kỳ vọng > 0: '+pos+'/'+res.length+(skip.length?' · bỏ qua: '+skip.join(', '):''),fee)+
+    '<div class="al-sub">TỪNG COIN</div>'+per;
   }
-  if(!r)throw new Error('đã dừng');
-  out.innerHTML=btSummary(r,c,ivx,data,fee);st.textContent='';
+  st.textContent='';
  }catch(e){st.textContent='Dừng: '+e.message}
- BT.run=false;$('bt_run').disabled=false;
+ BT.run=false;$('bt_run').disabled=$('bt_all').disabled=false;
 }
 try{const d=JSON.parse(localStorage.getItem('coinBT')||'{}');if(d.n)$('bt_n').value=d.n;if(d.fee!=null)$('bt_fee').value=d.fee}catch(e){}
-$('bt_run').onclick=btRun;
+$('bt_run').onclick=()=>btRun(false);
+$('bt_all').onclick=()=>btRun(true);
 $('bt_stop').onclick=()=>{BT.stop=true};
 
 /* ---- toàn màn hình cho biểu đồ (Fullscreen API nếu có, không thì phủ kín khung nhìn) ---- */
