@@ -155,10 +155,8 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
    </div>
    <div class="mpane" id="pInd" style="display:none">
     <div class="mh">Bật / tắt và cài đặt chỉ báo</div>
-    <div id="rowSmc" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="smcOn" checked> SMC LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="smcSet">⚙ Cài đặt</button><button type="button" class="xdel" id="smcDel" title="Xóa">✕</button></span></div>
-    <div id="rowIct" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ictOn"> ICT LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="ictSet">⚙ Cài đặt</button><button type="button" class="xdel" id="ictDel" title="Xóa">✕</button></span></div>
-    <div id="indCust"></div><div id="indDel"></div>
-    <div class="mrow" style="border:0"><button type="button" class="btn" id="indAdd">＋ Thêm chỉ báo</button></div>
+    <div id="rowSmc" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="smcOn" checked> SMC LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="smcSet">⚙ Cài đặt</button></span></div>
+    <div id="rowIct" class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ictOn"> ICT LuxAlgo</label><span style="display:flex;gap:6px;align-items:center"><button type="button" class="btn" id="ictSet">⚙ Cài đặt</button></span></div>
    </div>
   </div>
   <div class="mfoot"><button type="button" id="mReset">Mặc định</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
@@ -184,7 +182,6 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
 
 <script>
 const COINS=['BTC','ETH','BNB','SOL','ZEC'];
-var CUST=[],IDEL={};   /* chỉ báo tự thêm / chỉ báo gốc đã xóa (nạp ở script cuối trang) */
 let sym='BTC',iv='1d',N=120,FETCH=1000,KLK='',ALL=[],TK={},selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null;
 const $=id=>document.getElementById(id);
 /* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
@@ -406,7 +403,6 @@ function drawChart(){
  LBX=[];
  if(typeof smcDraw==='function')smcDraw(g,{start,step,W,H,TP,Y});
  if(typeof ictDraw==='function')ictDraw(g,{start,step,W,H,TP,Y});
- if(typeof custDraw==='function')custDraw(g,{start,step,W,H,TP,Y});
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
  const L=ALL[ALL.length-1],yl=Y(AN.k===sym+'|'+iv&&AN.t===L.t?AN.c:L.c),col=L.c>=L.o?'#0ECB81':'#F6465D',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
@@ -473,7 +469,7 @@ function zoomTo(n,x,idx0){
   const tch=XON&&e.pointerType!=='mouse';
   if(tch&&PT.size===1){XH=xy(e);reqDraw()}
   if(PT.size===2){const a=pts(),mx=(a[0].x+a[1].x)/2-left();DR=null;PZ={d:pdist(),n:N,idx:CH.start+mx/CH.step}}
-  else if(PT.size===1&&!tch){const q=xy(e),md=q.x>=CH.W&&q.y>=CH.TP&&q.y<=CH.TP+CH.H?'p':q.y>CH.TP+CH.H?'x':'';DR={x:e.clientX,y:e.clientY,off:OFF,lo:AUTO&&RNG?RNG.tlo:manLo,hi:AUTO&&RNG?RNG.thi:manHi,mv:false,mode:md,rl:RNG?RNG.tlo:null,rh:RNG?RNG.thi:null,n0:N,i0:CH.start+CH.W/CH.step}};
+  else if(PT.size===1&&!tch){const q=xy(e),md=q.y>CH.TP+CH.H?'x':'';DR={x:e.clientX,y:e.clientY,off:OFF,lo:AUTO&&RNG?RNG.tlo:manLo,hi:AUTO&&RNG?RNG.thi:manHi,mv:false,mode:md,rl:RNG?RNG.tlo:null,rh:RNG?RNG.thi:null,n0:N,i0:CH.start+CH.W/CH.step}};
  });
  cv.addEventListener('pointermove',e=>{
   if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -483,7 +479,6 @@ function zoomTo(n,x,idx0){
   const ddx=e.clientX-DR.x,ddy=e.clientY-DR.y;
   if(!DR.mv&&Math.abs(ddx)<6&&Math.abs(ddy)<6)return;
   DR.mv=true;
-  if(DR.mode==='p'&&DR.rl!=null){AUTO=false;const mid=(DR.rl+DR.rh)/2,r=(DR.rh-DR.rl)*Math.exp(-ddy*0.006);manLo=mid-r/2;manHi=mid+r/2;drawChart();return}
   if(DR.mode==='x'){zoomTo(DR.n0*Math.exp(ddx*0.006),CH.W,DR.i0);return}
   OFF=Math.max(-CH.RB,Math.min(Math.round(DR.off+ddx/CH.step),ALL.length-CH.V));
   drawChart();
@@ -501,12 +496,12 @@ function zoomTo(n,x,idx0){
   drawChart();
  });
  cv.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);PZ=null;DR=null});
- /* cho phép vuốt dọc để cuộn trang; chỉ khóa cuộn khi chụm 2 ngón, đang bật thập tự, hoặc kéo ở trục giá/thời gian */
+ /* cho phép vuốt dọc để cuộn trang; chỉ khóa cuộn khi chụm 2 ngón, đang bật thập tự, hoặc kéo ở trục thời gian */
  let LK=false;
  cv.addEventListener('touchstart',e=>{
   if(!CH){LK=false;return}
   const t=e.touches[0],r=cv.getBoundingClientRect(),x=t.clientX-r.left,y=t.clientY-r.top;
-  LK=e.touches.length>=2||XON||x>=CH.W||y>CH.TP+CH.H;
+  LK=e.touches.length>=2||XON||y>CH.TP+CH.H;
   if(LK&&e.cancelable)e.preventDefault();
  },{passive:false});
  cv.addEventListener('touchmove',e=>{if(LK&&e.cancelable)e.preventDefault()},{passive:false});
@@ -677,7 +672,7 @@ try{SMC=smcMerge(JSON.parse(localStorage.getItem('smcSettings')||'null'))}catch(
 const TFMS={'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
 
 function smcOk(){
- if(!SMC.on||IDEL.smc)return false;
+ if(!SMC.on)return false;
  const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
  if(!m)return true;const v=SMC.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
 }
@@ -898,7 +893,7 @@ function ictMerge(d){const o=smcClone(ICT_DEF);if(d){for(const k in d){if(k==='v
 let ICT=ICT_DEF,IV=0;
 try{ICT=ictMerge(JSON.parse(localStorage.getItem('ictSettings')||'null'))}catch(e){ICT=ictMerge(null)}
 function ictOk(){
- if(!ICT.on||IDEL.ict)return false;
+ if(!ICT.on)return false;
  const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
  if(!m)return true;const v=ICT.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
 }
@@ -1217,105 +1212,6 @@ if(typeof document!=='undefined')ictUI();
 
 </script>
 
-<div id="addModal" class="modal" style="display:none"><div class="mbox">
- <div class="mhead"><b>Thêm chỉ báo</b><button type="button" id="addX" class="mx">✕</button></div>
- <div class="mbody">
-  <div class="dim" style="margin:4px 0 8px">Chép mã JavaScript vào ô dưới. Mã chạy mỗi lần vẽ biểu đồ với 2 biến: <b>g</b> (canvas 2D) và <b>c</b> gồm c.candles (nến {t,o,h,l,c,v}), c.start, c.end, c.n, c.X(chỉ số nến), c.Y(giá), c.W, c.H, c.TP. Khai báo tham số bằng dòng <b>// @input TÊN=giá_trị Nhãn</b> (số, #màu hoặc true/false), dùng qua <b>c.p.TÊN</b>; sau khi thêm bấm ⚙ để chỉnh. Không hỗ trợ Pine Script. Chỉ chép mã bạn tin tưởng.</div>
-  <input id="addName" type="text" placeholder="Tên chỉ báo" style="width:100%;margin-bottom:8px">
-  <textarea id="addCode" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// mã chỉ báo..."></textarea>
-  <div id="addErr" style="color:var(--red);font-size:12px;min-height:16px;margin-top:4px"></div>
- </div>
- <div class="mfoot"><button type="button" id="addEx">Chèn ví dụ MA20</button><span style="flex:1"></span><button type="button" id="addNo">Hủy bỏ</button><button type="button" id="addOk" class="okb">Thêm</button></div>
-</div></div>
-<div id="cfgModal" class="modal" style="display:none"><div class="mbox">
- <div class="mhead"><b id="cfgT">Cài đặt</b><button type="button" id="cfgX" class="mx">✕</button></div>
- <div class="mbody"><div id="cfgF"></div>
-  <details style="margin-top:10px"><summary class="dim" style="cursor:pointer">Sửa mã nguồn</summary>
-  <textarea id="cfgCode" spellcheck="false" autocapitalize="off" autocomplete="off" style="width:100%;height:200px;margin-top:6px;font:12px monospace;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px"></textarea></details>
-  <div id="cfgErr" style="color:var(--red);font-size:12px;min-height:16px;margin-top:4px"></div></div>
- <div class="mfoot"><button type="button" id="cfgRs">Mặc định</button><span style="flex:1"></span><button type="button" id="cfgNo">Hủy bỏ</button><button type="button" id="cfgOk" class="okb">Lưu</button></div>
-</div></div>
-<div id="delModal" class="modal" style="display:none"><div class="mbox" style="width:min(380px,100%)">
- <div class="mhead"><b>Xác nhận xóa</b></div>
- <div class="mbody" id="delMsg" style="padding:4px 18px 16px"></div>
- <div class="mfoot"><span style="flex:1"></span><button type="button" id="delNo">Hủy bỏ</button><button type="button" id="delYes" class="dang">Xóa</button></div>
-</div></div>
-<script>
-/* ---- quản lý chỉ báo: thêm bằng mã JS, xóa có xác nhận ---- */
-(()=>{
- const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
- const sv=()=>{try{localStorage.setItem('customInd',JSON.stringify(CUST.map(x=>({id:x.id,name:x.name,code:x.code,on:x.on,params:x.params,v:x.v}))));localStorage.setItem('indDeleted',JSON.stringify(IDEL))}catch(e){}};
- CUST=LS('customInd',[]);IDEL=LS('indDeleted',{});
- const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const SEED=[{"id": "st", "name": "Supertrend", "code": "// @input P=10 ATR Length\n// @input F=3 Factor\n// @input UP=#4CAF50 Màu xu hướng tăng\n// @input DN=#F23645 Màu xu hướng giảm\nconst K=c.candles,n=K.length,p=c.p,L=p.P,F=p.F;\nconst al=(h,a)=>{const v=parseInt(h.slice(1),16);return 'rgba('+(v>>16)+','+(v>>8&255)+','+(v&255)+','+a+')'};\nconst st=new Array(n).fill(0),dir=new Array(n).fill(0);\nlet atr=0,sum=0,pu=0,pl=0,ps=0;\nfor(let i=0;i<n;i++){\n const k=K[i],pc=i?K[i-1].c:0;\n const tr=i?Math.max(k.h-k.l,Math.abs(k.h-pc),Math.abs(k.l-pc)):k.h-k.l;\n if(i<L){sum+=tr;if(i<L-1)continue;atr=sum/L}else atr=(atr*(L-1)+tr)/L;\n const m=(k.h+k.l)/2;let up=m+F*atr,lo=m-F*atr,d=1;\n if(i>=L){lo=(lo>pl||pc<pl)?lo:pl;up=(up<pu||pc>pu)?up:pu;d=(ps===pu)?(k.c>up?-1:1):(k.c<lo?1:-1)}\n pu=up;pl=lo;ps=d<0?lo:up;st[i]=ps;dir[i]=d;\n}\nconst a=Math.max(0,Math.floor(c.start)),b=Math.min(c.end,n);\ng.lineWidth=2;\nlet i=a;\nwhile(i<b){\n if(!dir[i]){i++;continue}\n let j=i;while(j+1<b&&dir[j+1]===dir[i])j++;\n const up=dir[i]<0,col=up?p.UP:p.DN;\n g.beginPath();\n for(let x=i;x<=j;x++){const X=c.X(x),Y=c.Y(st[x]);x===i?g.moveTo(X,Y):g.lineTo(X,Y)}\n for(let x=j;x>=i;x--)g.lineTo(c.X(x),c.Y((K[x].o+K[x].c)/2));\n g.closePath();g.fillStyle=al(col,0.1);g.fill();\n g.beginPath();\n for(let x=i;x<=j;x++){const X=c.X(x),Y=c.Y(st[x]);x===i?g.moveTo(X,Y):g.lineTo(X,Y)}\n g.strokeStyle=col;g.stroke();\n i=j+1;\n}\n", "on": true, "v": 1}, {"id": "trd", "name": "Phân tích Trader (xu hướng · hỗ trợ/kháng cự)", "code": "// @input E1=20 EMA nhanh\n// @input E2=50 EMA chậm\n// @input ADXMIN=20 ADX tối thiểu (thấp hơn = sideway)\n// @input STF=3 Hệ số Supertrend\n// @input SW=5 Độ rộng đỉnh/đáy swing\n// @input BUY=#4CAF50 Màu mua/hỗ trợ\n// @input SELL=#F23645 Màu bán/kháng cự\nconst K=c.candles,n=K.length,P=c.p;if(n<80)return;\nconst al=(h,a)=>{const v=parseInt(h.slice(1),16);return 'rgba('+(v>>16)+','+(v>>8&255)+','+(v&255)+','+a+')'};\nconst fm=v=>String(+v.toPrecision(6));\nconst ema=L=>{const o=[],k=2/(L+1);K.forEach((x,i)=>o.push(i?x.c*k+o[i-1]*(1-k):x.c));return o};\nconst e1=ema(P.E1),e2=ema(P.E2);\nconst L=14,atr=[],adx=[];let sT=0,sP=0,sM=0,ax=0;\nfor(let i=0;i<n;i++){\n const k=K[i],q=K[i-1]||k,tr=Math.max(k.h-k.l,Math.abs(k.h-q.c),Math.abs(k.l-q.c));\n const u=k.h-q.h,d=q.l-k.l,pm=u>d&&u>0?u:0,mm=d>u&&d>0?d:0;\n if(i<L){sT+=tr;sP+=pm;sM+=mm}else{sT+=tr-sT/L;sP+=pm-sP/L;sM+=mm-sM/L}\n atr[i]=sT/(i<L?i+1:L);\n const pd=100*sP/(sT||1),md=100*sM/(sT||1),dx=100*Math.abs(pd-md)/((pd+md)||1);\n ax=i<L?dx:(ax*(L-1)+dx)/L;adx[i]=ax;\n}\nconst sd=[];let pu=0,pl=0,ps=0;\nfor(let i=0;i<n;i++){\n const k=K[i],m=(k.h+k.l)/2,pc=i?K[i-1].c:k.c;let up=m+P.STF*atr[i],lo=m-P.STF*atr[i],d=1;\n if(i){lo=(lo>pl||pc<pl)?lo:pl;up=(up<pu||pc>pu)?up:pu;d=ps===pu?(k.c>up?-1:1):(k.c<lo?1:-1)}\n pu=up;pl=lo;ps=d<0?lo:up;sd[i]=d;\n}\nconst trd=i=>adx[i]<P.ADXMIN?0:(e1[i]>e2[i]&&sd[i]<0?1:e1[i]<e2[i]&&sd[i]>0?-1:0);\nconst PH=[],PL=[],W=P.SW;\nfor(let i=W;i<n-W;i++){let h=1,l=1;for(let j=i-W;j<=i+W;j++){if(K[j].h>K[i].h)h=0;if(K[j].l<K[i].l)l=0}\n if(h)PH.push({i,p:K[i].h,cf:i+W});if(l)PL.push({i,p:K[i].l,cf:i+W})}\nconst price=K[n-1].c,A=atr[n-1];\nconst zone=(arr,sup,col)=>{\n const cand=arr.filter(z=>n-z.i<300&&(sup?z.p<price:z.p>price)).sort((x,y)=>Math.abs(x.p-price)-Math.abs(y.p-price));\n const used=[];\n for(const z of cand){\n  if(used.length>=3)break;\n  if(used.some(u=>Math.abs(u.p-z.p)<A*0.8))continue;\n  const x0=Math.max(0,c.X(z.i));if(x0>=c.W)continue;\n  used.push(z);\n  const tc=arr.filter(q=>Math.abs(q.p-z.p)<A*0.5).length,hh=A*0.25,y0=c.Y(z.p+hh),y1=c.Y(z.p-hh);\n  g.fillStyle=al(col,0.13);g.fillRect(x0,y0,c.W-x0,y1-y0);\n  g.strokeStyle=al(col,0.7);g.lineWidth=1;g.beginPath();g.moveTo(x0,c.Y(z.p));g.lineTo(c.W,c.Y(z.p));g.stroke();\n  g.fillStyle=col;g.font='11px sans-serif';g.textAlign='left';g.fillText((sup?'HT':'KC')+' x'+tc,x0+4,y0-3);\n }\n return used[0];\n};\nconst s1=zone(PL,1,P.BUY),r1=zone(PH,0,P.SELL);\nconst t=trd(n-1),side=adx[n-1]<P.ADXMIN;\nconst tx=side?'SIDEWAY ◄►':t>0?'TĂNG ▲':t<0?'GIẢM ▼':'CHƯA RÕ';\nconst tcol=side?'#FCD535':t>0?P.BUY:t<0?P.SELL:'#848E9C';\nconst l1='Xu hướng: '+tx,l2='ADX '+adx[n-1].toFixed(0)+(s1?' · HT '+fm(s1.p):'')+(r1?' · KC '+fm(r1.p):'');\ng.textAlign='left';g.font='11px sans-serif';const w2=g.measureText(l2).width;g.font='bold 12px sans-serif';\nconst w=Math.max(w2,g.measureText(l1).width)+16;\ng.fillStyle='rgba(11,14,17,0.75)';g.fillRect(6,c.TP+4,w,38);\ng.fillStyle=tcol;g.fillText(l1,12,c.TP+20);\ng.font='11px sans-serif';g.fillStyle='#B7BDC6';g.fillText(l2,12,c.TP+36);\n", "on": false, "v": 4}],SEEDN={};SEED.forEach(q=>SEEDN[q.id]=q.name);
- const ensureSeeds=()=>{let ch=0;SEED.forEach(q=>{const ex=CUST.find(x=>x.id===q.id);if(ex){if((ex.v||1)<q.v){ex.code=q.code;ex.name=q.name;ex.v=q.v;ex._f=null;ex.err='';ch=1}}else if(!IDEL[q.id]){CUST.push({...q});ch=1}});if(ch)sv()};
- const parseIn=code=>{const o=[];String(code).replace(/^\s*\/\/\s*@input\s+(\w+)\s*=\s*(\S+)\s*(.*)$/gm,(m,k,v,l)=>{const t=v[0]==='#'?'c':/^(true|false)$/.test(v)?'b':'n';o.push({k,t,v:t==='c'?v:t==='b'?v==='true':parseFloat(v),l:l.trim()||k})});return o};
- const effP=x=>{const p={};parseIn(x.code).forEach(i=>{p[i.k]=x.params&&x.params[i.k]!=null?x.params[i.k]:i.v});return p};
- const BI={smc:['SMC LuxAlgo','rowSmc'],ict:['ICT LuxAlgo','rowIct']},show=(id,v)=>$(id).style.display=v?'flex':'none';
- let pend=null;
- function render(){
-  ensureSeeds();
-  for(const k in BI)$(BI[k][1]).style.display=IDEL[k]?'none':'';
-  $('indCust').innerHTML=CUST.map(x=>'<div class="mrow"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:0"><input type="checkbox" data-t="'+x.id+'"'+(x.on?' checked':'')+'><span>'+esc(x.name)+'</span></label><span style="display:flex"><button type="button" class="xdel" data-s="'+x.id+'" title="Cài đặt">⚙</button><button type="button" class="xdel" data-d="'+x.id+'" title="Xóa">✕</button></span></div>'+(x.err?'<div style="color:var(--red);font-size:12px;padding:2px 0">Lỗi: '+esc(x.err)+'</div>':'')).join('');
-  const dl=Object.keys(IDEL).filter(k=>IDEL[k]&&(BI[k]||SEEDN[k]));
-  $('indDel').innerHTML=dl.length?'<div class="mh">Chỉ báo gốc đã xóa</div>'+dl.map(k=>'<div class="mrow"><span>'+(BI[k]?BI[k][0]:SEEDN[k])+'</span><button type="button" class="btn" data-r="'+k+'">Khôi phục</button></div>').join(''):'';
- }
- function ask(k,id){
-  const x=id&&CUST.find(q=>q.id===id);pend={k,id};
-  $('delMsg').textContent=id?'Xóa chỉ báo "'+(x?x.name:'')+'"? Mã nguồn sẽ bị xóa và không thể hoàn tác.':'Xóa chỉ báo "'+BI[k][0]+'"? Bạn có thể khôi phục lại sau.';
-  show('delModal',1);
- }
- $('smcDel').onclick=()=>ask('smc');$('ictDel').onclick=()=>ask('ict');
- $('delNo').onclick=()=>show('delModal',0);
- $('delYes').onclick=()=>{
-  if(pend){if(pend.id){CUST=CUST.filter(q=>q.id!==pend.id);IDEL[pend.id]=true}else IDEL[pend.k]=true;sv();render();drawChart()}
-  pend=null;show('delModal',0);
- };
- $('pInd').addEventListener('click',e=>{
-  const d=e.target.closest('[data-d]'),r=e.target.closest('[data-r]'),cs=e.target.closest('[data-s]');
-  if(cs)openCfg(cs.dataset.s);
-  if(d)ask(null,d.dataset.d);
-  if(r){delete IDEL[r.dataset.r];sv();render();drawChart()}
- });
- $('pInd').addEventListener('change',e=>{
-  const id=e.target.dataset&&e.target.dataset.t,x=id&&CUST.find(q=>q.id===id);
-  if(x){x.on=e.target.checked;if(x.on)x.err='';sv();render();drawChart()}
- });
- const EX="g.strokeStyle='#FCD535';g.lineWidth=1.5;g.beginPath();let f=1;\nfor(let i=Math.max(c.start,19);i<c.end;i++){\n let s=0;for(let j=i-19;j<=i;j++)s+=c.candles[j].c;\n const x=c.X(i),y=c.Y(s/20);\n if(f){g.moveTo(x,y);f=0}else g.lineTo(x,y)\n}\ng.stroke();";
- $('indAdd').onclick=()=>{$('addName').value='';$('addCode').value='';$('addErr').textContent='';show('addModal',1)};
- $('addX').onclick=$('addNo').onclick=()=>show('addModal',0);
- $('addEx').onclick=()=>{$('addName').value||($('addName').value='MA20');$('addCode').value=EX};
- $('addOk').onclick=()=>{
-  const name=$('addName').value.trim(),code=$('addCode').value.trim();
-  if(!name||!code){$('addErr').textContent='Nhập tên và mã nguồn.';return}
-  try{new Function('g','c',code)}catch(e){$('addErr').textContent='Mã lỗi cú pháp: '+e.message;return}
-  CUST.push({id:Date.now().toString(36),name,code,on:true});sv();render();drawChart();show('addModal',0);
- };
-let CF=null;
- const cfgFields=(x,useDef)=>{const p=useDef?{}:(x.params||{});$('cfgF').innerHTML=parseIn($('cfgCode').value).map(i=>{const v=p[i.k]!=null?p[i.k]:i.v;
-  const inp=i.t==='c'?'<input type="color" data-k="'+i.k+'" data-t="c" value="'+v+'">':i.t==='b'?'<input type="checkbox" data-k="'+i.k+'" data-t="b"'+(v?' checked':'')+'>':'<input type="number" step="any" data-k="'+i.k+'" data-t="n" value="'+v+'" style="width:90px">';
-  return '<div class="mrow"><span>'+esc(i.l)+'</span>'+inp+'</div>'}).join('')||'<div class="dim" style="padding:8px 0">Chỉ báo này chưa khai báo tham số (// @input). Bạn có thể sửa mã nguồn bên dưới.</div>'};
- function openCfg(id){CF=CUST.find(q=>q.id===id);if(!CF)return;$('cfgT').textContent='Cài đặt: '+CF.name;$('cfgCode').value=CF.code;$('cfgErr').textContent='';cfgFields(CF,false);show('cfgModal',1)}
- $('cfgX').onclick=$('cfgNo').onclick=()=>show('cfgModal',0);
- $('cfgRs').onclick=()=>{if(CF)cfgFields(CF,true)};
- $('cfgOk').onclick=()=>{
-  if(!CF)return;const code=$('cfgCode').value.trim();
-  try{new Function('g','c',code)}catch(e){$('cfgErr').textContent='Mã lỗi cú pháp: '+e.message;return}
-  const pr={};$('cfgF').querySelectorAll('[data-k]').forEach(el=>{const t=el.dataset.t;pr[el.dataset.k]=t==='b'?el.checked:t==='n'?(parseFloat(el.value)||0):el.value});
-  CF.code=code;CF.params=pr;CF._f=null;CF.err='';sv();render();drawChart();show('cfgModal',0);
- };
- window.custDraw=function(g,c){
-  const n=ALL.length;if(!n||!CUST.length)return;
-  const a={candles:ALL,start:c.start,end:Math.min(n,Math.ceil(c.start+c.W/c.step)+1),n,step:c.step,W:c.W,H:c.H,TP:c.TP,Y:c.Y,X:i=>(i-c.start)*c.step+c.step/2,iv,sym};
-  CUST.forEach(x=>{
-   if(!x.on||x.err)return;
-   g.save();
-   try{if(!x._f)x._f=new Function('g','c',x.code);x._f(g,{...a,p:effP(x)})}catch(e){x.err=e.message;setTimeout(render,0)}
-   g.restore();g.setLineDash([]);
-  });
- };
- render();
-})();
-</script>
+
 </body>
 </html>
