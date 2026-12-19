@@ -1003,7 +1003,18 @@ function renderAlerts(){
    '<div class="al-zone">OB '+(s.z.up?'tăng':'giảm')+' '+s.z.src+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+(s.notes&&s.notes.length?'<details class="al-zone"><summary style="cursor:pointer">Đã bỏ '+s.notes.length+' OB gần giá hơn (bấm để xem)</summary><div style="margin-top:4px;line-height:1.6">'+s.notes.join('<br>')+'</div></details>':'')+ck+
    '</div>';
  };
- el.innerHTML=
+ /* lệnh đang chạy (đã khớp) của coin này: hiện ở đầu bảng để khớp với biểu đồ, tách khỏi kịch bản hiện tại bên dưới */
+ const OPENB=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv&&o.st==='open').map(o=>{
+  const sh=o.side==='SHORT',pnl=(sh?-1:1)*(R.px-o.e)*o.q,c=pnl>=0?UPC:DNC;
+  return '<div class="al-card" style="border-color:'+c+'"><div class="al-h"><span class="al-badge" style="background:'+c+'">'+o.side+'</span><span class="al-st" style="color:'+c+';border-color:'+c+'">ĐANG CHẠY</span></div>'+
+   '<div class="al-row"><span>Vào</span><b>'+fp(o.e)+'</b><small>'+(o.lev||SIM.lev)+'x</small></div>'+
+   '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(o.sl)+'</b><small></small></div>'+
+   '<div class="al-row"><span>Chốt lời</span><b style="color:'+UPC+'">'+fp(o.tp)+'</b><small></small></div>'+
+   '<div class="al-row"><span>Lãi/lỗ</span><b style="color:'+c+'">'+fm(pnl)+' ('+pc(pnl/o.cap*100)+')</b><small></small></div>'+
+   '<div class="al-zone">Lệnh này vẫn chạy cho tới khi chạm SL hoặc TP, không phụ thuộc kịch bản hiện tại bên dưới.</div></div>';
+ }).join('');
+
+ el.innerHTML=(OPENB?'<div class="al-sub">VỊ THẾ ĐANG MỞ</div><div class="al-grid">'+OPENB+'</div><div class="al-sub">KỊCH BẢN HIỆN TẠI</div>':'')+
   '<div class="al-grid">'+[true,false].map(isL=>{   /* luôn có thẻ LONG và SHORT: có kịch bản hợp lệ thì hiện thẻ đó, không thì hiện thẻ KHÔNG ĐỦ ĐIỀU KIỆN kèm lý do */
     const ok=R.sets.filter(x=>!x.none&&!!x.isL===isL);
     if(ok.length)return ok.map(card).join('');
@@ -1675,13 +1686,35 @@ function paperDraw(g,start,step,W,Y){
  const L=ALL[ALL.length-1],px=AN.k===KLK&&AN.t===L.t?AN.c:L.c;
  PAPER.orders.forEach(o=>{
   if(o.sym!==sym||o.iv!==iv||o.st!=='open')return;
-  const sh=o.side==='SHORT',pnl=(sh?-1:1)*(px-o.e)*o.q,col=pnl>=0?'#3d7a5a':'#b5462f';
+  const sh=o.side==='SHORT',lev=o.lev||SIM.lev,pnl=(sh?-1:1)*(px-o.e)*o.q,roe=pnl/o.cap*100;
+  const col=pnl>=0?IND.plan.tp:IND.plan.sl;
   let fi=-1;for(let j=ALL.length-1;j>=0;j--){if(ALL[j].t===o.fc){fi=j;break}if(ALL[j].t<o.fc)break}
   const x0=Math.max(0,((fi<0?start:fi)-start)*step+step/2);
-  const ln=(v,c,d)=>{const y=Math.round(Y(v))+.5;g.strokeStyle=c;g.lineWidth=IND.plan.w;g.setLineDash(d);g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke();g.setLineDash([])};
-  ln(o.sl,IND.plan.sl,dashOf(IND.plan.style));ln(o.tp,IND.plan.tp,dashOf(IND.plan.style));ln(o.e,col,[]);
-  pill(g,W-4,Y(o.tp),'TP '+fp(o.tp),IND.plan.tp);pill(g,W-4,Y(o.sl),'SL '+fp(o.sl),IND.plan.sl);pill(g,W-4,Y(o.e),'VÀO '+fp(o.e),'#3b3a36');
-  pill(g,W-4,Y(o.e)-15,o.side+' ĐANG CHẠY '+fm(pnl)+' ('+pc(pnl/o.cap*100)+')',col);
+  const yE=Math.round(Y(o.e))+.5,yM=Math.round(Y(px))+.5;
+  /* vùng lãi/lỗ giữa giá vào và giá hiện tại, như màn hình vị thế của sàn */
+  g.fillStyle=pnl>=0?'rgba(61,122,90,.16)':'rgba(181,70,47,.16)';
+  g.fillRect(x0,Math.min(yE,yM),W-x0,Math.abs(yM-yE));
+  const ln=(y,c,d,w)=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(d);g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke();g.setLineDash([])};
+  ln(Math.round(Y(o.sl))+.5,IND.plan.sl,dashOf(IND.plan.style),IND.plan.w);
+  ln(Math.round(Y(o.tp))+.5,IND.plan.tp,dashOf(IND.plan.style),IND.plan.w);
+  const liq=sh?o.e*(1+1/lev):o.e*(1-1/lev);     /* giá thanh lý ước tính (cách ly, chưa tính phí duy trì) */
+  ln(Math.round(Y(liq))+.5,'#7d7d7d',[1,3],1);
+  ln(yE,col,[],1.6);                             /* giá vào */
+  ln(yM,'#3b3a36',[3,3],1);                      /* giá hiện tại (mark) */
+  pill(g,W-4,Y(o.tp),'TP '+fp(o.tp),IND.plan.tp);
+  pill(g,W-4,Y(o.sl),'SL '+fp(o.sl),IND.plan.sl);
+  pill(g,W-4,Y(liq),'Liq ≈ '+fp(liq),'#7d7d7d');
+  pill(g,W-4,Y(o.e),'Vào '+fp(o.e),'#3b3a36');
+  pill(g,W-4,Y(px),'Mark '+fp(px),'#3b3a36');
+  /* hộp thông tin vị thế: kiểu bảng vị thế trên sàn */
+  const bx=x0+8,by=Math.min(yE,yM)+6,bw=168,bh=40;
+  g.fillStyle='#f6efdc';g.fillRect(bx,by,bw,bh);g.strokeStyle=col;g.lineWidth=1.2;g.strokeRect(bx,by,bw,bh);
+  g.textAlign='left';g.textBaseline='middle';g.font='bold 11px Nunito,"Segoe UI",system-ui,sans-serif';
+  g.fillStyle=sh?IND.plan.sl:IND.plan.tp;g.fillText((sh?'SHORT':'LONG')+' '+lev+'x · '+fp(o.q)+' '+o.sym,bx+8,by+12);
+  g.fillStyle=col;g.fillText('PnL '+fm(pnl)+' ('+pc(roe)+')',bx+8,by+28);
+  g.textBaseline='middle';
+  /* điểm khớp trên nến */
+  if(fi>=0){const xf=Math.max(0,(fi-start)*step+step/2);g.fillStyle=col;g.beginPath();g.arc(xf,yE,4,0,Math.PI*2);g.fill();g.strokeStyle='#000';g.lineWidth=1;g.stroke();pill(g,xf,yE+16,'KHỚP',col)}
  });
 }
 $('p_cap').oninput=e=>{SIM.cap=Math.max(0,+e.target.value||0)};
