@@ -134,7 +134,7 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
  <div class="sec">BIỂU ĐỒ NẾN</div>
  <div class="chw" id="chw"><canvas id="cv"></canvas><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
  <div class="cbar"><span></span>
-  <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+  <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bP" class="on" title="Mẫu nến">P</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
  <div class="sec">TREND THEO KHUNG</div>
  <div class="tb trw"><table class="trt"><thead><tr><th>Khung</th><th>Xu hướng</th><th>RSI</th><th>EMA20</th><th>EMA50</th><th>Thay đổi</th></tr></thead><tbody id="trBody"><tr><td colspan="6" class="dim" style="text-align:center">Đang tải…</td></tr></tbody></table></div>
@@ -372,7 +372,7 @@ function drawChart(){
  g.font=CHART.textSize+'px Nunito,"Segoe UI",system-ui,sans-serif';
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
- const BY=22,TP=26,W=cw-AX,H=chh-BY-TP;
+ const BY=22,TP=(typeof CP_ON!=='undefined'&&CP_ON)?90:26,W=cw-AX,H=chh-BY-TP;
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
  const end=ALL.length-OFF,start=end-V,VK=animVK(ALL.slice(start,end),start),n=VK.length,step=W/V;
@@ -452,6 +452,7 @@ function drawChart(){
  g.fillText(head,6,12);
  g.fillStyle=pc2>=0?'#0ECB81':'#F6465D';
  g.fillText(pc(pc2),6+g.measureText(head).width,12);
+ if(typeof cpPanel==='function'&&CP_ON)cpPanel(g,{idx:xi>=0?start+xi:end-1,W});
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
   const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
@@ -1301,6 +1302,77 @@ if(typeof document!=='undefined')ictUI();
 </script>
 
 
+<script>
+/* ===== Nhận diện mẫu nến và vẽ nhãn lên biểu đồ ===== */
+var CP_ON=true;try{if(localStorage.getItem('coinCP')==='0')CP_ON=false}catch(e){}
+function cpAr(A,i){const m=Math.min(14,i);if(m<1)return 0;let s=0;for(let j=i-m;j<i;j++)s+=A[j].h-A[j].l;return s/m}
+function cpDetect(A,i){
+ if(i<8||!A[i])return null;
+ const ar=cpAr(A,i);if(!(ar>0))return null;
+ const k=A[i],p=A[i-1],q=A[i-2];
+ const bd=x=>Math.abs(x.c-x.o),rg=x=>Math.max(x.h-x.l,1e-12),U=x=>x.c>x.o,D=x=>x.c<x.o,tp=x=>Math.max(x.o,x.c),bt=x=>Math.min(x.o,x.c),uw=x=>x.h-tp(x),lw=x=>bt(x)-x.l;
+ const tr=s=>{const d=A[s-1].c-A[s-6].c;return d>.5*ar?1:d<-.5*ar?-1:0};
+ const R=(n,d,m)=>({n,d,m});
+ /* --- 3 nến --- */
+ if(D(q)&&bd(q)>=.6*ar&&bd(p)<=.4*bd(q)&&tp(p)<q.c+.3*bd(q)&&U(k)&&k.c>(q.o+q.c)/2&&tr(i-2)<0)return R('Sao mai',1,'Ba nến báo đáy sau nhịp giảm, có thể đảo chiều tăng');
+ if(U(q)&&bd(q)>=.6*ar&&bd(p)<=.4*bd(q)&&bt(p)>q.c-.3*bd(q)&&D(k)&&k.c<(q.o+q.c)/2&&tr(i-2)>0)return R('Sao hôm',-1,'Ba nến báo đỉnh sau nhịp tăng, có thể đảo chiều giảm');
+ if(U(q)&&U(p)&&U(k)&&p.c>q.c&&k.c>p.c&&p.o>q.o&&p.o<q.c&&k.o>p.o&&k.o<p.c&&bd(q)>=.4*ar&&bd(p)>=.4*ar&&bd(k)>=.4*ar)return R('Ba lính trắng',1,'Ba nến tăng liên tiếp: phe mua kiểm soát, đà tăng mạnh');
+ if(D(q)&&D(p)&&D(k)&&p.c<q.c&&k.c<p.c&&p.o<q.o&&p.o>q.c&&k.o<p.o&&k.o>p.c&&bd(q)>=.4*ar&&bd(p)>=.4*ar&&bd(k)>=.4*ar)return R('Ba quạ đen',-1,'Ba nến giảm liên tiếp: phe bán kiểm soát, đà giảm mạnh');
+ /* --- 2 nến --- */
+ const t1=tr(i-1);
+ if(D(p)&&U(k)&&k.o<=p.c&&k.c>=p.o&&bd(k)>bd(p)&&bd(p)>=.3*ar&&t1<0)return R('Nhấn chìm tăng',1,'Phe mua nuốt trọn nến giảm trước, có thể đảo chiều tăng');
+ if(U(p)&&D(k)&&k.o>=p.c&&k.c<=p.o&&bd(k)>bd(p)&&bd(p)>=.3*ar&&t1>0)return R('Nhấn chìm giảm',-1,'Phe bán nuốt trọn nến tăng trước, có thể đảo chiều giảm');
+ if(D(p)&&bd(p)>=.6*ar&&U(k)&&k.o<p.c&&k.c>(p.o+p.c)/2&&k.c<p.o&&t1<0)return R('Xuyên thấu',1,'Nến tăng đóng quá nửa nến giảm trước, có thể đảo chiều tăng');
+ if(U(p)&&bd(p)>=.6*ar&&D(k)&&k.o>p.c&&k.c<(p.o+p.c)/2&&k.c>p.o&&t1>0)return R('Mây đen',-1,'Nến giảm đóng quá nửa nến tăng trước, có thể đảo chiều giảm');
+ if(D(p)&&bd(p)>=.6*ar&&U(k)&&tp(k)<=tp(p)&&bt(k)>=bt(p)&&bd(k)<=.5*bd(p)&&t1<0)return R('Harami tăng',1,'Nến nhỏ nằm trong nến giảm lớn: đà giảm yếu đi, có thể đảo chiều tăng');
+ if(U(p)&&bd(p)>=.6*ar&&D(k)&&tp(k)<=tp(p)&&bt(k)>=bt(p)&&bd(k)<=.5*bd(p)&&t1>0)return R('Harami giảm',-1,'Nến nhỏ nằm trong nến tăng lớn: đà tăng yếu đi, có thể đảo chiều giảm');
+ if(D(p)&&U(k)&&Math.abs(p.l-k.l)<=.1*ar&&t1<0)return R('Đáy nhíp',1,'Hai nến chạm cùng đáy: đáy được giữ, có thể đảo chiều tăng');
+ if(U(p)&&D(k)&&Math.abs(p.h-k.h)<=.1*ar&&t1>0)return R('Đỉnh nhíp',-1,'Hai nến chạm cùng đỉnh: đỉnh bị chặn, có thể đảo chiều giảm');
+ /* --- 1 nến --- */
+ const r=rg(k),b=bd(k);
+ if(b<=.1*r&&r>=.4*ar){
+  if(uw(k)<=.1*r&&lw(k)>=.6*r)return t1<0?R('Doji chuồn chuồn',1,'Bị đạp xuống rồi kéo lên lại, có thể đảo chiều tăng'):R('Doji chuồn chuồn',0,'Bị đạp xuống rồi kéo lên lại, phe mua phản kháng');
+  if(lw(k)<=.1*r&&uw(k)>=.6*r)return t1>0?R('Doji bia mộ',-1,'Bị đẩy lên rồi đạp xuống, có thể đảo chiều giảm'):R('Doji bia mộ',0,'Bị đẩy lên rồi đạp xuống, phe bán phản kháng');
+  return R('Doji',0,'Mua bán cân bằng, thị trường do dự, chờ nến sau xác nhận hướng');
+ }
+ if(r>=.4*ar&&b<=.4*r){
+  const small=Math.max(.35*b,.1*r);
+  if(lw(k)>=2*b&&uw(k)<=small){if(t1<0)return R('Búa',1,'Râu dưới dài: lực mua đẩy giá lên, có thể đảo chiều tăng');if(t1>0)return R('Người treo cổ',-1,'Râu dưới dài sau nhịp tăng, có thể đảo chiều giảm')}
+  if(uw(k)>=2*b&&lw(k)<=small){if(t1<0)return R('Búa ngược',1,'Râu trên dài sau nhịp giảm, có thể đảo chiều tăng, cần xác nhận');if(t1>0)return R('Sao băng',-1,'Râu trên dài: lực bán đạp giá xuống, có thể đảo chiều giảm')}
+ }
+ if(b>=.9*r&&r>=1.2*ar)return U(k)?R('Marubozu tăng',1,'Phe mua áp đảo cả nến, đà tăng tiếp diễn'):R('Marubozu giảm',-1,'Phe bán áp đảo cả nến, đà giảm tiếp diễn');
+ if(r>=.5*ar&&b<=.3*r&&uw(k)>=.25*r&&lw(k)>=.25*r)return R('Con quay',0,'Thân nhỏ, hai râu dài: mua bán giằng co, thị trường lưỡng lự');
+ return null;
+}
+function cpPanel(g,c){
+ /* 5 dòng cố định ở góc trái: nến mới nhất trước; mỗi dòng luôn chiếm đúng 1 hàng, độ cao không đổi */
+ const F='Nunito,"Segoe UI",system-ui,sans-serif',RH=12,Y0=30;
+ const nameW=Math.min(118,c.W*.34),tagX=6,nameX=50,mX=nameX+nameW+6,mW=c.W-mX-4;
+ const fit=(t,w)=>{if(g.measureText(t).width<=w)return t;while(t.length>2&&g.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+ g.save();g.textAlign='left';g.textBaseline='middle';
+ for(let r=0;r<5;r++){
+  const idx=c.idx-r,k=ALL[idx],y=Y0+r*RH;if(!k)continue;
+  let p=cpDetect(ALL,idx);
+  if(!p){
+   const ar=cpAr(ALL,idx)||(k.h-k.l),rr=k.h-k.l,sz=rr>=1.5*ar?' lớn':rr<=.5*ar?' nhỏ':'';
+   p=k.c>=k.o?{n:'Nến tăng'+sz,d:1,m:'Không có mẫu đặc biệt, phe mua chiếm ưu thế',plain:1}:{n:'Nến giảm'+sz,d:-1,m:'Không có mẫu đặc biệt, phe bán chiếm ưu thế',plain:1};
+  }
+  const col=p.plain?'#848E9C':p.d>0?'#0ECB81':p.d<0?'#F6465D':'#FCD535';
+  g.font='10px '+F;g.fillStyle='#848E9C';
+  g.fillText(idx===ALL.length-1?'Hiện tại':(iv==='1d'?dlab(k.t):tlab(k.t)),tagX,y);
+  g.font=(p.plain?'':'bold ')+'10px '+F;g.fillStyle=col;
+  g.fillText(fit((p.plain?'':p.d>0?'▲ ':p.d<0?'▼ ':'◆ ')+p.n,nameW),nameX,y);
+  g.font='10px '+F;g.fillStyle=p.plain?'#5E6673':'#848E9C';
+  g.fillText(fit(p.m,mW),mX,y);
+ }
+ g.restore();
+}
+(function(){
+ const b=document.getElementById('bP');if(!b)return;
+ b.classList.toggle('on',CP_ON);
+ b.onclick=()=>{CP_ON=!CP_ON;b.classList.toggle('on',CP_ON);try{localStorage.setItem('coinCP',CP_ON?'1':'0')}catch(e){}drawChart()};
+})();
+</script>
 <script>
 /* ===== Lệnh hợp lệ: CHoCH/MSS + FVG, nến quay lại test FVG rồi giá đi đúng hướng ===== */
 const MS_LOOK=30;
