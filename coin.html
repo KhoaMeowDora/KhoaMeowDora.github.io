@@ -189,7 +189,7 @@ details.ind summary::-webkit-details-marker{display:none}
 .mfoot .okb{background:#131722;color:#fff;border-color:#131722}
 .mbox .btn{background:#fff;color:#131722;border:1px solid #e0e3eb;border-radius:10px;font:inherit;padding:6px 12px;cursor:pointer}
 .off{display:none!important}
-#toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(440px,92vw);background:#131722;color:#fff;padding:10px 14px;border-radius:14px;font:12px/1.5 "DejaVu Sans Mono",Menlo,Consolas,monospace;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;display:none}
+#toast{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(440px,92vw);background:#131722;color:#fff;padding:10px 14px;border-radius:14px;font:12px/1.5 "DejaVu Sans Mono",Menlo,Consolas,monospace;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;display:none}
 #toast b{color:#4dff7a}
 
 .stab{background:none;border:0;padding:10px 12px;cursor:pointer;color:#787b86;border-bottom:2px solid transparent;white-space:nowrap;font:inherit}
@@ -201,6 +201,8 @@ details.ind summary::-webkit-details-marker{display:none}
 .pick{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
 .pickL{flex:1 1 320px;min-width:0}
 .pickR{flex:1 1 300px;min-width:0}
+.good-scroll{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.good-row small{font-size:11px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,6 +215,9 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div class="pick">
  <div class="pickL">
+ <div class="sec">LỆNH ĐẸP <span id="gtl"></span></div>
+ <div class="tb" id="good"></div>
+ <div class="ctl"><button type="button" class="btn" id="goodMore" style="display:none">Xem thêm</button></div>
  <div class="sec">CHỌN COIN</div>
  <div class="ctl"><label>Tìm</label><input id="symq" placeholder="gõ tên coin, ví dụ PEPE" autocomplete="off" autocapitalize="characters" style="width:190px"></div>
  <div class="ctl"><label>Coin</label><select id="sym"></select></div>
@@ -1866,35 +1871,63 @@ $('n_perm').onclick=()=>{
  Notification.requestPermission().then(pm=>toast(pm==='granted'?'Đã cho phép thông báo trình duyệt':'Trình duyệt chưa cho phép thông báo'));
 };
 async function fetchSeries(c){return iv==='10m'?agg10(await viaEx('klines',c,'5m',FETCH)):await viaEx('klines',c,iv,FETCH)}
+/* ---- LỆNH ĐẸP: danh sách còn hiệu lực (lưu localStorage 'coinGood'), tự xóa khi hết hiệu lực ---- */
+let GOOD=[],GOOD_MORE=false;
+try{GOOD=JSON.parse(localStorage.getItem('coinGood')||'[]');if(!Array.isArray(GOOD))GOOD=[]}catch(e){GOOD=[]}
+function goodSave(){try{localStorage.setItem('coinGood',JSON.stringify(GOOD.slice(-200)))}catch(e){}}
+function drawGood(){
+ const rows=GOOD.filter(g=>g.v===iv).sort((x,y)=>y.t-x.t);     /* lệnh của khung đang chọn, mới nhất trước */
+ $('gtl').textContent=iv+' · '+rows.length+' lệnh';
+ const shown=GOOD_MORE?rows:rows.slice(0,10);
+ $('good').className=GOOD_MORE?'tb good-scroll':'tb';
+ $('good').innerHTML=rows.length?shown.map(g=>'<div class="pr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'" style="flex-wrap:wrap">'+
+  '<span class="n">'+g.c+' <small class="'+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small></span>'+
+  '<span class="p">vào '+fp(g.entry)+'</span><span class="d up">RR 1:'+g.rr.toFixed(2)+'</span>'+
+  '<small class="dim" style="flex-basis:100%;padding-left:60px">SL '+fp(g.sl)+(g.tp!=null?' · TP '+fp(g.tp):'')+'</small></div>').join('')
+  :'<div class="pr dim">Chưa có lệnh đẹp còn hiệu lực ở khung '+iv+'</div>';
+ $('goodMore').style.display=rows.length>10?'':'none';
+ $('goodMore').textContent=GOOD_MORE?'Thu gọn':'Xem thêm ('+(rows.length-10)+')';
+}
+$('goodMore').onclick=()=>{GOOD_MORE=!GOOD_MORE;drawGood()};
+$('good').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 async function scanGoodTrades(){
- if(!NOTI.on)return;
- const fresh=[];
+ const iv0=iv,valid=new Set(),scanned=new Set(),fresh=[];
  for(const c of COINS){
   let data;
   try{data=await fetchSeries(c)}catch(e){continue}
+  if(iv!==iv0)return;                                    /* đổi khung giữa chừng: bỏ kết quả cũ */
   if(!data||data.length<41)continue;
-  data=data.slice(0,-1);                                 /* bỏ nến đang chạy: chỉ báo lệnh trên nến đã đóng, tránh báo rồi biến mất */
+  data=data.slice(0,-1);                                 /* bỏ nến đang chạy: chỉ xét nến đã đóng */
   /* smcSetups/pats đọc biến ALL toàn cục, nên tạm đặt ALL = dữ liệu của coin đang quét */
   const saved=ALL;let R=null;
   ALL=data;
   try{R=smcSetups(data)}catch(e){R=null}finally{ALL=saved}
   if(!R)continue;
+  scanned.add(c);
   R.sets.forEach(st=>{
    if(!st.ready)return;
-   const key=[c,iv,st.isL?'L':'S',data[st.z.i].t].join('|');
-   if(NOTIFIED.has(key))return;
-   NOTIFIED.add(key);
-   fresh.push({c,st,side:st.isL?'LONG':'SHORT'});
+   const t=data[st.z.i].t,k=[c,iv0,st.isL?'L':'S',t].join('|');
+   valid.add(k);
+   const row={k,c,v:iv0,side:st.isL?'LONG':'SHORT',t,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr};
+   const old=GOOD.findIndex(g=>g.k===k);
+   if(old>=0)GOOD[old]=row;else GOOD.push(row);
+   if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
   });
  }
+ /* lệnh của khung này ở coin đã quét mà không còn hợp lệ → xóa */
+ GOOD=GOOD.filter(g=>!(g.v===iv0&&scanned.has(g.c)&&!valid.has(g.k)));
+ goodSave();
+ drawGood();
  if(!fresh.length)return;
  saveNoti();
- const lines=fresh.map(({c,st,side})=>'<b>'+c+' '+side+'</b> · vào '+fp(st.entry)+' · SL '+fp(st.sl)+' · RR 1:'+st.rr.toFixed(2)+(st.tp!=null?' · TP '+fp(st.tp):''));
- toast('⚡ Lệnh đẹp ('+iv+'):<br>'+lines.join('<br>'));
+ if(!NOTI.on)return;
+ const lines=fresh.map(g=>'<b>'+g.c+' '+g.side+'</b> · vào '+fp(g.entry)+' · SL '+fp(g.sl)+' · RR 1:'+g.rr.toFixed(2)+(g.tp!=null?' · TP '+fp(g.tp):''));
+ toast('⚡ Lệnh đẹp ('+iv0+'):<br>'+lines.join('<br>'));
  if(NOTI.br&&'Notification' in window&&Notification.permission==='granted'){
-  new Notification('Lệnh đẹp ('+iv+')',{body:fresh.map(({c,st,side})=>c+' '+side+' · vào '+fp(st.entry)).join('\n')});
+  new Notification('Lệnh đẹp ('+iv0+')',{body:fresh.map(g=>g.c+' '+g.side+' · vào '+fp(g.entry)).join('\n')});
  }
 }
+drawGood();
 setTimeout(scanGoodTrades,4000);
 setInterval(scanGoodTrades,60000);
 
@@ -1909,7 +1942,7 @@ $('symq').onchange=e=>{                                      /* nhấn Enter/r�
  if(hit&&hit!==sym){sym=hit;selIdx=-1,selT=0,OFF=0,AUTO=true;fillSym('');drawLive();drawList();pullKl()}else fillSym('');
 };
 $('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();pullKl()};
-$('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()};
+$('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawGood();pullKl();scanGoodTrades()};
 function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
