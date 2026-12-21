@@ -521,7 +521,9 @@ try{Object.assign(CANDLE,JSON.parse(localStorage.getItem('coinCandle')||'{}'))}c
 function cSave(){} /* chỉ lưu khi bấm Ok trong bảng Cài đặt */
 let PLAN=true;
 let LAST_SIGS=[],LIVE_SIG=false;
-const SIG_ROWS=10;               /* số dòng tín hiệu cố định trên biểu đồ */
+const SIG_ROWS=10;
+/* kịch bản CHoCH → quay về: tham số (xem chochSetup) */
+const CH_BARS=60,RETEST_BARS=30,ZONE_ATR=0.5,REQ_SWEEP=true;               /* số dòng tín hiệu cố định trên biểu đồ */
 let LAST_ROWS=[],LAST_MARKS={};   /* các dòng tín hiệu trên biểu đồ + đánh dấu nến/OB */
 let NOTI={on:true,br:false};
 let SIM={on:true,cap:10,lev:5};   /* giả lập: vốn gốc (USDT) và đòn bẩy */
@@ -531,7 +533,7 @@ let CHART={...CHART_DEF};
 const IND_DEF={
  lq:{up:'#3d7a5a',dn:'#b5462f'},
  plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1},
- sig:{up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc',boxUp:'#1f9d55',boxDn:'#e0480f',boxStyle:'dashed',boxW:1.5,obUp:'#1848cc',obDn:'#b22833',obA:.22,obStyle:'solid',obW:1.5}};
+ sig:{up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc',boxUp:'#1f9d55',boxDn:'#e0480f',boxStyle:'dashed',boxW:1.5}};
 function cloneInd(o){return JSON.parse(JSON.stringify(o))}
 function mergeInd(src){const b=cloneInd(IND_DEF);if(src)for(const k in b)Object.assign(b[k],src[k]||{});return b}
 let IND=cloneInd(IND_DEF);
@@ -1254,7 +1256,6 @@ function _smcSetups(a){
  if(eqB)add('neu','EQL (thanh khoản phía dưới) gần nhất: '+fp(eqB.lvl)+' ('+dist(eqB.lvl)+')');
 
  }
- const lh=[S.lastH,I.lastH].filter(Boolean),ll=[S.lastL,I.lastL].filter(Boolean);
  /* ---- logic pro trade ---- */
  const lowTF=['1m','5m','10m','15m'].includes(iv);
  const HS=smcStruct(smcAgg(a,4),3).trend;               /* xu hướng khung lớn (gộp 4 nến) */
@@ -1264,73 +1265,38 @@ function _smcSetups(a){
   if(S.lastL.x)for(let j=S.lastH.i;j<n;j++)rLo=Math.min(rLo,a[j].l);   /* đáy đã bị phá: lấy đáy thấp nhất của nhịp */
  }
  const hasRange=S.lastH&&S.lastL&&rHi>rLo;
- const mid=hasRange?(rHi+rLo)/2:null;                  /* mức cân bằng của biên swing hiện tại */
- const swS=[...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-12);
- const swUp=swS.some(x=>x.up), swDn=swS.some(x=>!x.up); /* đã quét thanh khoản đáy / đỉnh gần đây */
- const confUp=evs.some(e=>e.up&&e.tag==='CHoCH')||[n-3,n-2,n-1].some(i=>smcDisp(a,i)>0);
- const confDn=evs.some(e=>!e.up&&e.tag==='CHoCH')||[n-3,n-2,n-1].some(i=>smcDisp(a,i)<0);
- const kzOk=kzAt(L.t).length>0;
- const EQP=smcEQ(a);
- const setup=isL=>{
-  const name=isL?'LONG':'SHORT';
-  const trTxt=S.trend===1?'tăng':S.trend===-1?'giảm':'chưa rõ';
-  const tOk=isL?S.trend===1:S.trend===-1;
-  const htfOk=isL?HS===1:HS===-1;
-  /* danh sách OB ứng viên: OB đang bị chạm trước, rồi các OB chưa chạm theo thứ tự gần giá nhất */
-  const ahead=obs.filter(o=>o.up===isL&&!touched.includes(o)&&(isL?o.top<px:o.bot>px)).sort((x,y)=>isL?y.top-x.top:x.bot-y.bot);
-  const list=[...touched.filter(o=>o.up===isL),...ahead].slice(0,6);
-  if(!list.length)return {isL,none:true,reason:'Chưa có OB '+(isL?'tăng':'giảm')+' phù hợp để vào lệnh.'};
-  if(!tOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': cấu trúc swing đang '+trTxt+', không cùng hướng.'};
-  if(!htfOk)return {isL,none:true,reason:'Chưa có kịch bản '+name+': xu hướng khung lớn đang '+(HS===1?'tăng':HS===-1?'giảm':'chưa rõ')+', không cùng hướng.'};
-  const swAll=[...smcSweeps(a,5),...smcSweeps(a,15)], conf0=isL?confUp:confDn;
-  /* đánh giá một OB: trả về kịch bản hoặc {why} nếu OB này không dùng được */
-  const tryZ=z=>{
-   const hit=touched.includes(z);
-   /* quét thanh khoản phải dẫn tới OB này (xảy ra quanh lúc OB hình thành); CHoCH/displacement chỉ tính khi giá đang chạm OB */
-   const swOk=swAll.some(x=>x.up===isL&&x.i>=z.i-3&&x.i<=z.b), conf=hit&&conf0;
-   /* 1) OB đã bị giá chạm trước đó thì đã bị tiêu thụ (mitigated), chỉ ưu tiên OB còn "tươi" */
-   for(let j=z.b+1;j<(hit?n-1:n);j++)if(a[j].l<=z.top&&a[j].h>=z.bot)return {why:'OB đã bị giá chạm trước đó (không còn tươi)'};
-   const entry=hit?px:(isL?z.top:z.bot);
-   const buf=Math.max(entry*.002,.5*smcATR(a,14));   /* đệm SL: tối thiểu 0.2% hoặc nửa ATR */
-   const sl=isL?z.bot-buf:z.top+buf;
-   /* 2) chốt lời: thanh khoản (EQH/EQL) hoặc đỉnh/đáy swing CHƯA bị phá cùng phía */
-   const liq=EQP.filter(e=>isL?(e.H&&e.lvl>entry):(!e.H&&e.lvl<entry)).map(e=>e.lvl);
-   const pivs=(isL?lh:ll).filter(p=>!p.x).map(p=>p.p).filter(p=>isL?p>entry:p<entry);
-   let cands=[...liq,...pivs];
-   if(!cands.length)return {why:'không còn mục tiêu thanh khoản phía '+(isL?'trên':'dưới')};
-   /* 3) lệnh chờ chưa khớp mà giá đã chạm mục tiêu kể từ khi OB hình thành = mục tiêu đó đã lỡ */
-   if(!hit)cands=cands.filter(t=>{for(let j=z.i+1;j<n;j++)if(isL?a[j].h>=t:a[j].l<=t)return false;return true});
-   if(!cands.length)return {why:'các mục tiêu đã bị giá chạm khi chưa khớp lệnh (kèo đã lỡ)'};
-   cands.sort((x,y)=>isL?x-y:y-x);
-   const r0=Math.abs(entry-sl);   /* chọn mục tiêu gần nhất cho RR >= 1.5, không có thì RR >= 1 */
-   const tp=cands.find(t=>Math.abs(t-entry)>=1.5*r0)??cands.find(t=>Math.abs(t-entry)>=r0)??cands[0];
-   const risk=Math.abs(entry-sl)/entry*100;
-   const reward=Math.abs(tp-entry)/entry*100;
-   const rr=risk>0?reward/risk:null;
-   const mid2=mid;
-   if(!(mid2!=null&&(isL?entry<=mid2:entry>=mid2)))return {why:'giá chưa ở vùng '+(isL?'Discount':'Premium')+' so với cân bằng swing'};
-   if(rr==null||rr<1)return {why:'RR '+(rr==null?'chưa xác định':'1:'+rr.toFixed(2))+' chưa đạt 1:1'};
-   const missing=[];
-   if(!hit)missing.push('chạm OB');
-   if(!swOk)missing.push('quét thanh khoản');
-   if(!conf)missing.push('CHoCH/displacement');
-   if(lowTF&&!kzOk)missing.push('killzone');
-   const ready=missing.length===0;
-   const checks=[['Cấu trúc swing cùng hướng',true],['Khung lớn cùng hướng',true],['OB còn tươi (chưa bị chạm trước đó)',true],['Giá ở vùng '+(isL?'Discount':'Premium'),true],['RR 1:'+rr.toFixed(2)+' (tối thiểu 1:1)',true],
-    ['Giá chạm OB',hit],['Quét thanh khoản '+(isL?'đáy':'đỉnh')+' dẫn tới OB',swOk],['CHoCH hoặc displacement '+(isL?'tăng':'giảm'),conf]];
-   if(lowTF)checks.push(['Đang trong killzone',kzOk]);
-   return {isL,z,hit,entry,sl,tp,risk,reward,rr,sg:swOk&&conf,ready,missing,checks,dist:(entry/px-1)*100,notes:[]};
-  };
-  const notes=[];
-  for(const z of list){
-   const r=tryZ(z);
-   if(!r.why){r.notes=notes;return r}
-   notes.push(fp(z.bot)+' – '+fp(z.top)+': '+r.why);
-  }
-  return {isL,none:true,reason:'Chưa có kịch bản '+name+' hợp lệ. Đã loại: '+notes.join(' · ')+'. Chờ OB mới hình thành.'};
+ /* kịch bản LONG/SHORT: CHoCH → cú đẩy → quay về mức CHoCH vừa phá → đi tiếp (không dùng OB) */
+ const chochSetup=isL=>{
+  const name=isL?'LONG':'SHORT',sg=isL?1:-1,atr=smcATR(a,14);
+  const ev=[...I.ev,...S.ev].filter(e=>e.tag==='CHoCH'&&e.up===isL&&e.to>=n-CH_BARS).sort((x,y)=>y.to-x.to)[0];
+  if(!ev)return {isL,none:true,reason:'Chưa có CHoCH '+(isL?'tăng':'giảm')+' trong '+CH_BARS+' nến gần nhất.'};
+  const ec=ev.to,lvl=ev.p,entry=lvl+sg*ZONE_ATR*atr;
+  /* 1) có quét thanh khoản phía đối diện ngay trước CHoCH (đáy trước CHoCH tăng, đỉnh trước CHoCH giảm) */
+  const sweepOk=[...smcSweeps(a,5),...smcSweeps(a,15)].some(x=>x.up===isL&&x.i>=ec-20&&x.i<=ec);
+  if(REQ_SWEEP&&!sweepOk)return {isL,none:true,reason:'Chưa có quét thanh khoản '+(isL?'đáy':'đỉnh')+' trước CHoCH '+fp(lvl)+'.'};
+  /* 2) giá đóng xuyên mức CHoCH bất cứ lúc nào = kịch bản hỏng */
+  for(let j=ec+1;j<n;j++)if(isL?a[j].c<lvl:a[j].c>lvl)return {isL,none:true,reason:'Giá đã đóng '+(isL?'dưới':'trên')+' mức CHoCH '+fp(lvl)+': kịch bản '+name+' hỏng.'};
+  /* 3) đỉnh (đáy) đầu tiên của cú đẩy = pivot đã xác nhận đầu tiên sau CHoCH */
+  const pv=smcPivList(a,5).filter(q=>q.H===isL&&q.i>ec).sort((x,y)=>x.i-y.i)[0];
+  if(!pv)return {isL,none:true,reason:'Chưa có đỉnh cú đẩy sau CHoCH '+fp(lvl)+' (chờ cấu trúc xác nhận).'};
+  const P=pv.i,ext=pv.p;
+  /* 4) quay về: lần đầu giá chạm vùng vào lệnh SAU đỉnh cú đẩy */
+  let tj=-1;
+  for(let j=P+1;j<n;j++)if(isL?a[j].l<=entry:a[j].h>=entry){tj=j;break}
+  if(tj<0&&n-1-P>RETEST_BARS)return {isL,none:true,reason:'Quá '+RETEST_BARS+' nến sau đỉnh cú đẩy mà giá chưa quay về '+fp(entry)+': kèo đã lỡ.'};
+  const hit=tj>=0;
+  /* 4) SL dưới mức CHoCH một đệm; TP là đỉnh (đáy) của cú đẩy, nếu RR < 1:1.5 thì kéo TP ra đủ 1:1.5 */
+  const buf=Math.max(entry*.002,.5*atr),sl=lvl-sg*buf,risk=Math.abs(entry-sl);
+  let tp=ext,reward=sg*(tp-entry);
+  if(reward<1.5*risk){tp=entry+sg*1.5*risk;reward=1.5*risk}
+  const rr=risk>0?reward/risk:null;
+  const missing=[];
+  if(!hit)missing.push('chờ giá quay về '+fp(entry));
+  const checks=[['CHoCH '+(isL?'tăng':'giảm')+' tại '+fp(lvl),true],['Quét thanh khoản '+(isL?'đáy':'đỉnh')+' trước CHoCH',sweepOk],['Giá quay về vùng vào lệnh',hit],['RR 1:'+rr.toFixed(2)+' (tối thiểu 1:1.5)',rr>=1.5]];
+  return {isL,z:{i:ec,top:Math.max(entry,lvl),bot:Math.min(entry,lvl)},hit,entry,sl,tp,risk:risk/entry*100,reward:reward/entry*100,rr,sg:true,ready:hit,missing,checks,dist:(entry/px-1)*100,notes:[],lvl,ext};
  };
+ const SETS=[chochSetup(true),chochSetup(false)];
  /* ===== CÁC DÒNG TÍN HIỆU CỐ ĐỊNH TRÊN BIỂU ĐỒ (SIG_ROWS dòng, quan trọng nhất xếp trước) + đánh dấu lên nến/OB ===== */
- const SETS=[setup(true),setup(false)];
  let rows6=[],marks={};
  try{
   const hm=j=>(iv==='1d'||iv==='1w'||iv==='1M')?dlab(a[j].t):tlab(a[j].t);
@@ -1367,7 +1333,6 @@ function _smcSetups(a){
    const pr=tc?98:(dd<=0.5?78:dd<=1.5?62:dd<=3?42:28);
    const rng=fp(o.bot)+'–'+fp(o.top);
    push(pr,tc?(up?'up':'dn'):'neu',tc?'Đang chạm '+nm+' '+rng+' · nến '+hm(o.i):nm+' gần nhất '+rng+' ('+dist(edge)+') · nến '+hm(o.i));
-   marks[up?'obU':'obD']={o,hit:!!tc,txt:nm+' '+rng+(tc?'':' ('+dist(edge)+')')};
   });
   /* 5) cấu trúc BOS / CHoCH mới nhất */
   const evAll=[...I.ev,...S.ev].sort((x,y)=>x.to-y.to),le=evAll[evAll.length-1];
@@ -1534,21 +1499,6 @@ function sigDraw(g,start,end,step,TP,W,Y){
  });
 }
 /* đánh dấu OB tăng/giảm gần nhất lên biểu đồ (vẽ dưới nến) */
-function markZoneDraw(g,start,end,step,W,Y,TP,H){
- const M=LAST_MARKS;if(!M||!ALL.length)return;
- [['obU',IND.sig.obUp,'OB↑ gần nhất'],['obD',IND.sig.obDn,'OB↓ gần nhất']].forEach(([k,c,nm])=>{
-  const m=M[k];if(!m)return;const o=m.o;
-  const ya=Y(o.top),yb=Y(o.bot),yt=Math.min(ya,yb),yd=Math.max(ya,yb);
-  if(yd<TP||yt>TP+H)return;                       /* nằm ngoài khung giá: có nhãn mũi tên ở mép (markEdgeDraw) */
-  const x=Math.max(0,(o.i-start)*step),h=Math.max(3,yd-yt);
-  g.fillStyle=hexA(c,IND.sig.obA);g.fillRect(x,yt,W-x,h);
-  g.strokeStyle=c;g.lineWidth=IND.sig.obW+(m.hit?.5:0);g.setLineDash(dashOf(IND.sig.obStyle));g.strokeRect(x+.5,yt+.5,W-x-1,h-1);g.setLineDash([]);
-  g.fillStyle=c;g.font='bold 9px "DejaVu Sans Mono",Menlo,Consolas,monospace';g.textAlign='right';g.textBaseline='alphabetic';
-  g.fillText(nm,W-6,Math.max(yt-3,TP+10));
- });
- g.textBaseline='middle';
-}
-/* khoanh nến/mô hình nến vừa đóng (ví dụ Nhấn chìm giảm) để thấy đúng là nến nào */
 function markCandleDraw(g,start,end,step,W,Y,TP,H){
  const m=LAST_MARKS&&LAST_MARKS.candle;if(!m||!ALL.length||m.i1<start||m.i0>=end)return;
  let hi=-Infinity,lo=Infinity;
@@ -1563,19 +1513,6 @@ function markCandleDraw(g,start,end,step,W,Y,TP,H){
  pill(g,xr,yy,txt,c);
 }
 /* OB nằm ngoài khung giá đang xem: ghim mũi tên ở mép trên/dưới kèm vùng giá và khoảng cách */
-function markEdgeDraw(g,W,Y,TP,H){
- const M=LAST_MARKS;if(!M||!ALL.length)return;
- let nu=0,nd=0;
- [['obU',IND.sig.obUp],['obD',IND.sig.obDn]].forEach(([k,c])=>{
-  const m=M[k];if(!m)return;const o=m.o;
-  const ya=Y(o.top),yb=Y(o.bot),yt=Math.min(ya,yb),yd=Math.max(ya,yb);
-  if(!(yd<TP||yt>TP+H))return;
-  const above=yd<TP;
-  const yy=above?TP+10+(nu++)*15:TP+H-10-(nd++)*15;
-  pill(g,W-4,yy,(above?'▲ ':'▼ ')+m.txt,c);
- });
-}
-try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{drawChart()}catch(e){}})}catch(e){}
 function rrect(g,x,y,w,h,r){                     /* hình chữ nhật bo góc (toạ độ pixel thiết bị) */
  if(r<=.5){g.fillRect(x,y,w,h);return}
  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill();
@@ -1639,7 +1576,7 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
  g.save();g.beginPath();g.rect(0,TP,W,H);g.clip();
  const si=selT?VK.findIndex(k=>k.t===selT):-1;
  LBX=[];const C2={start,step,W,H,TP,Y},SCF=smcCandle();
- smcDraw(g,C2);ictDraw(g,C2);planDraw(g,start,end,step,W,Y);lqDraw(g,start,end,step,W,Y);markZoneDraw(g,start,end,step,W,Y,TP,H);
+ smcDraw(g,C2);ictDraw(g,C2);planDraw(g,start,end,step,W,Y);lqDraw(g,start,end,step,W,Y);
  /* vẽ nến theo pixel thiết bị thật (không làm tròn theo pixel CSS) để nét trên màn hình dpr cao */
  g.setTransform(1,0,0,1,0,0);
  const wpx=Math.max(1,Math.round(dx*.75)),bpx=Math.max(1,Math.round(dx*.5));
@@ -1666,7 +1603,7 @@ g.font=CHART.textSize+'px "DejaVu Sans Mono",Menlo,Consolas,monospace';
   else if(f.t==='dn'){const y=Y(k.h)-4;g.fillStyle='#ff6d00';g.moveTo(x,y);g.lineTo(x-r,y-r*1.6);g.lineTo(x+r,y-r*1.6);g.closePath();g.fill()}
   else{g.fillStyle='#8a8a8a';g.arc(x,Y(k.h)-6,r*.7,0,7);g.fill()}
  });
- markCandleDraw(g,start,end,step,W,Y,TP,H);markEdgeDraw(g,W,Y,TP,H);
+ markCandleDraw(g,start,end,step,W,Y,TP,H);
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
  const L=ALL[ALL.length-1],yl=Y(AN.k===sym+'|'+iv&&AN.t===L.t?AN.c:L.c),col=L.c>=L.o?'#3d7a5a':'#b5462f',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
@@ -1867,7 +1804,7 @@ function indOpts(t){
 }
 const IND_UI=[
  ['indStyle','Quét thanh khoản (LQ)','lq',[['Màu tăng','up','color'],['Màu giảm','dn','color']]],
- ['indStyle','Tín hiệu trên biểu đồ (danh sách dòng, khung nến, OB gần nhất)','sig',[['Chấm dòng tăng','up','color'],['Chấm dòng giảm','dn','color'],['Chấm dòng trung lập','neu','color'],['Màu chữ','tx','color'],['Màu nền khung','bg','color'],['Khung nến: màu tăng','boxUp','color'],['Khung nến: màu giảm','boxDn','color'],['Khung nến: kiểu nét','boxStyle','dash'],['Khung nến: độ dày','boxW','width'],['OB gần nhất: màu tăng','obUp','color'],['OB gần nhất: màu giảm','obDn','color'],['OB gần nhất: độ đậm nền','obA','alpha'],['OB gần nhất: kiểu nét','obStyle','dash'],['OB gần nhất: độ dày','obW','width']]],
+ ['indStyle','Tín hiệu trên biểu đồ (danh sách dòng, khung nến)','sig',[['Chấm dòng tăng','up','color'],['Chấm dòng giảm','dn','color'],['Chấm dòng trung lập','neu','color'],['Màu chữ','tx','color'],['Màu nền khung','bg','color'],['Khung nến: màu tăng','boxUp','color'],['Khung nến: màu giảm','boxDn','color'],['Khung nến: kiểu nét','boxStyle','dash'],['Khung nến: độ dày','boxW','width']]],
  ['planStyle','LONG / SHORT (đường vào, SL, TP)','plan',[['Màu LONG','long','color'],['Màu SHORT','short','color'],['Đường vào','entry','color'],['Đường cắt lỗ (SL)','sl','color'],['Đường chốt lời (TP)','tp','color'],['Kiểu nét','style','dash'],['Độ dày','w','width']]]];
 IND_UI.forEach(([host,title,key,rows])=>{
  const d=document.createElement('details');
