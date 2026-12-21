@@ -198,6 +198,9 @@ details.ind summary::-webkit-details-marker{display:none}
 #ictModal .mrow>span:first-child,#smcModal .mrow>span:first-child{flex:1}
 #ictModal .mbox input[type=number]{width:64px}#smcModal .mbox input[type=number]{width:72px}
 #ictModal .mbox select,#smcModal .mbox select{max-width:170px}
+.pick{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.pickL{flex:1 1 320px;min-width:0}
+.pickR{flex:1 1 300px;min-width:0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -208,6 +211,8 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="title">Thống Kê Coin</div>
  <div class="dim"><span id="clk"></span> · giá hợp đồng tương lai vĩnh cửu Bybit · <span id="st">đang tải…</span></div>
 
+ <div class="pick">
+ <div class="pickL">
  <div class="sec">CHỌN COIN</div>
  <div class="ctl"><label>Tìm</label><input id="symq" placeholder="gõ tên coin, ví dụ PEPE" autocomplete="off" autocapitalize="characters" style="width:190px"></div>
  <div class="ctl"><label>Coin</label><select id="sym"></select></div>
@@ -215,6 +220,12 @@ details.ind summary::-webkit-details-marker{display:none}
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
  <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300"><button type="button" id="p">+</button></div></div>
  <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
+ </div>
+ <div class="pickR">
+  <div class="sec">BIẾN ĐỘNG MẠNH 24H <span>top 10 · chạm để chọn</span></div>
+  <div class="tb" id="movers"></div>
+ </div>
+ </div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
  <div id="live" class="t">…</div>
@@ -434,12 +445,18 @@ function drawList(){
   return '<div class="pr'+(c===sym?' on':'')+'" data-c="'+c+'"><span class="n">'+c+' <small class="dim">'+(k.src||'')+'</small></span><span class="p">'+fp(k.lastPrice)+'</span><span class="d '+cls(ch)+'">'+pc(ch)+'</span></div>';
  }).join('')||'<div class="pr">Chưa có dữ liệu</div>';
 }
+/* Top 10 coin biến động mạnh nhất 24h (xếp theo |% thay đổi|), chỉ tính coin có khối lượng */
+function drawMovers(){
+ const rows=Object.keys(TK).map(c=>{const k=TK[c];return {c,k,ch:(+k.lastPrice/+k.openPrice-1)*100}})
+  .filter(x=>isFinite(x.ch)&&+x.k.quoteVolume>0).sort((x,y)=>Math.abs(y.ch)-Math.abs(x.ch)).slice(0,10);
+ $('movers').innerHTML=rows.length?rows.map(x=>'<div class="pr'+(x.c===sym?' on':'')+'" data-c="'+x.c+'"><span class="n">'+x.c+'</span><span class="p">'+fp(x.k.lastPrice)+'</span><span class="d '+cls(x.ch)+'">'+pc(x.ch)+'</span></div>').join(''):'<div class="pr">Chưa có dữ liệu</div>';
+}
 async function pullTk(){
  if(document.hidden)return;
  try{
   TK=await viaEx('ticks');
   buildUni();
-  drawLive();drawList();
+  drawLive();drawList();drawMovers();
   if(TK[sym]){applyTick(+TK[sym].lastPrice);liveUi()}
   setSt(true,'cập nhật '+new Date().toLocaleTimeString('en-GB',TZ)+' · nguồn '+EX[EXI].name+(Date.now()-WSOK<5000?' · trực tiếp':''));
  }catch(e){setSt(false,'không lấy được giá ('+e.message+'), sẽ thử lại')}
@@ -1959,7 +1976,9 @@ $('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()
 function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
-$('list').onclick=e=>{const r=e.target.closest('.pr');if(!r||!r.dataset.c)return;sym=r.dataset.c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();pullKl()};
+function pickCoin(c){sym=c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();drawMovers();pullKl()}
+$('list').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
+$('movers').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 
 /* ---- giả lập lãi/lỗ: lệnh chờ tự khớp khi giá chạm điểm vào, rồi tự tính lãi/lỗ cho tới khi chạm SL hoặc TP ---- */
 /* Khối lượng = vốn gốc x đòn bẩy / giá vào. Chưa tính phí và funding. Khi nến chạm cả SL và TP cùng lúc thì tính SL (thận trọng). */
@@ -2040,7 +2059,7 @@ function renderPaper(){
  });
  const H=PAPER.hist,HC=H.filter(h=>!h.c),tot=HC.reduce((s,h)=>s+h.pnl,0),w=HC.filter(h=>h.pnl>0).length;
  const tm=t=>{const d=new Date(t),z=n=>(n<10?'0':'')+n;return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())};
- const last=H.slice(-30).reverse().map(h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' · chưa khớp, đã hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · chạm '+h.why+' · <b class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</b></span></div>').join('');
+ const last=H.slice(-5).reverse().map(h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' · chưa khớp, đã hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · chạm '+h.why+' · <b class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</b></span></div>').join('');
  paperVis(LIVE_SIG||H.length>0||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open'));
  el.innerHTML='<div class="al-list">'+(rows.join('')||(LIVE_SIG?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>':''))+'</div>'+
   (H.length?'<div class="al-sub">LỊCH SỬ LONG/SHORT · tổng <span class="'+cls(tot)+'">'+fm(tot)+'</span> · thắng '+w+' · thua '+(HC.length-w)+' · hủy '+(H.length-HC.length)+'</div><div class="al-list">'+last+'</div>':'')+
