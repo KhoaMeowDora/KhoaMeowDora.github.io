@@ -16,7 +16,7 @@ Yêu cầu của chủ dự án:
    LQ gần nhất, EQH/EQL gần nhất, killzone (khung ≤15m), một kế hoạch lệnh.
 3. Mọi lựa chọn (màu nến, bật/tắt chỉ báo và từng lớp con, kế hoạch lệnh)
    phải được LƯU trên máy (localStorage key 'coinSettings') và đọc lại khi mở trang.
-4. Số nến hiển thị mặc định: 120 (thu phóng được 10–300 bằng chụm 2 ngón, lăn chuột hoặc nút +/−). App tải tối đa 1000 nến/khung từ Bybit (giới hạn API). Chỉ dùng MỘT nguồn dữ liệu: Bybit (linear USDT perpetual). Danh sách coin lấy trực tiếp từ Bybit (hàm buildUni/fillSym): toàn bộ coin USDT perpetual xếp theo khối lượng 24h, có ô tìm; bảng giá và quét thông báo dùng 12 coin đầu (COINS); "Chạy tất cả coin" của backtest dùng top N (ô bt_top, mặc định 20, tối đa 50).
+4. Số nến hiển thị mặc định: 120 (thu phóng được 10–300 bằng chụm 2 ngón, lăn chuột hoặc nút +/−). App tải tối đa 1000 nến/khung từ Bybit (giới hạn API). Chỉ dùng MỘT nguồn dữ liệu: Bybit (linear USDT perpetual). Danh sách coin lấy trực tiếp từ Bybit (hàm buildUni/fillSym): toàn bộ coin USDT perpetual xếp theo khối lượng 24h, có ô tìm; bảng giá dùng 12 coin đầu (COINS); quét Lệnh Đẹp dùng top SCAN_TOP coin (mặc định 300, chỉnh trong tab Thông báo); "Chạy tất cả coin" của backtest dùng top N (ô bt_top, mặc định 20, tối đa 50).
 5. Biểu đồ: nến tăng/giảm có màu chỉnh được; nền kiểu giấy; trục giá không bị cắt;
    người dùng có thể vuốt sang trái để thấy vùng trống bên phải (RB).
 6. Kịch bản LONG/SHORT (logic pro trade) chỉ hiện khi: swing cùng hướng, xu hướng khung lớn (gộp 4 nến) cùng hướng,
@@ -215,7 +215,7 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div class="pick">
  <div class="pickL">
- <div class="sec">LỆNH ĐẸP <span id="gtl"></span></div>
+ <div class="sec">LỆNH ĐẸP <span id="gtl"></span> <small class="dim" id="gprog"></small></div>
  <div class="tb" id="good"></div>
  <div class="ctl"><button type="button" class="btn" id="goodMore" style="display:none">Xem thêm</button></div>
  <div class="sec">CHỌN COIN</div>
@@ -329,10 +329,11 @@ details.ind summary::-webkit-details-marker{display:none}
     <div class="mrow"><span>Lịch sử giả lập</span><button type="button" class="btn" id="p_clear">Xóa</button></div>
    </div>
   <div class="mpane" id="pNoti" style="display:none">
-    <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp ở tất cả coin trong app</b></label>
+    <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp (quét top coin Bybit theo khối lượng, mặc định 300)</b></label>
     <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
     <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
-    <div class="mrow"><span>Quét mỗi 60 giây theo khung đang chọn. Chỉ báo lệnh mới, không lặp lại.</span></div>
+    <div class="mrow"><span>Số coin quét (khối lượng 24h cao nhất, tối đa 500)</span><input type="number" id="n_top" min="12" max="500" step="1"></div>
+    <div class="mrow"><span>Quét lại mỗi 60 giây theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
    </div>
   </div>
   <div class="mfoot"><button type="button" id="mReset">Mặc định</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
@@ -358,7 +359,7 @@ details.ind summary::-webkit-details-marker{display:none}
 <div id="toast" title="Bấm để đóng"></div>
 <script>
 const COINS_DEF=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];   /* danh sách dự phòng khi chưa tải được toàn bộ coin từ Bybit */
-let COINS=COINS_DEF.slice(),UNI=[];   /* UNI: mọi coin USDT perpetual của Bybit xếp theo khối lượng 24h; COINS: 12 coin khối lượng cao nhất (bảng giá + quét thông báo) */
+let COINS=COINS_DEF.slice(),UNI=[];   /* UNI: mọi coin USDT perpetual của Bybit xếp theo khối lượng 24h; COINS: 12 coin khối lượng cao nhất (chỉ bảng giá); quét Lệnh Đẹp dùng UNI.slice(0,SCAN_TOP) */
 let sym='BTC',iv='1d',N=120,FETCH=1000,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false;
 const $=id=>document.getElementById(id);
 /* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
@@ -1833,7 +1834,7 @@ $('planReset').onclick=()=>{IND.plan=cloneInd(IND_DEF.plan);syncInd();drawChart(
 syncInd();
 function snapState(){return JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND})}
 function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);PLAN=d.plan;Object.assign(CHART,d.chart);Object.assign(NOTI,d.noti);if(d.sim)Object.assign(SIM,d.sim);IND=mergeInd(d.ind)}
-function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev}
+function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev;$('n_top').value=SCAN_TOP}
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
@@ -1855,10 +1856,10 @@ document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
 syncSet();
 
 
-/* ---- báo lệnh đẹp: quét tất cả coin trong app theo khung đang chọn, báo khi có lệnh mới ---- */
+/* ---- báo lệnh đẹp: quét top SCAN_TOP coin (mặc định 300) theo khung đang chọn, báo khi có lệnh mới ---- */
 const NOTIFIED=new Set();
 try{JSON.parse(localStorage.getItem('coinNotified')||'[]').forEach(k=>NOTIFIED.add(k))}catch(e){}
-function saveNoti(){try{localStorage.setItem('coinNotified',JSON.stringify([...NOTIFIED].slice(-200)))}catch(e){}}
+function saveNoti(){try{localStorage.setItem('coinNotified',JSON.stringify([...NOTIFIED].slice(-3000)))}catch(e){}}
 function toast(html){
  const t=$('toast');t.innerHTML=html;t.style.display='block';
  clearTimeout(toast._h);toast._h=setTimeout(()=>{t.style.display='none'},15000);
@@ -1874,7 +1875,7 @@ async function fetchSeries(c){return iv==='10m'?agg10(await viaEx('klines',c,'5m
 /* ---- LỆNH ĐẸP: danh sách còn hiệu lực (lưu localStorage 'coinGood'), tự xóa khi hết hiệu lực ---- */
 let GOOD=[],GOOD_MORE=false;
 try{GOOD=JSON.parse(localStorage.getItem('coinGood')||'[]');if(!Array.isArray(GOOD))GOOD=[]}catch(e){GOOD=[]}
-function goodSave(){try{localStorage.setItem('coinGood',JSON.stringify(GOOD.slice(-200)))}catch(e){}}
+function goodSave(){try{localStorage.setItem('coinGood',JSON.stringify(GOOD.slice(-1500)))}catch(e){}}
 function drawGood(){
  const rows=GOOD.filter(g=>g.v===iv).sort((x,y)=>y.t-x.t);     /* lệnh của khung đang chọn, mới nhất trước */
  $('gtl').textContent=iv+' · '+rows.length+' lệnh';
@@ -1890,41 +1891,83 @@ function drawGood(){
 }
 $('goodMore').onclick=()=>{GOOD_MORE=!GOOD_MORE;drawGood()};
 $('good').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
-async function scanGoodTrades(){
- const iv0=iv,valid=new Set(),scanned=new Set(),fresh=[];
- for(const c of COINS){
-  let data;
-  try{data=await fetchSeries(c)}catch(e){continue}
-  if(iv!==iv0)return;                                    /* đổi khung giữa chừng: bỏ kết quả cũ */
-  if(!data||data.length<41)continue;
-  data=data.slice(0,-1);                                 /* bỏ nến đang chạy: chỉ xét nến đã đóng */
-  /* smcSetups/pats đọc biến ALL toàn cục, nên tạm đặt ALL = dữ liệu của coin đang quét */
-  const saved=ALL;let R=null;
-  ALL=data;
-  try{R=smcSetups(data)}catch(e){R=null}finally{ALL=saved}
-  if(!R)continue;
-  scanned.add(c);
-  R.sets.forEach(st=>{
-   if(!st.ready)return;
-   const t=data[st.z.i].t,k=[c,iv0,st.isL?'L':'S',t].join('|');
-   valid.add(k);
-   const row={k,c,v:iv0,side:st.isL?'LONG':'SHORT',t,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr};
-   const old=GOOD.findIndex(g=>g.k===k);
-   if(old>=0)GOOD[old]=row;else GOOD.push(row);
-   if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
-  });
+/* ---- QUÉT NHIỀU COIN: chạy song song vừa phải, tự thử lại khi bị giới hạn tốc độ, không chồng vòng ---- */
+let SCAN_TOP=300;
+try{const v=+localStorage.getItem('coinScanTop');if(v>=12&&v<=500)SCAN_TOP=Math.round(v)}catch(e){}
+$('n_top').onchange=e=>{
+ SCAN_TOP=Math.min(500,Math.max(12,Math.round(+e.target.value)||300));
+ e.target.value=SCAN_TOP;
+ try{localStorage.setItem('coinScanTop',String(SCAN_TOP))}catch(_){}
+};
+const SCAN_CONC=5;                                        /* số coin tải cùng lúc (Bybit cho 600 lệnh/5 giây/IP, 5 luồng rất an toàn) */
+let SCAN_RUN=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchSeriesRetry(c,run){
+ for(let t=0;t<3;t++){
+  try{return await fetchSeries(c)}
+  catch(e){
+   if(SCAN_RUN!==run)throw e;
+   await sleep(1200*(t+1));                              /* bị giới hạn/lỗi mạng: chờ rồi thử lại, tối đa 3 lần */
+  }
  }
- /* lệnh của khung này ở coin đã quét mà không còn hợp lệ → xóa */
- GOOD=GOOD.filter(g=>!(g.v===iv0&&scanned.has(g.c)&&!valid.has(g.k)));
- goodSave();
- drawGood();
- if(!fresh.length)return;
- saveNoti();
- if(!NOTI.on)return;
- const lines=fresh.map(g=>'<b>'+g.c+' '+g.side+'</b> · vào '+fp(g.entry)+' · SL '+fp(g.sl)+' · RR 1:'+g.rr.toFixed(2)+(g.tp!=null?' · TP '+fp(g.tp):''));
- toast('⚡ Lệnh đẹp ('+iv0+'):<br>'+lines.join('<br>'));
- if(NOTI.br&&'Notification' in window&&Notification.permission==='granted'){
-  new Notification('Lệnh đẹp ('+iv0+')',{body:fresh.map(g=>g.c+' '+g.side+' · vào '+fp(g.entry)).join('\n')});
+ throw new Error('lỗi tải '+c);
+}
+async function scanGoodTrades(){
+ if(SCAN_RUN&&SCAN_RUN.iv===iv)return;                   /* vòng trước cùng khung còn chạy: bỏ qua, không chồng */
+ const iv0=iv,run=SCAN_RUN={iv:iv0};                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
+ const list=(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);
+ const valid=new Set(),scanned=new Set(),fresh=[];
+ let next=0,done=0;
+ const prog=$('gprog');
+ const upd=()=>{prog.textContent='· đang quét '+done+'/'+list.length};
+ upd();
+ async function worker(){
+  while(SCAN_RUN===run){
+   const c=list[next++];if(c===undefined)return;
+   let data=null;
+   try{data=await fetchSeriesRetry(c,run)}catch(e){data=null}
+   if(SCAN_RUN!==run)return;
+   done++;if(done%5===0||done===list.length)upd();
+   if(!data||data.length<41)continue;
+   data=data.slice(0,-1);                                /* bỏ nến đang chạy: chỉ xét nến đã đóng */
+   /* smcSetups/pats đọc biến ALL toàn cục: đặt tạm rồi trả lại ngay trong cùng một nhịp (không có await xen giữa) */
+   const saved=ALL;let R=null;
+   ALL=data;
+   try{R=smcSetups(data)}catch(e){R=null}finally{ALL=saved}
+   if(!R)continue;
+   scanned.add(c);
+   R.sets.forEach(st=>{
+    if(!st.ready)return;
+    const t=data[st.z.i].t,k=[c,iv0,st.isL?'L':'S',t].join('|');
+    valid.add(k);
+    const row={k,c,v:iv0,side:st.isL?'LONG':'SHORT',t,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr};
+    const old=GOOD.findIndex(g=>g.k===k);
+    if(old>=0)GOOD[old]=row;else GOOD.push(row);
+    if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
+   });
+   await sleep(0);                                       /* nhường giao diện, tránh đơ khi tính nhiều coin */
+  }
+ }
+ try{
+  await Promise.all(Array.from({length:SCAN_CONC},worker));
+  if(SCAN_RUN!==run)return;
+  /* lệnh của khung này ở coin đã quét mà không còn hợp lệ → xóa; coin lỗi mạng thì giữ nguyên lệnh cũ */
+  GOOD=GOOD.filter(g=>!(g.v===iv0&&scanned.has(g.c)&&!valid.has(g.k)));
+  goodSave();
+  drawGood();
+  prog.textContent='· đã quét '+scanned.size+'/'+list.length+' coin lúc '+tlab(Date.now());
+  if(!fresh.length)return;
+  saveNoti();
+  if(!NOTI.on)return;
+  const MAXL=8,shown=fresh.slice(0,MAXL),more=fresh.length-shown.length;
+  const lines=shown.map(g=>'<b>'+g.c+' '+g.side+'</b> · vào '+fp(g.entry)+' · SL '+fp(g.sl)+' · RR 1:'+g.rr.toFixed(2)+(g.tp!=null?' · TP '+fp(g.tp):''));
+  if(more>0)lines.push('… và '+more+' lệnh nữa (xem mục LỆNH ĐẸP)');
+  toast('⚡ Lệnh đẹp ('+iv0+'):<br>'+lines.join('<br>'));
+  if(NOTI.br&&'Notification' in window&&Notification.permission==='granted'){
+   new Notification('Lệnh đẹp ('+iv0+') · '+fresh.length+' lệnh mới',{body:shown.map(g=>g.c+' '+g.side+' · vào '+fp(g.entry)).join('\n')+(more>0?'\n… và '+more+' lệnh nữa':'')});
+  }
+ }finally{
+  if(SCAN_RUN===run)SCAN_RUN=null;
  }
 }
 drawGood();
