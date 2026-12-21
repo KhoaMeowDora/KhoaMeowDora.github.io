@@ -267,7 +267,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
  <div class="chw" id="chw"><canvas id="cv"></canvas><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
  <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
-  <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bS" title="S: hiện/ẩn Smart Money Concepts">S</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+  <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
  
 
@@ -1320,7 +1320,8 @@ function _smcSetups(a){
  /* MSS của ICT, đổi về cùng dạng sự kiện; chỉ nhận khi nến tại chỉ số đó đúng là đóng xuyên mức */
  let MSS=[];
  const keepALL=ALL;ALL=a;
- if(ICT.on)try{MSS=ictCompute().ms.filter(m=>m.t==='MSS'&&a[m.b]&&(m.bull?a[m.b].c>m.lv:a[m.b].c<m.lv)).map(m=>({tag:'CHoCH',up:m.bull,p:m.lv,from:m.a,to:m.b,src:'ICT'}))}catch(e){MSS=[]}finally{ALL=keepALL}
+ const keepMS=ICT.showMS;if(ICT.on)ICT.showMS=true;                /* logic luôn tính MSS, dù đang ẩn đường vẽ */
+ if(ICT.on)try{MSS=ictCompute().ms.filter(m=>m.t==='MSS'&&a[m.b]&&(m.bull?a[m.b].c>m.lv:a[m.b].c<m.lv)).map(m=>({tag:'CHoCH',up:m.bull,p:m.lv,from:m.a,to:m.b,src:'ICT'}))}catch(e){MSS=[]}finally{ALL=keepALL;ICT.showMS=keepMS}
  const chochSetup=isL=>{
   const name=isL?'LONG':'SHORT',sg=isL?1:-1,atr=smcATR(a,14);
   const ev=[...(SMC.on?[...I.ev,...S.ev]:[]),...MSS].filter(e=>e.tag==='CHoCH'&&e.up===isL&&e.to>=n-CH_BARS).sort((x,y)=>y.to-x.to)[0];
@@ -1582,7 +1583,7 @@ function drawChart(){
   const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle=CHART.bg;g0.fillRect(0,0,w,h);
   g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font='12px monospace';g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
- $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);$('bS').classList.toggle('on',SMC.on);cv.classList.toggle('free',!AUTO);
+ $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);cv.classList.toggle('free',!AUTO);
  const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth,chh=cv.clientHeight;
  if(!cw)return;
  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr)}
@@ -1766,7 +1767,7 @@ function zoomTo(n,x,idx0){
  $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
  $('bA').onclick=()=>{AUTO=!AUTO;if(!AUTO&&RNG){manLo=RNG.tlo;manHi=RNG.thi}drawChart()};
  $('bL').onclick=()=>{LOG=!LOG;AUTO=true;viewSave();drawChart()};
- $('bS').onclick=()=>{const c=$('smcOn');c.checked=!SMC.on;c.dispatchEvent(new Event('change'))};
+ 
  $('bR').onclick=()=>{OFF=0;drawChart()};
  $('bM').onclick=()=>{SHOWPAT=!SHOWPAT;try{localStorage.setItem('coinPat',SHOWPAT?'1':'0')}catch(e){}applyPat();if(KL.length)drawKl()};
  applyPat();
@@ -1833,7 +1834,7 @@ cInit();
 
 /* ---- bảng cài đặt: mỗi lựa chọn được lưu ngay trên máy ---- */
 const CB=[['s_plan',()=>PLAN,v=>{PLAN=v}],['s_sim',()=>SIM.on,v=>{SIM.on=v}]];
-function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});$('bS').classList.toggle('on',SMC.on)}
+function syncSet(){CB.forEach(([id,get])=>{$(id).checked=get()});}
 CB.forEach(([id,get,set])=>{$(id).onchange=e=>{set(e.target.checked);syncSet();drawChart();renderAlerts()}});
 syncSet();
 
