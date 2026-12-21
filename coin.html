@@ -1346,8 +1346,8 @@ function _smcSetups(a){
   if(tj<0&&n-1-P>RETEST_BARS)return {isL,none:true,reason:'Quá '+RETEST_BARS+' nến sau đỉnh cú đẩy mà giá chưa quay về '+fp(entry)+': kèo đã lỡ.'};
   const hit=tj>=0,ft=hit?a[tj].t:0;
   const risk=Math.abs(entry-sl);
-  let tp=ext,reward=sg*(tp-entry);
-  if(reward<1.5*risk){tp=entry+sg*1.5*risk;reward=1.5*risk}
+  const tp=ext,reward=sg*(tp-entry);                        /* TP luôn là đỉnh/đáy cú đẩy trên biểu đồ, không kéo giãn */
+  if(!(reward>=1.5*risk))return {isL,none:true,reason:'TP theo biểu đồ '+fp(tp)+' chưa đủ RR 1:1.5: bỏ kèo.'};
   const rr=risk>0?reward/risk:0;
   if(a.slice(P+1,tj<0?n:tj).some(b=>isL?b.h>=tp:b.l<=tp))return {isL,none:true,reason:'Giá đã chạy tới TP mà không hồi về '+fp(entry)+': kèo đã lỡ.'};
   if(hit&&judge({side:name,ft,sl,tp,lvl:sl},a))return {isL,none:true,reason:'Kèo '+name+' tại '+fp(entry)+' đã xong.'};
@@ -1971,7 +1971,7 @@ function closeOrd(g,r){
 /* ORD = lệnh từ tín hiệu: ft=0 là đang chờ giá chạm điểm vào, ft>0 là đang khớp. Tách hẳn khỏi GOOD (tín hiệu). */
 let ORD=[];
 try{ORD=JSON.parse(localStorage.getItem('coinOrd')||'null')||JSON.parse(localStorage.getItem('coinGood')||'[]').filter(g=>g.ft)}catch(e){ORD=[]}
-ORD=ORD.filter(o=>o.ft||o.v5);   /* bỏ lệnh chờ theo luật cũ */
+ORD=ORD.filter(o=>o.ft||o.v6);   /* bỏ lệnh chờ theo luật cũ */
 function ordSave(){try{localStorage.setItem('coinOrd',JSON.stringify(ORD))}catch(e){}}
 const srcOn=x=>x.src==='ICT'?ICT.on:x.src==='SMC'?SMC.on:true;
 function dropWait(o){ORD=ORD.filter(x=>x!==o);GOOD=GOOD.filter(g=>g.k!==o.k);PAPER.orders=PAPER.orders.filter(x=>x.id!==o.k);paperSave()}
@@ -2128,7 +2128,7 @@ async function scanGoodTrades(){
     if(inHist(k))return;
     const row={k,src:st.src,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px};
     GOOD.push(row);
-    if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v5:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
+    if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v6:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
     if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
    });
    await sleep(0);
@@ -2203,7 +2203,7 @@ function paperSync(R){
  const a=ALL;let ch=false;
  PAPER.orders=PAPER.orders.filter(o=>{
   if(o.sym!==sym||o.iv!==iv||o.st!=='pending')return true;
-  if(!o.v5)return false;
+  if(!o.v6)return false;
   if(o.lvl==null||!a.slice(0,-1).some(b=>b.t>o.ct&&(o.side==='SHORT'?b.c>o.lvl:b.c<o.lvl)))return true;
   PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x:null,why:'HỦY',pnl:0,cap:o.cap,t:Date.now(),c:1});   /* lệnh chờ chưa khớp đã hết hiệu lực: vẫn lưu lại */
   ch=true;return false;
@@ -2212,7 +2212,7 @@ function paperSync(R){
   if(s.none||!s.dt||s.hit||s.tp==null||s.z.i>=a.length-1)return;
   const ot=a[s.z.i].t,id=[sym,iv,s.isL?'L':'S',ot].join('|');
   if(PAPER.orders.some(o=>o.id===id)||PAPER.hist.some(h=>h.id===id))return;
-  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,lvl:s.lvl,v5:1,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry});
+  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,lvl:s.lvl,v6:1,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry});
   ch=true;
  });
  if(ch)paperSave();
