@@ -198,9 +198,21 @@ details.ind summary::-webkit-details-marker{display:none}
 #ictModal .mrow>span:first-child,#smcModal .mrow>span:first-child{flex:1}
 #ictModal .mbox input[type=number]{width:64px}#smcModal .mbox input[type=number]{width:72px}
 #ictModal .mbox select,#smcModal .mbox select{max-width:170px}
-.pick{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
-.pickL{flex:1 1 320px;min-width:0}
-.pickR{flex:1 1 300px;min-width:0}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.pickL,.pickR{min-width:0}
+@media(max-width:640px){
+ .pick{gap:6px}
+ .pick .sec{font-size:12px;line-height:1.3}
+ .pick .sec span{display:block;font-size:10px}
+ .pick .pr{padding:5px 6px;gap:4px;font-size:11px}
+ .pickL .pr .n{flex:1 1 100%;width:auto}
+ .pickL .pr .p{flex:1;text-align:left}
+ .pickL .pr .d{width:auto}
+ .pickL .pr small.dim{padding-left:0 !important}
+ .pickR .pr .n{width:auto;flex:1 1 34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .pickR .pr .p{flex:0 1 auto}
+ .pickR .pr .d{width:52px}
+}
 .good-scroll{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .good-row small{font-size:11px}
 </style>
@@ -218,6 +230,14 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">LỆNH ĐẸP <span id="gtl"></span> <small class="dim" id="gprog"></small></div>
  <div class="tb" id="good"></div>
  <div class="ctl"><button type="button" class="btn" id="goodMore" style="display:none">Xem thêm</button></div>
+ </div>
+ <div class="pickR">
+  <div class="sec">BIẾN ĐỘNG MẠNH 24H <span>top 10 · chạm để chọn</span></div>
+  <div class="tb" id="movers"></div>
+ </div>
+ </div>
+
+ <div class="pickC">
  <div class="sec">CHỌN COIN</div>
  <div class="ctl"><label>Tìm</label><input id="symq" placeholder="gõ tên coin, ví dụ PEPE" autocomplete="off" autocapitalize="characters" style="width:190px"></div>
  <div class="ctl"><label>Coin</label><select id="sym"></select></div>
@@ -225,11 +245,6 @@ details.ind summary::-webkit-details-marker{display:none}
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
  <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300"><button type="button" id="p">+</button></div></div>
  <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
- </div>
- <div class="pickR">
-  <div class="sec">BIẾN ĐỘNG MẠNH 24H <span>top 10 · chạm để chọn</span></div>
-  <div class="tb" id="movers"></div>
- </div>
  </div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
@@ -1900,7 +1915,7 @@ $('n_top').onchange=e=>{
  try{localStorage.setItem('coinScanTop',String(SCAN_TOP))}catch(_){}
 };
 const SCAN_CONC=5;                                        /* số coin tải cùng lúc (Bybit cho 600 lệnh/5 giây/IP, 5 luồng rất an toàn) */
-let SCAN_RUN=null;
+let SCAN_RUN=null,SCAN_LAST=0,SCAN_INFO="",SCAN_N=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function fetchSeriesRetry(c,run){
  for(let t=0;t<3;t++){
@@ -1913,9 +1928,10 @@ async function fetchSeriesRetry(c,run){
  throw new Error('lỗi tải '+c);
 }
 async function scanGoodTrades(){
- if(SCAN_RUN&&SCAN_RUN.iv===iv)return;                   /* vòng trước cùng khung còn chạy: bỏ qua, không chồng */
- const iv0=iv,run=SCAN_RUN={iv:iv0};                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
- const list=(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);
+ if(SCAN_RUN&&SCAN_RUN.iv===iv&&Date.now()-SCAN_RUN.t<180000)return;   /* vòng kẹt quá 3 phút thì bỏ để quét lại */
+ //                /* vòng trước cùng khung còn chạy: bỏ qua, không chồng */
+ const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
+ const list=(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);SCAN_N=list.length;
  const valid=new Set(),scanned=new Set(),fresh=[];
  let next=0,done=0;
  const prog=$('gprog');
@@ -1955,7 +1971,7 @@ async function scanGoodTrades(){
   GOOD=GOOD.filter(g=>!(g.v===iv0&&scanned.has(g.c)&&!valid.has(g.k)));
   goodSave();
   drawGood();
-  prog.textContent='· đã quét '+scanned.size+'/'+list.length+' coin lúc '+tlab(Date.now());
+  SCAN_INFO='· đã quét '+scanned.size+'/'+list.length+' coin lúc '+tlab(Date.now());prog.textContent=SCAN_INFO;
   if(!fresh.length)return;
   saveNoti();
   if(!NOTI.on)return;
@@ -1972,7 +1988,18 @@ async function scanGoodTrades(){
 }
 drawGood();
 setTimeout(scanGoodTrades,4000);
-setInterval(scanGoodTrades,60000);
+/* bộ đếm 1 giây: tự quét lại khi đủ 60 giây kể từ lần quét trước; quay lại trang sau khi bị tạm dừng nền thì quét bù ngay */
+function scanTick(){
+ if(SCAN_RUN&&SCAN_RUN.iv===iv&&Date.now()-SCAN_RUN.t<180000)return;
+ const need=UNI.length&&SCAN_N<Math.min(SCAN_TOP,UNI.length);      /* danh sách coin vừa tải xong hoặc vừa đổi số coin: quét ngay */
+ const left=SCAN_LAST+60000-Date.now();
+ if(need||left<=0){scanGoodTrades();return}
+ if(SCAN_INFO)$('gprog').textContent=SCAN_INFO+' · quét lại sau '+Math.ceil(left/1000)+'s';
+}
+setInterval(scanTick,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scanTick()});
+window.addEventListener('pageshow',scanTick);
+window.addEventListener('focus',scanTick);
 
 /* ---- điều khiển ---- */
 fillSym('');
