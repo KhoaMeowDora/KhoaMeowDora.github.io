@@ -397,8 +397,8 @@ details.ind summary::-webkit-details-marker{display:none}
     <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp (quét top coin Bybit theo khối lượng, mặc định 300)</b></label>
     <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
     <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
-    <div class="mrow"><span>Số coin quét (khối lượng 24h cao nhất, tối đa 500)</span><input type="number" id="n_top" min="12" max="500" step="1"></div>
-    <div class="mrow"><span>Quét lại mỗi 60 giây theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
+    <div class="mrow"><span>Số coin quét (khối lượng 24h cao nhất, 2000 = tất cả)</span><input type="number" id="n_top" min="12" max="2000" step="1"></div>
+    <div class="mrow"><span>Quét lại mỗi 3 phút theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
    </div>
   </div>
   <div class="mfoot"><button type="button" id="mReset">Mặc định</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
@@ -433,7 +433,9 @@ function viewSave(){try{localStorage.setItem('coinView',JSON.stringify({sym,iv,N
 try{const d=JSON.parse(localStorage.getItem('coinView')||'null');if(d){if(/^[A-Z0-9]{1,20}$/.test(d.sym))sym=d.sym;if(IVS.includes(d.iv))iv=d.iv;if(d.N>=10&&d.N<=300)N=Math.round(d.N);LOG=!!d.LOG}}catch(e){}
 
 /* ---- gọi API: chỉ dùng Bybit (gọi thẳng từ trình duyệt, không cần khóa) ---- */
-function jget(u){return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),15000))])}
+let BYB_NEXT=0;   /* giới hạn chung: tối đa 50 request/giây tới Bybit (mức cho phép 600/5 giây/IP) */
+async function bybSlot(){const now=Date.now(),at=Math.max(now,BYB_NEXT);BYB_NEXT=at+20;if(at>now)await new Promise(r=>setTimeout(r,at-now))}
+async function jget(u){if(u.includes('api.bybit.com'))await bybSlot();return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),15000))])}
 const BYB_BAR={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
 const EX=[
  {name:'Bybit',
@@ -522,7 +524,7 @@ function drawList(){
  }).join('')||'<div class="pr">Chưa có dữ liệu</div>';
 }
 /* Top 10 coin biến động mạnh nhất 24h (xếp theo |% thay đổi|), chỉ tính coin có khối lượng */
-function markSel(){document.querySelectorAll('#good .pr,#movers .pr').forEach(r=>r.classList.toggle('on',r.dataset.c===sym))}
+function markSel(){document.querySelectorAll('#run .pr,#good .pr,#movers .pr').forEach(r=>r.classList.toggle('on',r.dataset.c===sym))}
 function drawMovers(){
  const rows=Object.keys(TK).map(c=>{const k=TK[c];return {c,k,ch:(+k.lastPrice/+k.openPrice-1)*100}})
   .filter(x=>isFinite(x.ch)&&+x.k.quoteVolume>0).sort((x,y)=>Math.abs(y.ch)-Math.abs(x.ch)).slice(0,10);
@@ -551,16 +553,20 @@ function agg10(a){
  if(out.length&&out[0].p)out.shift();
  return out;
 }
+const KC=new Map();   /* lưu tạm nến 8 coin/khung gần nhất, dùng lại trong 60 giây */
 async function pullKl(){
  if(document.hidden)return;
  viewSave();trendRefresh();
  if(WSS!==sym)wsConnect();
- if(KLK!==sym+'|'+iv){ALL=[];KL=[];KERR='';drawChart()}   /* đổi coin/khung: bỏ dữ liệu cũ, hiện "Đang tải nến…" */
+ if(KLK!==sym+'|'+iv){const h=KC.get(sym+'|'+iv);KERR='';
+  if(h&&Date.now()-h.at<60000){ALL=h.d;KL=ALL.slice(-N);KLK=sym+'|'+iv;drawKl()}
+  else{ALL=[];KL=[];drawChart()}}   /* đổi coin/khung: bỏ dữ liệu cũ, hiện "Đang tải nến…" */
  try{
   const s0=sym,v0=iv;
   const d=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH);
   if(s0!==sym||v0!==iv)return;                           /* người dùng đã đổi coin/khung trong lúc chờ: bỏ kết quả cũ */
   ALL=d;KL=ALL.slice(-N);KLK=s0+'|'+v0;
+  KC.delete(KLK);KC.set(KLK,{d,at:Date.now()});if(KC.size>8)KC.delete(KC.keys().next().value);
   drawKl();paperTick();
  KERR='';}catch(e){KERR='Không tải được nến: '+e.message;drawChart();$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
 }
@@ -2044,7 +2050,7 @@ async function watchOrders(){
    for(const o of ORD.slice()){
     if(!ORD.includes(o))continue;
     try{const a=o.v==='10m'?agg10(await viaEx('klines',o.c,'5m',400)):await viaEx('klines',o.c,o.v,200);if(ORD.includes(o))ordStep(o,a)}
-    catch(e){if(errKind(e)==='rate'){SCAN_COOL=Date.now()+120000;break}}
+    catch(e){if(errKind(e)==='rate'){SCAN_COOL=Date.now()+600000;break}}
     await sleep(100);
    }
   }
@@ -2148,14 +2154,14 @@ function drawGood(){
 $('goodMore').onclick=()=>{GOOD_MORE=!GOOD_MORE;drawGood()};
 $('good').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 /* ---- QUÉT NHIỀU COIN: chạy song song vừa phải, tự thử lại khi bị giới hạn tốc độ, không chồng vòng ---- */
-let SCAN_TOP=300;
-try{const v=+localStorage.getItem('coinScanTop');if(v>=12&&v<=500)SCAN_TOP=Math.round(v)}catch(e){}
+let SCAN_TOP=2000;
+try{const v=+localStorage.getItem('coinScanAll');if(v>=12&&v<=2000)SCAN_TOP=Math.round(v)}catch(e){}
 $('n_top').onchange=e=>{
- SCAN_TOP=Math.min(500,Math.max(12,Math.round(+e.target.value)||300));
+ SCAN_TOP=Math.min(2000,Math.max(12,Math.round(+e.target.value)||2000));
  e.target.value=SCAN_TOP;
- try{localStorage.setItem('coinScanTop',String(SCAN_TOP))}catch(_){}
+ try{localStorage.setItem('coinScanAll',String(SCAN_TOP))}catch(_){}
 };
-const SCAN_CONC=5;                                        /* số coin tải cùng lúc (Bybit cho 600 lệnh/5 giây/IP, 5 luồng rất an toàn) */
+const SCAN_CONC=10;                                        /* số coin tải cùng lúc (Bybit cho 600 lệnh/5 giây/IP, 5 luồng rất an toàn) */
 let SCAN_RUN=null,SCAN_LAST=0,SCAN_INFO="",SCAN_N=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let ROUNDS={};                                             /* tiến độ vòng quét theo khung, giữ cả khi tải lại trang */
@@ -2232,7 +2238,7 @@ async function scanGoodTrades(){
   await Promise.all(Array.from({length:SCAN_CONC},worker));
   if(SCAN_RUN!==run)return;
   goodSave();ordSave();roundSave();drawGood();
-  if(run.rate){SCAN_COOL=Date.now()+120000;SCAN_LAST=SCAN_COOL-60000;SCAN_INFO='· Bybit giới hạn: đã quét '+rd.done.length+'/'+list.length+', sẽ quét tiếp phần còn lại';prog.textContent=SCAN_INFO}
+  if(run.rate){SCAN_COOL=Date.now()+600000;SCAN_LAST=SCAN_COOL-180000;SCAN_INFO='· Bybit giới hạn: đã quét '+rd.done.length+'/'+list.length+', sẽ quét tiếp phần còn lại';prog.textContent=SCAN_INFO}
   else{SCAN_INFO='· xong vòng '+list.length+' coin lúc '+tlab(Date.now());prog.textContent=SCAN_INFO}
   if(!fresh.length)return;
   saveNoti();
@@ -2256,7 +2262,7 @@ function scanTick(){
  if(SCAN_RUN&&SCAN_RUN.iv===iv&&Date.now()-SCAN_RUN.t<180000)return;
  if(Date.now()<SCAN_COOL){if(SCAN_INFO)$('gprog').textContent=SCAN_INFO+' · còn '+Math.ceil((SCAN_COOL-Date.now())/1000)+'s';return}
  const need=UNI.length&&SCAN_N<Math.min(SCAN_TOP,UNI.length);      /* danh sách coin vừa tải xong hoặc vừa đổi số coin: quét ngay */
- const left=SCAN_LAST+60000-Date.now();
+ const left=SCAN_LAST+180000-Date.now();
  if(need||left<=0){scanGoodTrades();return}
  if(SCAN_INFO)$('gprog').textContent=SCAN_INFO+' · quét lại sau '+Math.ceil(left/1000)+'s';
 }
