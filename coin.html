@@ -1325,26 +1325,25 @@ function _smcSetups(a){
   const name=isL?'LONG':'SHORT',sg=isL?1:-1,atr=smcATR(a,14);
   const ev=[...I.ev,...S.ev,...MSS].filter(e=>e.tag==='CHoCH'&&e.up===isL&&e.to>=n-CH_BARS).sort((x,y)=>y.to-x.to)[0];
   if(!ev)return {isL,none:true,reason:'Chưa có CHoCH/MSS '+(isL?'tăng':'giảm')+' trong '+CH_BARS+' nến gần nhất.'};
-  const ec=ev.to,entry=ev.p;                                  /* điểm vào đúng mức CHoCH/MSS */
-  let ext=isL?Infinity:-Infinity;
-  for(let j=Math.max(0,ev.from);j<=ec;j++)ext=isL?Math.min(ext,a[j].l):Math.max(ext,a[j].h);
-  const sl=ext-sg*.1*atr,risk=Math.abs(entry-sl),rr=1.8,tp=entry+sg*rr*risk;   /* SL ngoài đỉnh/đáy gốc của cú phá */
-  /* điều kiện 1: quét thanh khoản phía đối diện trước CHoCH/MSS */
+  const ec=ev.to,lvl=ev.p,entry=lvl;                        /* logic ban đầu, chỉ dời điểm vào về đúng mức CHoCH/MSS */
   const sweepOk=[...smcSweeps(a,5),...smcSweeps(a,15)].some(x=>x.up===isL&&x.i>=ec-20&&x.i<=ec);
-  if(REQ_SWEEP&&!sweepOk)return {isL,none:true,reason:'Chưa có quét thanh khoản '+(isL?'đáy':'đỉnh')+' trước CHoCH/MSS '+fp(entry)+'.'};
-  /* điều kiện 2: đỉnh (đáy) cú đẩy đã xác nhận; chỉ tính khớp từ sau nến xác nhận */
+  if(REQ_SWEEP&&!sweepOk)return {isL,none:true,reason:'Chưa có quét thanh khoản '+(isL?'đáy':'đỉnh')+' trước CHoCH '+fp(lvl)+'.'};
+  for(let j=ec+1;j<n;j++)if(isL?a[j].c<lvl:a[j].c>lvl)return {isL,none:true,reason:'Giá đã đóng '+(isL?'dưới':'trên')+' mức CHoCH '+fp(lvl)+': kịch bản '+name+' hỏng.'};
   const pv=smcPivList(a,5).filter(q=>q.H===isL&&q.i>ec).sort((x,y)=>x.i-y.i)[0];
-  const dt=pv&&a[pv.c]?a[pv.c].t:0;
+  if(!pv)return {isL,none:true,reason:'Chưa có đỉnh cú đẩy sau CHoCH '+fp(lvl)+' (chờ cấu trúc xác nhận).'};
+  const P=pv.i,ext=pv.p,dt=a[P].t;
   let tj=-1;
-  for(let j=ec+1;j<n;j++){
-   if(dt&&j>pv.c&&a[j].l<=entry&&a[j].h>=entry){tj=j;break}
-   if(j<n-1&&(isL?a[j].c<sl:a[j].c>sl))return {isL,none:true,reason:'Cấu trúc đã đổi trước khi khớp: kịch bản '+name+' hỏng.'};
-  }
+  for(let j=P+1;j<n;j++)if(isL?a[j].l<=entry:a[j].h>=entry){tj=j;break}
+  if(tj<0&&n-1-P>RETEST_BARS)return {isL,none:true,reason:'Quá '+RETEST_BARS+' nến sau đỉnh cú đẩy mà giá chưa quay về '+fp(entry)+': kèo đã lỡ.'};
   const hit=tj>=0,ft=hit?a[tj].t:0;
-  if(hit&&judge({side:name,ft,sl,tp,lvl:sl},a))return {isL,none:true,reason:'Kèo '+name+' tại '+fp(entry)+' đã xong.'};
-  const missing=hit?[]:[dt?'chờ giá quay về '+fp(entry):'chờ đỉnh/đáy cú đẩy'];
+  const buf=Math.max(entry*.002,.5*atr),sl=lvl-sg*buf,risk=Math.abs(entry-sl);
+  let tp=ext,reward=sg*(tp-entry);
+  if(reward<1.5*risk){tp=entry+sg*1.5*risk;reward=1.5*risk}
+  const rr=risk>0?reward/risk:0;
+  if(hit&&judge({side:name,ft,sl,tp,lvl},a))return {isL,none:true,reason:'Kèo '+name+' tại '+fp(entry)+' đã xong.'};
+  const missing=hit?[]:['chờ giá quay về '+fp(entry)];
   const checks=[['CHoCH/MSS '+(isL?'tăng':'giảm')+' tại '+fp(entry),true],['Quét thanh khoản trước CHoCH/MSS',sweepOk],['Đỉnh/đáy cú đẩy đã xác nhận',!!dt],['Giá quay về điểm vào',hit],['RR 1:'+rr.toFixed(2),true]];
-  return {isL,ft,dt,z:{i:ec,top:Math.max(entry,sl),bot:Math.min(entry,sl)},hit,entry,sl,tp,risk:risk/entry*100,reward:rr*risk/entry*100,rr,sg:true,ready:true,missing,checks,dist:(entry/px-1)*100,notes:[],lvl:sl,ext};
+  return {isL,ft,dt,z:{i:ec,top:Math.max(entry,sl),bot:Math.min(entry,sl)},hit,entry,sl,tp,risk:risk/entry*100,reward:reward/entry*100,rr,sg:true,ready:true,missing,checks,dist:(entry/px-1)*100,notes:[],lvl,ext};
  };
  const SETS=[chochSetup(true),chochSetup(false)];
  /* ===== CÁC DÒNG TÍN HIỆU CỐ ĐỊNH TRÊN BIỂU ĐỒ (SIG_ROWS dòng, quan trọng nhất xếp trước) + đánh dấu lên nến/OB ===== */
@@ -1961,7 +1960,7 @@ function closeOrd(g,r){
 /* ORD = lệnh từ tín hiệu: ft=0 là đang chờ giá chạm điểm vào, ft>0 là đang khớp. Tách hẳn khỏi GOOD (tín hiệu). */
 let ORD=[];
 try{ORD=JSON.parse(localStorage.getItem('coinOrd')||'null')||JSON.parse(localStorage.getItem('coinGood')||'[]').filter(g=>g.ft)}catch(e){ORD=[]}
-ORD=ORD.filter(o=>o.ft||o.v3);   /* bỏ lệnh chờ theo luật cũ */
+ORD=ORD.filter(o=>o.ft||o.v4);   /* bỏ lệnh chờ theo luật cũ */
 function ordSave(){try{localStorage.setItem('coinOrd',JSON.stringify(ORD))}catch(e){}}
 function ordStep(o,a){
  o.px=a[a.length-1].c;
@@ -2078,7 +2077,7 @@ async function scanGoodTrades(){
     if(inHist(k))return;
     const row={k,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px};
     GOOD.push(row);
-    if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v3:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
+    if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v4:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
     if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
    });
    await sleep(0);
@@ -2153,7 +2152,7 @@ function paperSync(R){
  const a=ALL;let ch=false;
  PAPER.orders=PAPER.orders.filter(o=>{
   if(o.sym!==sym||o.iv!==iv||o.st!=='pending')return true;
-  if(!o.v3)return false;
+  if(!o.v4)return false;
   if(o.lvl==null||!a.slice(0,-1).some(b=>b.t>o.ct&&(o.side==='SHORT'?b.c>o.lvl:b.c<o.lvl)))return true;
   PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x:null,why:'HỦY',pnl:0,cap:o.cap,t:Date.now(),c:1});   /* lệnh chờ chưa khớp đã hết hiệu lực: vẫn lưu lại */
   ch=true;return false;
@@ -2162,7 +2161,7 @@ function paperSync(R){
   if(s.none||!s.dt||s.hit||s.tp==null||s.z.i>=a.length-1)return;
   const ot=a[s.z.i].t,id=[sym,iv,s.isL?'L':'S',ot].join('|');
   if(PAPER.orders.some(o=>o.id===id)||PAPER.hist.some(h=>h.id===id))return;
-  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,lvl:s.lvl,v3:1,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry});
+  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,lvl:s.lvl,v4:1,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry});
   ch=true;
  });
  if(ch)paperSave();
