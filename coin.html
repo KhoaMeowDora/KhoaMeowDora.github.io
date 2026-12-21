@@ -108,9 +108,13 @@ select option{background:#000}
 .pr:first-child{border-top:0}
 .pr.on{background:#0d1a10}
 .pr .n{width:52px;color:var(--amber);font-weight:bold}
+.coin{color:var(--amber);font-weight:bold}
+#sym{color:var(--amber)}
 #list .pr .n{width:auto;min-width:104px;display:flex;align-items:center;gap:8px}
 #list .pr .nt small{display:block}
 .lg{width:28px;height:28px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:13px;font-weight:700;color:#000}
+.lg.s{width:22px;height:22px;font-size:11px}
+.al-item .l .lg{vertical-align:middle;margin-right:2px}
 .lg img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
 .pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
@@ -217,8 +221,13 @@ details.ind summary::-webkit-details-marker{display:none}
 #ictModal .mbox input[type=number]{width:64px}#smcModal .mbox input[type=number]{width:72px}
 #ictModal .mbox select,#smcModal .mbox select{max-width:170px}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
-.pickL,.pickR{min-width:0}
-.pick{--gh:50px}
+.pickL,.pickR{display:contents}
+.pickL>.sec{grid-area:1/1;align-self:end}
+.pickR>.sec{grid-area:1/2;align-self:end}
+#good{grid-area:2/1}
+#movers{grid-area:2/2}
+.pickL>.ctl{grid-area:3/1}
+.pick{--gh:50px;row-gap:0}
 /* hai bảng cố định đúng 10 dòng, không đẩy giao diện lên xuống */
 #good,#movers{height:calc(var(--gh)*10 + 2px);box-sizing:border-box}
 #good{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -234,11 +243,13 @@ details.ind summary::-webkit-details-marker{display:none}
  .pick .sec span{display:block;font-size:10px}
  .pick .pr{padding:5px 6px;gap:4px;font-size:11px}
  .pick{--gh:62px}
+ .pick{row-gap:0}
  #good .pr .n{flex:1 1 auto;order:1}
  #good .pr .d{order:2;width:auto}
  #good .pr .p{flex:1 1 100%;order:3;text-align:left}
  #good .pr small.dim{order:4}
- .pickR .pr .n{width:auto;flex:1 1 34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .pickR .pr .n{width:auto;flex:1 1 34%;overflow:hidden;white-space:nowrap;display:flex;align-items:center;gap:5px}
+ .pickR .pr .n .nt{overflow:hidden;text-overflow:ellipsis}
  .pickR .pr .p{flex:0 1 auto}
  .pickR .pr .d{width:52px}
 }
@@ -246,7 +257,7 @@ details.ind summary::-webkit-details-marker{display:none}
 .good-row small{font-size:11px}
 #good .pr.gr,#run .pr.gr{min-height:var(--gh);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:6px;row-gap:1px;line-height:1.25;white-space:nowrap}
 #good .pr.gr>*,#run .pr.gr>*{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0}
-#good .pr.gr .gc,#run .pr.gr .gc{color:var(--amber)}
+#good .pr.gr .gc,#run .pr.gr .gc{color:var(--amber);display:flex;align-items:center;gap:5px;white-space:nowrap}
 #good .pr.gr .gw,#run .pr.gr .gw{grid-column:1/-1;font-size:10.5px}
 #good .pr.gr .gw.dim{font-size:9.5px;letter-spacing:-.2px}
 </style>
@@ -476,7 +487,7 @@ function drawLive(){
  const k=TK[sym];if(!k){$('live').textContent='Chưa có dữ liệu';return}
  const last=+k.lastPrice,ch=(last/+k.openPrice-1)*100;
  $('live').innerHTML='<div class="num '+cls(ch)+'">'+fp(last)+' <small class="dim">USDT</small></div>'+
-  '<div class="sub">'+sym+' · 24 giờ: <b class="'+cls(ch)+'">'+pc(ch)+'</b></div>'+
+  '<div class="sub"><span class="coin">'+sym+'</span> · 24 giờ: <b class="'+cls(ch)+'">'+pc(ch)+'</b></div>'+
   '<div class="chips"><span class="chip">cao <b>'+fp(k.highPrice)+'</b></span><span class="chip">thấp <b>'+fp(k.lowPrice)+'</b></span><span class="chip">khối lượng <b>'+vol(k.quoteVolume)+' USDT</b></span></div>';
 }
 /* dựng danh sách coin từ dữ liệu giá: xếp theo khối lượng 24h, 12 coin đầu là danh sách theo dõi */
@@ -500,8 +511,8 @@ function buildUni(){
 /* logo coin: thử lần lượt 2 nguồn ảnh, không có thì hiện chữ cái đầu trong vòng tròn màu */
 const LOGO_SRC=[c=>'https://bin.bnbstatic.com/static/assets/logos/'+c+'.png',c=>'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color/'+c.toLowerCase()+'.png'];
 const LOGO_ST={};
-function logoBadge(c){let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))%360;return '<span class="lg" style="background:hsl('+h+',55%,60%)">'+(c[0]||'?')+'</span>'}
-function logo(c){const st=LOGO_ST[c]||0;return st>=LOGO_SRC.length?logoBadge(c):'<span class="lg"><img data-c="'+c+'" src="'+LOGO_SRC[st](c)+'" alt="" decoding="async" referrerpolicy="no-referrer"></span>'}
+function logoBadge(c,z){let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))%360;return '<span class="lg'+(z?' '+z:'')+'" style="background:hsl('+h+',55%,60%)">'+(c[0]||'?')+'</span>'}
+function logo(c,z){const st=LOGO_ST[c]||0;return st>=LOGO_SRC.length?logoBadge(c,z):'<span class="lg'+(z?' '+z:'')+'"><img data-c="'+c+'" src="'+LOGO_SRC[st](c)+'" alt="" decoding="async" referrerpolicy="no-referrer"></span>'}
 function drawList(){
  const LC=COINS.includes(sym)?COINS:[...COINS,sym];
  $('list').innerHTML=LC.map(c=>{
@@ -515,7 +526,7 @@ function markSel(){document.querySelectorAll('#good .pr,#movers .pr').forEach(r=
 function drawMovers(){
  const rows=Object.keys(TK).map(c=>{const k=TK[c];return {c,k,ch:(+k.lastPrice/+k.openPrice-1)*100}})
   .filter(x=>isFinite(x.ch)&&+x.k.quoteVolume>0).sort((x,y)=>Math.abs(y.ch)-Math.abs(x.ch)).slice(0,10);
- $('movers').innerHTML=rows.length?rows.map(x=>'<div class="pr'+(x.c===sym?' on':'')+'" data-c="'+x.c+'"><span class="n">'+x.c+'</span><span class="p">'+fp(x.k.lastPrice)+'</span><span class="d '+cls(x.ch)+'">'+pc(x.ch)+'</span></div>').join(''):'<div class="pr">Chưa có dữ liệu</div>';
+ $('movers').innerHTML=rows.length?rows.map(x=>'<div class="pr'+(x.c===sym?' on':'')+'" data-c="'+x.c+'"><span class="n">'+logo(x.c,'s')+'<span class="nt">'+x.c+'</span></span><span class="p">'+fp(x.k.lastPrice)+'</span><span class="d '+cls(x.ch)+'">'+pc(x.ch)+'</span></div>').join(''):'<div class="pr">Chưa có dữ liệu</div>';
 }
 async function pullTk(){
  if(document.hidden)return;
@@ -565,7 +576,7 @@ function drawKl(){
  const tot=(KL[KL.length-1].c/KL[0].o-1)*100;
  let st=1;for(let i=P.length-2;i>=0&&(P[i]>=0)===(P[P.length-1]>=0);i--)st++;
  const lab=k=>iv==='1d'?dlab(k.t):dlab(k.t)+' '+tlab(k.t);
- $('stl').textContent=sym+' · '+KL.length+' nến';
+ $('stl').innerHTML='<span class="coin">'+sym+'</span> · '+KL.length+' nến';
  $('stats').innerHTML=
   '<div>Tăng <b class="up">'+up+'</b> nến · giảm <b class="dn">'+dn+'</b> nến · cả giai đoạn <b class="'+cls(tot)+'">'+pc(tot)+'</b></div>'+
   '<div>Nến tăng mạnh nhất: <em>'+lab(KL[iMax])+'</em> <span class="up">'+pc(P[iMax])+'</span></div>'+
@@ -2115,7 +2126,7 @@ function drawRun(){
  $('rtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('run').scrollTop;
  $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
-   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'"><span class="gc"><b>'+o.c+'</b> <small class="'+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="'+cls(q)+'">ROI '+pc(q)+'</b><span class="gw c3"><span>vào '+fp(o.entry)+'</span><span>SL '+fp(o.sl)+'</span><span>TP '+fp(o.tp)+'</span></span></div>'}).join('')
+   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'"><span class="gc">'+logo(o.c,'s')+'<b>'+o.c+'</b> <small class="'+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="'+cls(q)+'">ROI '+pc(q)+'</b><span class="gw c3"><span>vào '+fp(o.entry)+'</span><span>SL '+fp(o.sl)+'</span><span>TP '+fp(o.tp)+'</span></span></div>'}).join('')
    :'<div class="pr dim">Chưa có lệnh đang khớp ở khung '+iv+'</div>';
  $('run').scrollTop=st;
 }
@@ -2127,7 +2138,7 @@ function drawGood(){
  const st=$('good').scrollTop;
  $('good').className='tb';
  $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr gr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'">'+
-  '<span class="gc"><b>'+g.c+'</b> <small class="'+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+'</span>'+
+  '<span class="gc">'+logo(g.c,'s')+'<b>'+g.c+'</b> <small class="'+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+'</span>'+
   '<small class="up">1:'+g.rr.toFixed(1)+'</small>'+
   '<span class="gw c3"><span>vào '+fp(g.entry)+'</span><span>SL '+fp(g.sl)+'</span><span>TP '+fp(g.tp)+'</span></span></div>').join('')
   :'<div class="pr dim">Chưa có lệnh đẹp còn hiệu lực ở khung '+iv+'</div>';
@@ -2270,7 +2281,7 @@ function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,se
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
 function pickCoin(c){sym=c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();pullKl()}
-$('list').addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG')return;const c=im.dataset.c;LOGO_ST[c]=(LOGO_ST[c]||0)+1;if(LOGO_ST[c]<LOGO_SRC.length)im.src=LOGO_SRC[LOGO_ST[c]](c);else im.parentNode.outerHTML=logoBadge(c)},true);
+document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.dataset.c||!im.parentNode||!im.parentNode.classList.contains('lg'))return;const c=im.dataset.c,w=im.parentNode;LOGO_ST[c]=(LOGO_ST[c]||0)+1;if(LOGO_ST[c]<LOGO_SRC.length)im.src=LOGO_SRC[LOGO_ST[c]](c);else w.outerHTML=logoBadge(c,w.classList.contains('s')?'s':'')},true);
 $('list').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 $('movers').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 
@@ -2351,7 +2362,7 @@ function renderPaper(){
   });
  const H=PAPER.hist,HC=H.filter(h=>!h.c),tot=HC.reduce((s,h)=>s+h.pnl,0),w=HC.filter(h=>h.pnl>0).length;
  const tm=t=>{const d=new Date(t),z=n=>(n<10?'0':'')+n;return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())};
- const item=h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="l dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+'<small class="dim">vào '+fp(h.e)+' · chưa khớp, đã hủy</small></span><span class="r dim">hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span class="l">'+tm(h.t)+' · <b class="'+(h.side==='SHORT'?'dn':'up')+'">'+h.sym+' '+h.side+'</b> · '+h.iv+'<small class="dim">vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+'</small></span><span class="r"><b class="'+cls(h.pnl)+'">'+pc(h.pnl/h.cap*100)+'</b><br><small class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</small></span></div>';
+ const item=h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="l dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+'<small class="dim">vào '+fp(h.e)+' · chưa khớp, đã hủy</small></span><span class="r dim">hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span class="l">'+tm(h.t)+' · '+logo(h.sym,'s')+' <b class="coin">'+h.sym+'</b> <b class="'+(h.side==='SHORT'?'dn':'up')+'">'+h.side+'</b> · '+h.iv+'<small class="dim">vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+'</small></span><span class="r"><b class="'+cls(h.pnl)+'">'+pc(h.pnl/h.cap*100)+'</b><br><small class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</small></span></div>';
  const hbox=iv2=>{const A=H.filter(h=>h.iv===iv2);if(!A.length)return '';const C=A.filter(h=>!h.c),t=C.reduce((x,h)=>x+h.pnl,0),ww=C.filter(h=>h.pnl>0).length,nl=A.filter(h=>h.side==='LONG').length,ns=A.length-nl,col=iv2===iv?'#4dff7a':'#3fb8d8';
   return '<div class="hbox" style="--hc:'+col+'"><div class="hh"><b style="color:'+col+'">KHUNG '+iv2+(iv2===iv?' · đang xem':'')+'</b><span>tổng <span class="'+cls(t)+'">'+fm(t)+'</span> · thắng '+ww+' · thua '+(C.length-ww)+' · hủy '+(A.length-C.length)+' · LONG '+nl+' · SHORT '+ns+'</span></div><div class="al-list" style="max-height:220px;overflow:auto">'+A.slice(-30).reverse().map(item).join('')+'</div></div>'};
  paperVis(LIVE_SIG||H.length>0||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open'));
@@ -2681,7 +2692,7 @@ async function trendRefresh(){
 }
 function renderTrend(){
  const el=$('trend');if(!el)return;
- $('trTl').textContent=sym+' · cập nhật mỗi 60 giây';
+ $('trTl').innerHTML='<span class="coin">'+sym+'</span> · cập nhật mỗi 60 giây';
  if(!TRD.rows||TRD.sym!==sym){el.innerHTML='<div class="al-foot">'+(TRD.err?'Không tải được: '+TRD.err:'Đang tải trend '+sym+'…')+'</div>';return}
  const R=TRD.rows,up=R.filter(r=>r.S===1).length,dn=R.filter(r=>r.S===-1).length,big=R.filter(r=>['1h','4h','1d'].includes(r.f)).map(r=>r.S);
  let v;
