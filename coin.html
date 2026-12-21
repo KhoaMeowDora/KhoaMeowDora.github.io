@@ -154,6 +154,9 @@ select option{background:#000}
 .al-item{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13px;line-height:1.4}
 .al-item i{width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%}
 .al-foot{padding:6px 10px;color:var(--dim);font-size:11px;border-top:1px solid var(--line)}
+.hbox{border:1px solid var(--hc);border-radius:14px;overflow:hidden;margin:8px 0;background:rgba(255,255,255,.02)}
+.hbox>.hh{padding:7px 10px;font-size:12px;border-bottom:1px solid var(--hc);background:rgba(255,255,255,.04);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.hbox>.hh b{letter-spacing:.5px}
 input[type=color]{width:34px;height:26px;padding:0;border-radius:8px;border:1px solid var(--line);background:#000;cursor:pointer}
 .ck2{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid var(--line);cursor:pointer;color:var(--fg)}
 .ck2.sub{padding-left:30px;color:var(--dim)}
@@ -2314,10 +2317,12 @@ function renderPaper(){
  });
  const H=PAPER.hist,HC=H.filter(h=>!h.c),tot=HC.reduce((s,h)=>s+h.pnl,0),w=HC.filter(h=>h.pnl>0).length;
  const tm=t=>{const d=new Date(t),z=n=>(n<10?'0':'')+n;return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())};
- const last=H.slice(-30).reverse().map(h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' · chưa khớp, đã hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+' · <b class="'+cls(h.pnl)+'">ROI '+pc(h.pnl/h.cap*100)+' · '+fm(h.pnl)+'</b></span></div>').join('');
+ const item=h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' · chưa khớp, đã hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+' · <b class="'+cls(h.pnl)+'">ROI '+pc(h.pnl/h.cap*100)+' · '+fm(h.pnl)+'</b></span></div>';
+ const hbox=iv2=>{const A=H.filter(h=>h.iv===iv2);if(!A.length)return '';const C=A.filter(h=>!h.c),t=C.reduce((x,h)=>x+h.pnl,0),ww=C.filter(h=>h.pnl>0).length,nl=A.filter(h=>h.side==='LONG').length,ns=A.length-nl,col=iv2===iv?'#4dff7a':'#3fb8d8';
+  return '<div class="hbox" style="--hc:'+col+'"><div class="hh"><b style="color:'+col+'">KHUNG '+iv2+(iv2===iv?' · đang xem':'')+'</b><span>tổng <span class="'+cls(t)+'">'+fm(t)+'</span> · thắng '+ww+' · thua '+(C.length-ww)+' · hủy '+(A.length-C.length)+' · LONG '+nl+' · SHORT '+ns+'</span></div><div class="al-list" style="max-height:220px;overflow:auto">'+A.slice(-30).reverse().map(item).join('')+'</div></div>'};
  paperVis(LIVE_SIG||H.length>0||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open'));
  el.innerHTML='<div class="al-list">'+(rows.join('')||(LIVE_SIG?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>':''))+'</div>'+
-  (H.length?'<div class="al-sub">LỊCH SỬ LONG/SHORT · tổng <span class="'+cls(tot)+'">'+fm(tot)+'</span> · thắng '+w+' · thua '+(HC.length-w)+' · hủy '+(H.length-HC.length)+'</div><div class="al-list" style="max-height:260px;overflow:auto">'+last+'</div>':'')+
+  (H.length?'<div class="al-sub">LỊCH SỬ LONG/SHORT · tổng <span class="'+cls(tot)+'">'+fm(tot)+'</span> · thắng '+w+' · thua '+(HC.length-w)+' · hủy '+(H.length-HC.length)+'</div>'+[iv,...IVS.filter(x=>x!==iv)].map(hbox).join(''):'')+
   '<div class="al-foot">Giả lập trên giá thật, không phải lệnh thật. Lệnh chờ tự khớp khi giá chạm điểm vào. Chưa tính phí và funding. Nến chạm cả SL và TP thì tính SL.</div>';
 }
 /* vẽ lệnh đang chạy trên biểu đồ: đường vào, SL, TP và nhãn lãi/lỗ theo giá hiện tại */
