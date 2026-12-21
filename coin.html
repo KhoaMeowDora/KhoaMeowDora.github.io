@@ -154,6 +154,13 @@ select option{background:#000}
 .al-item{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13px;line-height:1.4}
 .al-item i{width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%}
 .al-foot{padding:6px 10px;color:var(--dim);font-size:11px;border-top:1px solid var(--line)}
+#good .pr.gr>:nth-child(2),#run .pr.gr>:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}
+.c3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.c3>span{overflow:hidden;text-overflow:ellipsis}
+.al-item .l{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.al-item .r{flex:none;min-width:64px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.4}
+.al-item .l small.dim{display:block}
+
 .new{color:var(--gbright);font-weight:700}
 .hbox{border:1px solid var(--hc);border-radius:14px;overflow:hidden;margin:8px 0;background:rgba(255,255,255,.02)}
 .hbox>.hh{padding:7px 10px;font-size:12px;border-bottom:1px solid var(--hc);background:rgba(255,255,255,.04);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
@@ -230,10 +237,10 @@ details.ind summary::-webkit-details-marker{display:none}
 }
 .good-scroll{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .good-row small{font-size:11px}
-#good .pr.gr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:6px;row-gap:1px;line-height:1.25;white-space:nowrap}
-#good .pr.gr>*{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0}
-#good .pr.gr .gc{color:var(--cyan)}
-#good .pr.gr .gw{grid-column:1/-1;font-size:10.5px}
+#good .pr.gr,#run .pr.gr{min-height:var(--gh);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:6px;row-gap:1px;line-height:1.25;white-space:nowrap}
+#good .pr.gr>*,#run .pr.gr>*{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0}
+#good .pr.gr .gc,#run .pr.gr .gc{color:var(--cyan)}
+#good .pr.gr .gw,#run .pr.gr .gw{grid-column:1/-1;font-size:10.5px}
 #good .pr.gr .gw.dim{font-size:9.5px;letter-spacing:-.2px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2094,8 +2101,8 @@ function drawRun(){
  $('rtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('run').scrollTop;
  $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
-  return '<div class="pr" data-c="'+o.c+'"><span style="flex:1"><b>'+o.c+'</b> <small class="'+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> <small class="dim">'+o.v+' · vào '+fp(o.entry)+'<br>SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="'+cls(q)+'">ROI '+pc(q)+'</b></div>'}).join('')
-  :'<div class="pr dim">Chưa có lệnh đang khớp ở khung '+iv+'</div>';
+   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'"><span class="gc"><b>'+o.c+'</b> <small class="'+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="'+cls(q)+'">ROI '+pc(q)+'</b><span class="gw c3"><span>vào '+fp(o.entry)+'</span><span>SL '+fp(o.sl)+'</span><span>TP '+fp(o.tp)+'</span></span></div>'}).join('')
+   :'<div class="pr dim">Chưa có lệnh đang khớp ở khung '+iv+'</div>';
  $('run').scrollTop=st;
 }
 $('run').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
@@ -2108,8 +2115,7 @@ function drawGood(){
  $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr gr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'">'+
   '<span class="gc"><b>'+g.c+'</b> <small class="'+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+'</span>'+
   '<small class="up">1:'+g.rr.toFixed(1)+'</small>'+
-  '<small class="gw">vào '+fp(g.entry)+'</small>'+
-  '<small class="gw dim">SL '+fp(g.sl)+' · TP '+fp(g.tp)+'</small></div>').join('')
+  '<span class="gw c3"><span>vào '+fp(g.entry)+'</span><span>SL '+fp(g.sl)+'</span><span>TP '+fp(g.tp)+'</span></span></div>').join('')
   :'<div class="pr dim">Chưa có lệnh đẹp còn hiệu lực ở khung '+iv+'</div>';
  $('good').scrollTop=st;
  $('goodMore').style.display='none';
@@ -2321,16 +2327,16 @@ function renderPaper(){
  const mine=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv&&(LIVE_SIG||o.st==='open'));
  const dot=c=>'<i style="background:'+c+'"></i>';
  const rows=mine.map(o=>{
-  const sh=o.side==='SHORT',sc=sh?'dn':'up',col=sh?'#ff5c5c':'#4dff7a';
-  if(o.st==='open'){
-   const pnl=(sh?-1:1)*(px-o.e)*o.q;
-   return '<div class="al-item">'+dot(col)+'<span><b class="'+sc+'">'+o.side+'</b> ĐANG CHẠY · vào '+fp(o.e)+' · giá '+fp(px)+'<br>lãi/lỗ <b class="'+cls(pnl)+'">'+fm(pnl)+' ('+pc(pnl/o.cap*100)+' vốn)</b><br><small class="dim">khối lượng '+fp(o.q)+' '+o.sym+' · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span></div>';
-  }
-  return '<div class="al-item">'+dot('#e5c07b')+'<span><b class="'+sc+'">'+o.side+'</b> ⏳ CHỜ khớp tại '+fp(o.e)+(px?' · cách '+pc((o.e/px-1)*100):'')+'<br><small class="dim">khi chạm sẽ tự tính lãi/lỗ · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span></div>';
- });
+   const sh=o.side==='SHORT',sc=sh?'dn':'up',col=sh?'#ff5c5c':'#4dff7a';
+   if(o.st==='open'){
+    const pnl=(sh?-1:1)*(px-o.e)*o.q;
+    return '<div class="al-item">'+dot(col)+'<span class="l"><b class="'+sc+'">'+o.side+'</b> ĐANG CHẠY · vào '+fp(o.e)+' · giá '+fp(px)+'<small class="dim">khối lượng '+fp(o.q)+' '+o.sym+' · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span><span class="r"><b class="'+cls(pnl)+'">'+fm(pnl)+'</b><br><small class="'+cls(pnl)+'">'+pc(pnl/o.cap*100)+' vốn</small></span></div>';
+   }
+   return '<div class="al-item">'+dot('#e5c07b')+'<span class="l"><b class="'+sc+'">'+o.side+'</b> ⏳ CHỜ khớp tại '+fp(o.e)+'<small class="dim">khi chạm sẽ tự tính lãi/lỗ · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span><span class="r">'+(px?'<small class="dim">cách</small><br>'+pc((o.e/px-1)*100):'')+'</span></div>';
+  });
  const H=PAPER.hist,HC=H.filter(h=>!h.c),tot=HC.reduce((s,h)=>s+h.pnl,0),w=HC.filter(h=>h.pnl>0).length;
  const tm=t=>{const d=new Date(t),z=n=>(n<10?'0':'')+n;return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())};
- const item=h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' · chưa khớp, đã hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span>'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+' · vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+' · <b class="'+cls(h.pnl)+'">ROI '+pc(h.pnl/h.cap*100)+' · '+fm(h.pnl)+'</b></span></div>';
+ const item=h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="l dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+'<small class="dim">vào '+fp(h.e)+' · chưa khớp, đã hủy</small></span><span class="r dim">hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span class="l">'+tm(h.t)+' · <b class="'+(h.side==='SHORT'?'dn':'up')+'">'+h.sym+' '+h.side+'</b> · '+h.iv+'<small class="dim">vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+'</small></span><span class="r"><b class="'+cls(h.pnl)+'">'+pc(h.pnl/h.cap*100)+'</b><br><small class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</small></span></div>';
  const hbox=iv2=>{const A=H.filter(h=>h.iv===iv2);if(!A.length)return '';const C=A.filter(h=>!h.c),t=C.reduce((x,h)=>x+h.pnl,0),ww=C.filter(h=>h.pnl>0).length,nl=A.filter(h=>h.side==='LONG').length,ns=A.length-nl,col=iv2===iv?'#4dff7a':'#3fb8d8';
   return '<div class="hbox" style="--hc:'+col+'"><div class="hh"><b style="color:'+col+'">KHUNG '+iv2+(iv2===iv?' · đang xem':'')+'</b><span>tổng <span class="'+cls(t)+'">'+fm(t)+'</span> · thắng '+ww+' · thua '+(C.length-ww)+' · hủy '+(A.length-C.length)+' · LONG '+nl+' · SHORT '+ns+'</span></div><div class="al-list" style="max-height:220px;overflow:auto">'+A.slice(-30).reverse().map(item).join('')+'</div></div>'};
  paperVis(LIVE_SIG||H.length>0||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open'));
