@@ -248,6 +248,9 @@ details.ind summary::-webkit-details-marker{display:none}
  </div>
  </div>
 
+ <div class="sec">LỆNH ĐANG KHỚP <span id="rtl"></span></div>
+ <div class="tb" id="run" style="max-height:300px;overflow:auto"></div>
+
  <div class="pickC">
  <div class="sec">CHỌN COIN</div>
  <div class="ctl"><label>Tìm</label><input id="symq" placeholder="gõ tên coin, ví dụ PEPE" autocomplete="off" autocapitalize="characters" style="width:190px"></div>
@@ -1945,7 +1948,7 @@ function judge(g,a){
 }
 const roiOf=(g,px)=>(g.side==='SHORT'?-1:1)*(px/g.entry-1)*(g.lev||SIM.lev)*100;
 const inHist=id=>PAPER.hist.some(h=>h.id===id);
-function closeGood(g,r){
+function closeOrd(g,r){
  PAPER.orders=PAPER.orders.filter(o=>o.id!==g.k);
  if(!inHist(g.k)){
   const roi=roiOf(g,r.x),pnl=g.cap*roi/100;
@@ -1953,16 +1956,45 @@ function closeGood(g,r){
   paperSave();renderPaper();
   toast((r.why==='TP'?'✅ Lệnh hoàn thành ':r.why==='SL'?'🛑 Chạm SL ':'⚠️ Hủy do phá cấu trúc ')+'<b>'+g.c+' '+g.side+'</b> · ROI '+pc(roi));
  }
- GOOD=GOOD.filter(x=>x.k!==g.k);
+ ORD=ORD.filter(x=>x.k!==g.k);ordSave();
 }
+/* ORD = lệnh từ tín hiệu: ft=0 là đang chờ giá chạm điểm vào, ft>0 là đang khớp. Tách hẳn khỏi GOOD (tín hiệu). */
+let ORD=[];
+try{ORD=JSON.parse(localStorage.getItem('coinOrd')||'null')||JSON.parse(localStorage.getItem('coinGood')||'[]').filter(g=>g.ft)}catch(e){ORD=[]}
+function ordSave(){try{localStorage.setItem('coinOrd',JSON.stringify(ORD))}catch(e){}}
+function ordStep(o,a){
+ o.px=a[a.length-1].c;
+ if(inHist(o.k)){ORD=ORD.filter(x=>x!==o);return}
+ if(!o.ft){
+  for(let j=0;j<a.length;j++){
+   const b=a[j];if(b.t<=o.dt)continue;
+   if(b.l<=o.entry&&b.h>=o.entry){o.ft=b.t;break}
+   if(j<a.length-1&&(o.side==='SHORT'?b.c>o.lvl:b.c<o.lvl)){ORD=ORD.filter(x=>x!==o);return}   /* phá cấu trúc trước khi khớp */
+  }
+  if(!o.ft)return;
+  toast('💰 Khớp lệnh <b>'+o.c+' '+o.side+'</b> tại '+fp(o.entry));
+ }
+ const r=judge(o,a);if(r)closeOrd(o,r);
+}
+function drawRun(){
+ const rows=ORD.filter(o=>o.ft).sort((x,y)=>y.ft-x.ft);
+ $('rtl').textContent=rows.length+' lệnh';
+ const st=$('run').scrollTop;
+ $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
+  return '<div class="pr" data-c="'+o.c+'"><span style="flex:1"><b>'+o.c+'</b> <small class="'+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> <small class="dim">'+o.v+' · vào '+fp(o.entry)+'<br>SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span><b class="'+cls(q)+'">ROI '+pc(q)+'</b></div>'}).join('')
+  :'<div class="pr dim">Chưa có lệnh nào đang khớp</div>';
+ $('run').scrollTop=st;
+}
+$('run').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 function drawGood(){
+ drawRun();
  const rows=GOOD.filter(g=>g.v===iv).sort((x,y)=>y.t-x.t);     /* lệnh của khung đang chọn, mới nhất trước; khung cố định 10 dòng, cuộn để xem thêm */
  $('gtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('good').scrollTop;
  $('good').className='tb';
  $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'">'+
   '<span class="n">'+g.c+' <small class="'+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small></span>'+
-  '<span class="p">vào '+fp(g.entry)+'</span>'+(q=>'<span class="d '+cls(q)+'">ROI '+pc(q)+'</span>')(roiOf(g,+(TK[g.c]&&TK[g.c].lastPrice)||g.px||g.entry))+
+  '<span class="p">vào '+fp(g.entry)+'</span>'+'<span class="d up">RR 1:'+g.rr.toFixed(2)+'</span>'+
   '<small class="dim">SL '+fp(g.sl)+(g.tp!=null?' · TP '+fp(g.tp):'')+'</small></div>').join('')
   :'<div class="pr dim">Chưa có lệnh đẹp còn hiệu lực ở khung '+iv+'</div>';
  $('good').scrollTop=st;
@@ -1984,7 +2016,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let ROUNDS={};                                             /* tiến độ vòng quét theo khung, giữ cả khi tải lại trang */
 try{ROUNDS=JSON.parse(localStorage.getItem('coinRound')||'{}')||{}}catch(e){ROUNDS={}}
 function roundSave(){try{localStorage.setItem('coinRound',JSON.stringify(ROUNDS))}catch(e){}}
-GOOD=GOOD.filter(g=>g.ft);                                 /* bỏ lệnh kiểu cũ (thiếu mốc khớp) */
+
 /* phân loại lỗi: 'rate' = bị chặn tốc độ (dừng vòng quét, nghỉ lâu), 'perm' = coin không có nến (không thử lại), còn lại = lỗi tạm (thử lại) */
 function errKind(e){
  const m=String(e&&e.message||'');
@@ -2015,7 +2047,7 @@ async function scanGoodTrades(){
  const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
  const base=(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);SCAN_N=base.length;
  let rd=ROUNDS[iv0];
- if(!rd||rd.top!==base.length||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,list:[...new Set([...GOOD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
+ if(!rd||rd.top!==base.length||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,list:[...new Set([...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
  const list=rd.list,todo=list.filter(c=>!rd.done.includes(c)),fresh=[];
  let next=0,done=list.length-todo.length;
  const prog=$('gprog');
@@ -2031,20 +2063,21 @@ async function scanGoodTrades(){
    rd.done.push(c);run.t=Date.now();done++;if(done%5===0||done===list.length){upd();roundSave()}
    if(!data||!data.length)continue;
    const px=data[data.length-1].c;
-   GOOD.filter(g=>g.c===c&&g.v===iv0).forEach(g=>{g.px=px;const r=judge(g,data);if(r)closeGood(g,r)});
+   ORD.filter(g=>g.c===c&&g.v===iv0).forEach(o=>ordStep(o,data));
    if(data.length<41)continue;
    const closed=data.slice(0,-1);                        /* tín hiệu chỉ xét nến đã đóng */
    const saved=ALL;let R=null;
    ALL=closed;
    try{R=smcSetups(closed)}catch(e){R=null}finally{ALL=saved}
    if(!R)continue;
+   GOOD=GOOD.filter(g=>!(g.c===c&&g.v===iv0));            /* tín hiệu: làm mới theo lần quét này */
    R.sets.forEach(st=>{
     if(!st.ready||st.tp==null)return;
     const t=closed[st.z.i].t,k=[c,iv0,st.isL?'L':'S',t].join('|');
-    if(GOOD.some(g=>g.k===k)||inHist(k))return;
+    if(inHist(k))return;
     const row={k,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px};
-    if(judge(row,data))return;                           /* đã kết thúc trước khi phát hiện: không ghi lịch sử */
     GOOD.push(row);
+    if(!ORD.some(o=>o.k===k)&&!judge(row,data))ORD.push({...row,ft:0,dt:data[data.length-1].t});   /* đặt lệnh chờ tại điểm vào */
     if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
    });
    await sleep(0);
@@ -2053,7 +2086,7 @@ async function scanGoodTrades(){
  try{
   await Promise.all(Array.from({length:SCAN_CONC},worker));
   if(SCAN_RUN!==run)return;
-  goodSave();roundSave();drawGood();
+  goodSave();ordSave();roundSave();drawGood();
   if(run.rate){SCAN_COOL=Date.now()+120000;SCAN_LAST=SCAN_COOL-60000;SCAN_INFO='· Bybit giới hạn: đã quét '+rd.done.length+'/'+list.length+', sẽ quét tiếp phần còn lại';prog.textContent=SCAN_INFO}
   else{SCAN_INFO='· xong vòng '+list.length+' coin lúc '+tlab(Date.now());prog.textContent=SCAN_INFO}
   if(!fresh.length)return;
