@@ -7,7 +7,7 @@ Ngôn ngữ giao diện và ghi chú: tiếng Việt.
 
 Yêu cầu của chủ dự án:
 1. Giao diện GỌN. Không hiện tất cả chỉ báo và bảng ra màn hình.
-   Chỉ báo và cài đặt nằm trong bảng Cài đặt (nút ⚙, modal có tab Nến / Biểu đồ / Chỉ báo / Kế hoạch / Thông báo):
+   Chỉ báo và cài đặt nằm trong bảng Cài đặt (nút ⚙, modal có tab Nến / Biểu đồ / Chỉ báo / Kế hoạch / Thông báo / Backtest):
    - Tab Chỉ báo: Smart Money Concepts và ICT Concepts, tích từng mục con.
    - Tab Nến và Kế hoạch: màu nến (thân, râu, viền) và kế hoạch lệnh trên biểu đồ.
    Không thêm dropdown hay bảng trùng lặp.
@@ -107,7 +107,11 @@ select option{background:#000}
 .pr{display:flex;align-items:center;border-top:1px solid var(--line);cursor:pointer;padding:5px 8px;gap:8px}
 .pr:first-child{border-top:0}
 .pr.on{background:#0d1a10}
-.pr .n{width:52px;color:var(--cyan);font-weight:bold}
+.pr .n{width:52px;color:var(--amber);font-weight:bold}
+#list .pr .n{width:auto;min-width:104px;display:flex;align-items:center;gap:8px}
+#list .pr .nt small{display:block}
+.lg{width:28px;height:28px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-size:13px;font-weight:700;color:#000}
+.lg img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
 .pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:var(--red)}
@@ -198,6 +202,9 @@ details.ind summary::-webkit-details-marker{display:none}
 .mfoot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #e0e3eb}
 .mfoot button{padding:8px 18px;border:1px solid #e0e3eb;border-radius:10px;background:#fff;color:#131722;cursor:pointer;font:inherit}
 .mfoot .okb{background:#131722;color:#fff;border-color:#131722}
+#pBt #bt{background:#000;color:var(--fg);border-color:var(--line)}
+.mbox #bt input,.mbox #bt select{background:#000;color:var(--fg);border:1px solid var(--line)}
+.mbox #bt input[type=number]{width:auto}
 .mbox .btn{background:#fff;color:#131722;border:1px solid #e0e3eb;border-radius:10px;font:inherit;padding:6px 12px;cursor:pointer}
 .off{display:none!important}
 #toast{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(440px,92vw);background:#131722;color:#fff;padding:10px 14px;border-radius:14px;font:12px/1.5 "DejaVu Sans Mono",Menlo,Consolas,monospace;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;display:none}
@@ -239,7 +246,7 @@ details.ind summary::-webkit-details-marker{display:none}
 .good-row small{font-size:11px}
 #good .pr.gr,#run .pr.gr{min-height:var(--gh);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:6px;row-gap:1px;line-height:1.25;white-space:nowrap}
 #good .pr.gr>*,#run .pr.gr>*{min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0}
-#good .pr.gr .gc,#run .pr.gr .gc{color:var(--cyan)}
+#good .pr.gr .gc,#run .pr.gr .gc{color:var(--amber)}
 #good .pr.gr .gw,#run .pr.gr .gw{grid-column:1/-1;font-size:10.5px}
 #good .pr.gr .gw.dim{font-size:9.5px;letter-spacing:-.2px}
 </style>
@@ -296,15 +303,6 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec" id="paperSec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
  <div class="tb" id="paper"></div>
 
- <div class="sec">BACKTEST <span>chạy lại logic trên nến lịch sử Bybit · có chế độ theo trend</span></div>
- <div class="tb" id="bt">
-  <div class="al-item"><span>Chế độ <select id="bt_mode"><option value="base">Logic hiện tại</option><option value="trend">Theo trend: các khung đồng thuận</option><option value="trend2">Theo trend: đồng thuận + khung lớn</option></select></span></div>
-  <div class="al-item"><span class="dim" id="bt_modeh"></span></div>
-  <div class="al-item"><span>Số nến <input type="number" id="bt_n" value="3000" min="500" max="20000" step="500" style="width:92px"> · Phí mỗi chiều (%) <input type="number" id="bt_fee" value="0.055" min="0" step="0.005" style="width:72px"> · Top coin khi chạy tất cả <input type="number" id="bt_top" value="20" min="3" max="50" step="1" style="width:60px"></span></div>
-  <div class="al-item"><button type="button" class="btn" id="bt_run">Chạy backtest</button> <button type="button" class="btn" id="bt_all">Chạy tất cả coin</button> <button type="button" class="btn" id="bt_stop">Dừng</button> <span class="dim" id="bt_st"></span></div>
-  <div id="bt_out"></div>
- </div>
-
  <div class="sec">THỐNG KÊ <span id="stl"></span></div>
  <div id="stats" class="t">…</div>
 
@@ -327,6 +325,7 @@ details.ind summary::-webkit-details-marker{display:none}
    <button type="button" class="mtab" data-pane="pInd">Chỉ báo</button>
    <button type="button" class="mtab" data-pane="pPlan">Kế hoạch</button>
    <button type="button" class="mtab" data-pane="pNoti">Thông báo</button>
+    <button type="button" class="mtab" data-pane="pBt">Backtest</button>
   </div>
   <div class="mbody">
    <div class="mpane" id="pCandle">
@@ -373,7 +372,17 @@ details.ind summary::-webkit-details-marker{display:none}
     <div class="mrow"><span>Đòn bẩy (x)</span><input type="number" id="p_lev" min="1" max="125" step="1"></div>
     <div class="mrow"><span>Lịch sử giả lập</span><button type="button" class="btn" id="p_clear">Xóa</button></div>
    </div>
-  <div class="mpane" id="pNoti" style="display:none">
+  <div class="mpane" id="pBt" style="display:none">
+    <div class="mh">Backtest · chạy lại logic trên nến lịch sử Bybit, có chế độ theo trend</div>
+    <div class="tb" id="bt">
+      <div class="al-item"><span>Chế độ <select id="bt_mode"><option value="base">Logic hiện tại</option><option value="trend">Theo trend: các khung đồng thuận</option><option value="trend2">Theo trend: đồng thuận + khung lớn</option></select></span></div>
+      <div class="al-item"><span class="dim" id="bt_modeh"></span></div>
+      <div class="al-item"><span>Số nến <input type="number" id="bt_n" value="3000" min="500" max="20000" step="500" style="width:92px"> · Phí mỗi chiều (%) <input type="number" id="bt_fee" value="0.055" min="0" step="0.005" style="width:72px"> · Top coin khi chạy tất cả <input type="number" id="bt_top" value="20" min="3" max="50" step="1" style="width:60px"></span></div>
+      <div class="al-item"><button type="button" class="btn" id="bt_run">Chạy backtest</button> <button type="button" class="btn" id="bt_all">Chạy tất cả coin</button> <button type="button" class="btn" id="bt_stop">Dừng</button> <span class="dim" id="bt_st"></span></div>
+      <div id="bt_out"></div>
+     </div>
+   </div>
+   <div class="mpane" id="pNoti" style="display:none">
     <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp (quét top coin Bybit theo khối lượng, mặc định 300)</b></label>
     <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
     <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
@@ -488,12 +497,17 @@ function buildUni(){
  if(EX[0]._all&&!UNI.includes(sym)&&UNI.includes('BTC')){sym='BTC';selIdx=-1,selT=0,OFF=0,AUTO=true;fillSym('');markSel();pullKl();return}   /* coin đã lưu không còn niêm yết */
  if(changed)fillSym($('symq')?$('symq').value:'');
 }
+/* logo coin: thử lần lượt 2 nguồn ảnh, không có thì hiện chữ cái đầu trong vòng tròn màu */
+const LOGO_SRC=[c=>'https://bin.bnbstatic.com/static/assets/logos/'+c+'.png',c=>'https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/32/color/'+c.toLowerCase()+'.png'];
+const LOGO_ST={};
+function logoBadge(c){let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))%360;return '<span class="lg" style="background:hsl('+h+',55%,60%)">'+(c[0]||'?')+'</span>'}
+function logo(c){const st=LOGO_ST[c]||0;return st>=LOGO_SRC.length?logoBadge(c):'<span class="lg"><img data-c="'+c+'" src="'+LOGO_SRC[st](c)+'" alt="" decoding="async" referrerpolicy="no-referrer"></span>'}
 function drawList(){
  const LC=COINS.includes(sym)?COINS:[...COINS,sym];
  $('list').innerHTML=LC.map(c=>{
   const k=TK[c];if(!k)return '';
   const ch=(+k.lastPrice/+k.openPrice-1)*100;
-  return '<div class="pr'+(c===sym?' on':'')+'" data-c="'+c+'"><span class="n">'+c+' <small class="dim">'+(k.src||'')+'</small></span><span class="p">'+fp(k.lastPrice)+'</span><span class="d '+cls(ch)+'">'+pc(ch)+'</span></div>';
+  return '<div class="pr'+(c===sym?' on':'')+'" data-c="'+c+'"><span class="n">'+logo(c)+'<span class="nt">'+c+' <small class="dim">'+(k.src||'')+'</small></span></span><span class="p">'+fp(k.lastPrice)+'</span><span class="d '+cls(ch)+'">'+pc(ch)+'</span></div>';
  }).join('')||'<div class="pr">Chưa có dữ liệu</div>';
 }
 /* Top 10 coin biến động mạnh nhất 24h (xếp theo |% thay đổi|), chỉ tính coin có khối lượng */
@@ -2256,6 +2270,7 @@ function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,se
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
 function pickCoin(c){sym=c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();pullKl()}
+$('list').addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG')return;const c=im.dataset.c;LOGO_ST[c]=(LOGO_ST[c]||0)+1;if(LOGO_ST[c]<LOGO_SRC.length)im.src=LOGO_SRC[LOGO_ST[c]](c);else im.parentNode.outerHTML=logoBadge(c)},true);
 $('list').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 $('movers').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 
