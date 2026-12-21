@@ -154,6 +154,7 @@ select option{background:#000}
 .al-item{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:13px;line-height:1.4}
 .al-item i{width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%}
 .al-foot{padding:6px 10px;color:var(--dim);font-size:11px;border-top:1px solid var(--line)}
+.new{color:var(--gbright);font-weight:700}
 .hbox{border:1px solid var(--hc);border-radius:14px;overflow:hidden;margin:8px 0;background:rgba(255,255,255,.02)}
 .hbox>.hh{padding:7px 10px;font-size:12px;border-bottom:1px solid var(--hc);background:rgba(255,255,255,.04);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
 .hbox>.hh b{letter-spacing:.5px}
@@ -2001,7 +2002,7 @@ async function watchOrders(){
     if(!srcOn(o)){dropWait(o);return}
     if(!(sh?q>=o.entry:q<=o.entry)){if(!trail(o,q))dropWait(o);return}
     if(!rrOk(o)){dropWait(o);return}
-    o.ft=Math.floor(Date.now()/DUR[o.v])*DUR[o.v];
+    o.ft=Math.floor(Date.now()/DUR[o.v])*DUR[o.v];o.fat=Date.now();
     toast('💰 Khớp lệnh <b>'+o.c+' '+o.side+'</b> tại '+fp(o.entry));
    }
    if(sl)closeOrd(o,{why:'SL',x:o.sl});else if(tp)closeOrd(o,{why:'TP',x:o.tp});
@@ -2029,7 +2030,7 @@ function ordStep(o,a){
    if((b.t-o.dt)/DUR[o.v]>RETEST_BARS){dropWait(o);return}
    if(o.side==='SHORT'?b.h>=o.entry:b.l<=o.entry){
     if(!rrOk(o)){dropWait(o);return}
-    o.ft=b.t;break}
+    o.ft=b.t;o.fat=Math.min(Date.now(),b.t+DUR[o.v]);break}
    if(!trail(o,o.side==='SHORT'?b.l:b.h)){dropWait(o);return}
    if(j<a.length-1&&(o.side==='SHORT'?b.c>o.lvl:b.c<o.lvl)){ORD=ORD.filter(x=>x!==o);return}   /* phá cấu trúc trước khi khớp */
   }
@@ -2076,12 +2077,24 @@ function posUI(){
  posSync();
 }
 posUI();
+/* thời điểm app phát hiện lệnh (lưu 'coinSeen'): lệnh vừa xuất hiện/vừa khớp trong 15 phút thì hiện "Mới đây" màu xanh, sau đó hiện "X phút/giờ/ngày trước" */
+let LAGO=0,SEEN={};try{SEEN=JSON.parse(localStorage.getItem('coinSeen')||'{}')||{}}catch(e){SEEN={}}
+function seenSave(){try{const ks=Object.keys(SEEN);if(ks.length>1500){ks.sort((a,b)=>SEEN[a]-SEEN[b]).slice(0,ks.length-1200).forEach(k=>delete SEEN[k])}localStorage.setItem('coinSeen',JSON.stringify(SEEN))}catch(e){}}
+function seenMark(k){if(!SEEN[k]){SEEN[k]=Date.now();seenSave()}return SEEN[k]}
+const FRESH_MS=15*60000;
+function agoTag(at){
+ if(!at)return '';
+ const d=Date.now()-at;
+ if(d<FRESH_MS)return '<small class="new">Mới đây</small>';
+ const m=Math.floor(d/60000),h=Math.floor(m/60),dd=Math.floor(h/24);
+ return '<small class="dim">'+(dd>0?dd+' ngày':h>0?h+' giờ':m+' phút')+' trước</small>';
+}
 function drawRun(){
  const rows=ORD.filter(o=>o.ft&&o.v===iv).sort((x,y)=>y.ft-x.ft);
  $('rtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('run').scrollTop;
  $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
-  return '<div class="pr" data-c="'+o.c+'"><span style="flex:1"><b>'+o.c+'</b> <small class="'+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> <small class="dim">'+o.v+' · vào '+fp(o.entry)+'<br>SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span><b class="'+cls(q)+'">ROI '+pc(q)+'</b></div>'}).join('')
+  return '<div class="pr" data-c="'+o.c+'"><span style="flex:1"><b>'+o.c+'</b> <small class="'+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> <small class="dim">'+o.v+' · vào '+fp(o.entry)+'<br>SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="'+cls(q)+'">ROI '+pc(q)+'</b></div>'}).join('')
   :'<div class="pr dim">Chưa có lệnh đang khớp ở khung '+iv+'</div>';
  $('run').scrollTop=st;
 }
@@ -2093,7 +2106,7 @@ function drawGood(){
  const st=$('good').scrollTop;
  $('good').className='tb';
  $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr gr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'">'+
-  '<span class="gc"><b>'+g.c+'</b> <small class="'+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small></span>'+
+  '<span class="gc"><b>'+g.c+'</b> <small class="'+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+'</span>'+
   '<small class="up">1:'+g.rr.toFixed(1)+'</small>'+
   '<small class="gw">vào '+fp(g.entry)+'</small>'+
   '<small class="gw dim">SL '+fp(g.sl)+' · TP '+fp(g.tp)+'</small></div>').join('')
@@ -2177,7 +2190,7 @@ async function scanGoodTrades(){
     const t=closed[st.z.i].t,k=[c,iv0,st.isL?'L':'S',t].join('|');
     if(inHist(k))return;
     const row={k,src:st.src,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px};
-    GOOD.push(row);
+    row.at=seenMark(k);GOOD.push(row);
     if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v7:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
     if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
    });
@@ -2365,7 +2378,7 @@ function applyTick(q,ts){                         /* cập nhật nến đang ch
 }
 function liveUi(){                                /* phần chữ/bảng chỉ cập nhật thưa, biểu đồ thì do animStep */
  const t=Date.now();
- if(t-LUI>1000){LUI=t;drawLive();drawList();renderPaper()}
+ if(t-LUI>1000){LUI=t;drawLive();drawList();renderPaper();if(t-LAGO>30000){LAGO=t;drawGood()}}
  if(t-LKL>2000){LKL=t;if(KL.length)drawKl()}
 }
 function animStep(ts){
