@@ -142,6 +142,11 @@ select option{background:var(--bg)}
 .fsb{position:absolute;top:6px;right:6px;width:30px;height:24px;border-radius:8px;padding:0;font-size:14px;line-height:1;background:rgba(59,58,54,.85);color:#fff;border:0;cursor:pointer;z-index:2}
 .chw.full{position:fixed;inset:0;z-index:40;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .chw.full #cv{height:100%}
+/* tên coin nổi bật kèm logo ở góc trên biểu đồ */
+#chHead{position:absolute;left:8px;top:8px;z-index:1;pointer-events:none;display:flex;align-items:center;gap:9px;padding:5px 14px 5px 6px;border-radius:999px;background:rgba(19,23,34,.93);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#chHead .lg{width:38px;height:38px;font-size:18px}
+#chHead b{font-size:24px;line-height:1.1;color:var(--amber);letter-spacing:.5px}
+#chHead small{font-size:11px;opacity:.75}
 #cv{display:block;width:100%;height:clamp(520px,85vh,1100px);cursor:crosshair;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 #cv.free,#cv.xh{touch-action:none}
 #cvL{position:absolute;left:0;top:0;pointer-events:none;display:block}
@@ -331,7 +336,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div id="live" class="t">…</div>
 
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
- <div class="chw" id="chw"><canvas id="cv"></canvas><canvas id="cvL"></canvas><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
+ <div class="chw" id="chw"><canvas id="cv"></canvas><canvas id="cvL"></canvas><div id="chHead"></div><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
  <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
   <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
 
@@ -1683,7 +1688,7 @@ function renderAlerts(){
 function sigDraw(g,start,end,step,TP,W,Y){
  if(!ALL.length||!LAST_ROWS.length)return;
  const SG=IND.sig,col={up:SG.up,dn:SG.dn,neu:SG.neu};
- const maxW=W-12,lh=14,x=6,y=28,mw=maxW-18,F='px '+fIn(FMONO);
+ const maxW=W-12,lh=14,x=6,y=80,mw=maxW-18,F='px '+fIn(FMONO);
  g.fillStyle=hexA(SG.bg,.9);
  rrect(g,x-2,y-2,maxW,SIG_ROWS*lh+6,10);                 /* luôn đúng SIG_ROWS dòng nên chiều cao cố định */
  g.textAlign='left';g.textBaseline='middle';
@@ -1721,6 +1726,10 @@ function rrect(g,x,y,w,h,r){                     /* hình chữ nhật bo góc (
  if(r<=.5){g.fillRect(x,y,w,h);return}
  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill();
 }
+function chHead(){
+ const el=$('chHead');if(!el)return;const key=sym+'|'+iv;
+ if(el._k!==key){el._k=key;el.innerHTML=logo(sym)+'<span><b>'+sym+'</b><br><small>USDT · '+iv+'</small></span>'}
+}
 function drawChart(){
  const cv=$('cv');if(!cv)return;
  if(!ALL.length){
@@ -1746,7 +1755,7 @@ g.font=fpre('Ch')+CHART.textSize+'px '+fCh();
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
  const SB=(ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
- const BY=22,TP=26+SB,W=cw-AX,H=chh-BY-TP;
+ const BY=22,TP=78+SB,W=cw-AX,H=chh-BY-TP;   /* 78: chừa chỗ cho nhãn tên coin và dòng O H L C */
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
  const end=ALL.length-OFF,start=end-V,VK=animVK(ALL.slice(start,end),start),n=VK.length,step=W/V;
@@ -1864,10 +1873,11 @@ function liveDraw(){
  const k=(xi>=0&&at(xi))||(selT&&(selT===LK.t?LK:ALL.find(x=>x.t===selT)))||at(n-1),pc2=(k.c/k.o-1)*100;
  g.font=fpre('Ch')+'10px '+fCh();g.textAlign='left';
  g.fillStyle=CHART.textColor;
- const head=sym+'USDT · '+iv+'  O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
- g.fillText(head,6,12);
+ chHead();
+ const head='O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
+ g.fillText(head,10,66);                                   /* nằm dưới nhãn tên coin */
  g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
- g.fillText(pc(pc2),6+g.measureText(head).width,12);
+ g.fillText(pc(pc2),10+g.measureText(head).width,66);
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
   const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
@@ -2237,9 +2247,18 @@ async function watchKlines(){
 }
 setInterval(watchOrders,5000);
 setInterval(watchKlines,5000);
+/* Lệnh ghi là đã khớp nhưng nến khớp (đã đóng) không hề chạm điểm vào: trả về trạng thái chờ. */
+function unfill(o,a){
+ if(!o.ft)return false;
+ const i=a.findIndex(b=>b.t===o.ft);
+ if(i<0||i>=a.length-1)return false;
+ if(o.side==='SHORT'?a[i].h>=o.entry:a[i].l<=o.entry)return false;
+ o.ft=0;o.fat=0;return true;
+}
 function ordStep(o,a){
  o.px=a[a.length-1].c;
  if(inHist(o.k)){ORD=ORD.filter(x=>x!==o);return}
+ unfill(o,a);
  if(!o.ft){
   if(!srcOn(o)){dropWait(o);return}
   for(let j=0;j<a.length;j++){
@@ -2272,7 +2291,7 @@ function ordFromView(R){
  });
  /* 2) kịch bản đủ điều kiện đang hiện trên biểu đồ (nến CHoCH/MSS đã đóng), cùng khóa với vòng quét nên không bị trùng */
  if(R&&FOLLOW.includes(sym))R.sets.forEach(st=>{
-  if(st.none||!st.ready||st.tp==null||!st.dt||st.dt>=last||!srcOn(st))return;   /* chỉ báo đang tắt: không tạo lệnh, không đụng lệnh chờ giả lập */
+  if(st.none||st.hit||!st.ready||st.tp==null||!st.dt||st.dt>=last||!srcOn(st))return;   /* chỉ báo đang tắt: không tạo lệnh, không đụng lệnh chờ giả lập */
   const k=[sym,iv,st.isL?'L':'S',a[st.z.i].t].join('|');
   if(inHist(k)||ORD.some(o=>o.k===k))return;
   const o={k,src:st.src,c:sym,v:iv,side:st.isL?'LONG':'SHORT',t:a[st.z.i].t,dt:st.dt,ft:0,at:seenMark(k),lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px:a[a.length-1].c,v7:1};
@@ -2289,6 +2308,7 @@ function ordLive(q){
  let ch=false;
  posList().forEach(o=>{
   if(inHist(o.k)){ORD=ORD.filter(x=>x.k!==o.k);ch=true;return}
+  if(unfill(o,ALL)){ch=true;return}
   const sh=o.side==='SHORT';
   let r=judge(o,ALL);
   if(!r&&q>0){if(sh?q>=o.sl:q<=o.sl)r={why:'SL',x:o.sl};else if(sh?q<=o.tp:q>=o.tp)r={why:'TP',x:o.tp}}
@@ -2540,7 +2560,7 @@ $('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawGood
 function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
-function pickCoin(c){sym=c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();drawFollow();pullKl()}
+function pickCoin(c){sym=c;$('sym').value=sym;chHead();selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();drawFollow();pullKl()}
 document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.dataset.c||!im.parentNode||!im.parentNode.classList.contains('lg'))return;const c=im.dataset.c,w=im.parentNode;LOGO_ST[c]=(LOGO_ST[c]||0)+1;if(LOGO_ST[c]<LOGO_SRC.length)im.src=LOGO_SRC[LOGO_ST[c]](c);else w.outerHTML=logoBadge(c,w.classList.contains('s')?'s':'')},true);
 $('list').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 $('movers').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
