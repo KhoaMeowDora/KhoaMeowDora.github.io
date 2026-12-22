@@ -690,7 +690,7 @@ applyUiFont();
 const IND_DEF={
  lq:{show:'on',up:'#3d7a5a',dn:'#b5462f'},
  plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1,rad:99,zr:0,fam:'auto',sty:'b',sz:0,
-        frame:'round',ffa:.12,shTag:'on',shWait:'on',shRR:'on',shEntry:'on',shSL:'on',shTP:'on',shPct:'on'},
+        frame:'round',ffa:.12,tc:'#ffffff',shTag:'on',shWait:'on',shRR:'on',shEntry:'on',shSL:'on',shTP:'on',shPct:'on'},
  sig:{show:'on',up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc'},
  /* khung quanh mô hình nến (Nhấn chìm, Sao mai, Sao hôm…): màu khung, nét, nền tô, nhãn */
  pat:{show:'on',up:'#1f9d55',dn:'#e0480f',style:'dashed',w:1.5,rad:5,pad:5,fa:0,lab:'on',labUp:'#1f9d55',labDn:'#e0480f',labTx:'#ffffff',labSz:9}};
@@ -1610,12 +1610,12 @@ function planDraw(g,start,end,step,W,Y){
     if(cand.tp!=null)zone(cand.tp,P.tp);
    }
    g.globalAlpha=1;g.setLineDash([]);
-   lv.forEach(([p,col,txt])=>{if(txt)pill(g,W-4,Y(p),txt,col,undefined,undefined,1)});
+   lv.forEach(([p,col,txt])=>{if(txt)pill(g,W-4,Y(p),txt,col,P.tc,undefined,1)});
    const head=[];
    if(on('shTag'))head.push((cand.isL?'LONG':'SHORT')+(cand.ready?' ✔':''));
    if(on('shWait')&&!cand.hit)head.push('CHỜ');
    if(on('shRR')&&cand.rr!=null)head.push('RR 1:'+cand.rr.toFixed(1));
-   if(head.length)pill(g,W-4,Y(cand.entry)-(on('shEntry')?15:0),head.join(' · '),side,undefined,undefined,1);
+   if(head.length)pill(g,W-4,Y(cand.entry)-(on('shEntry')?15:0),head.join(' · '),side,P.tc,undefined,1);
   }
 }
 /* LQ: nến vừa quét thanh khoản (râu xuyên đỉnh/đáy gần nhất rồi đóng lại bên trong), 10 nến gần nhất */
@@ -2137,7 +2137,7 @@ const IND_UI=[
   ['planStyle','Shot chờ: khung hoặc đường kẻ','plan',[['Kiểu hiển thị','frame','frame'],['Độ đậm nền khung (0 = không tô)','ffa','alpha0']]],
   ['planStyle','Shot chờ: ẩn / hiện chữ','plan',[['Chữ LONG / SHORT','shTag','vis'],['Chữ CHỜ (SHORT · CHỜ, CHỜ VÀO)','shWait','vis'],['Tỷ lệ RR 1:x','shRR','vis'],['Nhãn giá vào (CHỜ VÀO / VÀO)','shEntry','vis'],['Nhãn SL','shSL','vis'],['Nhãn TP','shTP','vis'],['Số % trên nhãn SL, TP','shPct','vis']]],
  ['planStyle','LONG / SHORT (đường vào, SL, TP)','plan',[['Màu LONG','long','color'],['Màu SHORT','short','color'],['Đường vào','entry','color'],['Đường cắt lỗ (SL)','sl','color'],['Đường chốt lời (TP)','tp','color'],['Kiểu nét','style','dash'],['Độ dày','w','width']]],
- ['planStyle','Nhãn giá và khung: hình dạng, font','plan',[['Hình dạng nhãn (SL, TP, vào, LONG/SHORT)','rad','prad'],['Bo góc vùng SL/TP (vị thế Mua/Bán)','zr','zrad'],['Font nhãn','fam','pfam'],['Kiểu chữ nhãn','sty','psty'],['Cỡ chữ nhãn kế hoạch','sz','psz']]]];
+ ['planStyle','Nhãn giá và khung: hình dạng, font, màu chữ','plan',[['Màu chữ nhãn (SL, TP, vào, LONG/SHORT)','tc','color'],['Hình dạng nhãn (SL, TP, vào, LONG/SHORT)','rad','prad'],['Bo góc vùng SL/TP (vị thế Mua/Bán)','zr','zrad'],['Font nhãn','fam','pfam'],['Kiểu chữ nhãn','sty','psty'],['Cỡ chữ nhãn kế hoạch','sz','psz']]]];
 IND_UI.forEach(([host,title,key,rows])=>{
  const d=document.createElement('details');
  const sw=key==='lq'||key==='sig'||key==='pat';
