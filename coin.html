@@ -311,6 +311,9 @@ details.ind summary::-webkit-details-marker{display:none}
  </div>
  </div>
 
+ <div class="sec">COIN ĐANG THEO DÕI <span>bấm ☆ Theo dõi để thêm · chạm để xem</span></div>
+ <div class="tb" id="follow" style="max-height:260px;overflow:auto"></div>
+
  <div class="sec">LỆNH ĐANG KHỚP <span id="rtl"></span></div>
  <div class="tb" id="run" style="max-height:300px;overflow:auto"></div>
 
@@ -321,7 +324,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="ctl"><label>Khung</label><select id="iv">
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
  <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300"><button type="button" id="p">+</button></div></div>
- <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
+ <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button> <button type="button" class="btn" id="bFollow">☆ Theo dõi</button></div>
  </div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
@@ -611,7 +614,7 @@ async function pullKl(){
   if(s0!==sym||v0!==iv)return;                           /* người dùng đã đổi coin/khung trong lúc chờ: bỏ kết quả cũ */
   ALL=d;KL=ALL.slice(-N);KLK=s0+'|'+v0;
   KC.delete(KLK);KC.set(KLK,{d,at:Date.now()});if(KC.size>8)KC.delete(KC.keys().next().value);
-  drawKl();paperTick();
+  drawKl();ordLive();paperTick();
  KERR='';}catch(e){KERR='Không tải được nến: '+e.message;drawChart();$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
 }
 function drawKl(){
@@ -1643,7 +1646,7 @@ function renderAlerts(){
  const R=smcSetups(ALL),px=R.px;
  LAST_SIGS=R.sigs;LAST_ROWS=sigWithTrend(R.rows6||[]);LAST_MARKS=R.marks||{};
  LIVE_SIG=R.sets.some(x=>!x.none);
- paperSync(R);renderPaper();renderTrend();
+ paperSync(R);ordFromView(R);renderPaper();renderTrend();
  const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
  const dot={up:UPC,dn:DNC,neu:NEU};
  const card=s=>{
@@ -2191,10 +2194,11 @@ const riskOf=o=>Math.abs(o.entry-o.sl),rrOk=o=>Math.abs(o.tp-o.entry)>=1.5*riskO
 function trail(o,v){o.tp=o.side==='SHORT'?Math.min(o.tp,v):Math.max(o.tp,v);o.rr=Math.abs(o.tp-o.entry)/riskOf(o);return o.rr<=MISS_RR}
 function dropWait(o){ORD=ORD.filter(x=>x!==o);GOOD=GOOD.filter(g=>g.k!==o.k);PAPER.orders=PAPER.orders.filter(x=>x.id!==o.k);paperSave()}
 /* theo dõi riêng, không phụ thuộc vòng quét và khung đang chọn: giá trực tiếp mỗi 5 giây, nến (bắt râu) mỗi 30 giây */
-let WBUSY=false,WKL=0;
+let WBUSY=false,WKBUSY=false,WKL=0,WTK=0;
 async function watchOrders(){
- if(WBUSY||!ORD.length||Date.now()<SCAN_COOL)return;
- WBUSY=true;
+ if(WBUSY||!ORD.length)return;
+ if(Date.now()<SCAN_COOL&&Date.now()-WTK<30000)return;   /* đang bị giới hạn: vẫn theo dõi, nhưng thưa hơn (30 giây) */
+ WBUSY=true;WTK=Date.now();
  try{
   const j=await jget('https://api.bybit.com/v5/market/tickers?category=linear');
   if(j.retCode!==0)return;
@@ -2212,19 +2216,25 @@ async function watchOrders(){
    }
    if(sl)closeOrd(o,{why:'SL',x:o.sl});else if(tp)closeOrd(o,{why:'TP',x:o.tp});
   });
-  if(Date.now()-WKL>30000){
-   WKL=Date.now();
-   for(const o of ORD.slice()){
-    if(!ORD.includes(o))continue;
-    try{const a=o.v==='10m'?agg10(await viaEx('klines',o.c,'5m',400)):await viaEx('klines',o.c,o.v,200);if(ORD.includes(o))ordStep(o,a)}
-    catch(e){if(errKind(e)==='rate'){SCAN_COOL=Date.now()+600000;break}}
-    await sleep(100);
-   }
-  }
   ordSave();goodSave();drawGood();
  }catch(e){}finally{WBUSY=false}
 }
+/* nến của từng lệnh (bắt râu giữa hai lần xét giá) */
+async function watchKlines(){
+ if(WKBUSY||!ORD.length||Date.now()<SCAN_COOL||Date.now()-WKL<30000)return;
+ WKBUSY=true;WKL=Date.now();
+ try{
+  for(const o of ORD.slice()){
+   if(!ORD.includes(o))continue;
+   try{const a=o.v==='10m'?agg10(await viaEx('klines',o.c,'5m',400)):await viaEx('klines',o.c,o.v,200);if(ORD.includes(o))ordStep(o,a)}
+   catch(e){if(errKind(e)==='rate'){SCAN_COOL=Date.now()+600000;break}}
+   await sleep(100);
+  }
+  ordSave();goodSave();drawGood();
+ }finally{WKBUSY=false}
+}
 setInterval(watchOrders,5000);
+setInterval(watchKlines,5000);
 function ordStep(o,a){
  o.px=a[a.length-1].c;
  if(inHist(o.k)){ORD=ORD.filter(x=>x!==o);return}
@@ -2243,6 +2253,46 @@ function ordStep(o,a){
   toast('💰 Khớp lệnh <b>'+o.c+' '+o.side+'</b> tại '+fp(o.entry));
  }
  const r=judge(o,a);if(r)closeOrd(o,r);
+}
+/* Coin đang xem: đưa lệnh trên biểu đồ vào ORD ngay, không chờ vòng quét tới coin đó.
+   Nhờ vậy giá chạm điểm vào là có thông báo khớp, bảng LỆNH ĐANG KHỚP và hộp vị thế. */
+function ordFromView(R){
+ if(!ALL.length||KLK!==sym+'|'+iv)return;
+ const a=ALL,last=a[a.length-1].t;let ch=false;
+ /* 1) lệnh giả lập đã khớp mà chưa có vị thế */
+ PAPER.orders.slice().forEach(p=>{
+  if(p.sym!==sym||p.iv!==iv||p.st!=='open'||inHist(p.id))return;
+  const x=ORD.find(o=>o.k===p.id);
+  if(x){if(!x.ft){x.ft=p.fc;x.fat=Date.now();ch=true}return}
+  ORD.push({k:p.id,c:p.sym,v:p.iv,side:p.side,t:p.ot||p.fc,dt:p.ct||p.fc,ft:p.fc,fat:Date.now(),at:seenMark(p.id),lvl:p.lvl,entry:p.e,sl:p.sl,tp:p.tp,
+   rr:Math.abs(p.tp-p.e)/Math.abs(p.e-p.sl),cap:p.cap,lev:p.lev,px:a[a.length-1].c,v7:1});
+  ch=true;
+ });
+ /* 2) kịch bản đủ điều kiện đang hiện trên biểu đồ (nến CHoCH/MSS đã đóng), cùng khóa với vòng quét nên không bị trùng */
+ if(R&&FOLLOW.includes(sym))R.sets.forEach(st=>{
+  if(st.none||!st.ready||st.tp==null||!st.dt||st.dt>=last||!srcOn(st))return;   /* chỉ báo đang tắt: không tạo lệnh, không đụng lệnh chờ giả lập */
+  const k=[sym,iv,st.isL?'L':'S',a[st.z.i].t].join('|');
+  if(inHist(k)||ORD.some(o=>o.k===k))return;
+  const o={k,src:st.src,c:sym,v:iv,side:st.isL?'LONG':'SHORT',t:a[st.z.i].t,dt:st.dt,ft:0,at:seenMark(k),lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px:a[a.length-1].c,v7:1};
+  ORD.push(o);ordStep(o,a);
+  if(ORD.includes(o))ch=true;
+ });
+ /* 3) lệnh đang chờ của coin này: xét khớp ngay trên nến đang xem */
+ ORD.filter(o=>!o.ft&&o.c===sym&&o.v===iv).forEach(o=>{ordStep(o,a);if(o.ft||!ORD.includes(o))ch=true});
+ if(ch){ordSave();drawGood();drawChart()}
+}
+/* Coin đang xem: xét SL/TP ngay theo giá trực tiếp và râu nến đang vẽ, không chờ vòng theo dõi chung. */
+function ordLive(q){
+ if(!ALL.length||KLK!==sym+'|'+iv)return;
+ let ch=false;
+ posList().forEach(o=>{
+  if(inHist(o.k)){ORD=ORD.filter(x=>x.k!==o.k);ch=true;return}
+  const sh=o.side==='SHORT';
+  let r=judge(o,ALL);
+  if(!r&&q>0){if(sh?q>=o.sl:q<=o.sl)r={why:'SL',x:o.sl};else if(sh?q<=o.tp:q>=o.tp)r={why:'TP',x:o.tp}}
+  if(r){closeOrd(o,r);ch=true}
+ });
+ if(ch){ordSave();drawGood();drawChart()}
 }
 /* hộp vị thế Mua/Bán của lệnh đang khớp (đúng coin và khung đang xem): đỏ = tới SL, xanh = tới TP */
 const posList=()=>KLK===sym+'|'+iv?ORD.filter(o=>o.ft&&o.c===sym&&o.v===iv):[];
@@ -2320,6 +2370,24 @@ function drawRun(){
  try{wsSyncSubs()}catch(e){}   /* drawRun chạy từ lúc nạp trang, trước khi khai báo WS */
 }
 $('run').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
+/* ---- COIN ĐANG THEO DÕI: lưu trên máy; chỉ coin trong danh sách mới tự tạo lệnh từ biểu đồ ---- */
+let FOLLOW=[];try{const d=JSON.parse(localStorage.getItem('coinFollow')||'[]');if(Array.isArray(d))FOLLOW=d.filter(c=>/^[A-Z0-9]+$/.test(c))}catch(e){}
+function drawFollow(){
+ const el=$('follow'),b=$('bFollow');if(!el||!b)return;
+ b.textContent=FOLLOW.includes(sym)?'★ Đang theo dõi '+sym:'☆ Theo dõi '+sym;
+ const html=FOLLOW.map(c=>{
+  const t=TK[c],ch=t&&+t.openPrice>0?(t.lastPrice/t.openPrice-1)*100:null,os=ORD.filter(o=>o.c===c),run=os.filter(o=>o.ft).length,wait=os.length-run;
+  return '<div class="pr" data-c="'+c+'" style="display:flex;gap:8px;align-items:center;cursor:pointer"><b class="coin">'+c+'</b><small class="dim" style="flex:1">'+(run?'đang khớp '+run:wait?'chờ vào '+wait:'')+'</small><span>'+(t?fp(t.lastPrice):'--')+'</span><span class="'+(ch==null?'dim':cls(ch))+'">'+(ch==null?'':pc(ch))+'</span><button type="button" class="btn" data-x="'+c+'">✕ Hủy</button></div>'}).join('')||'<div class="dim" style="padding:8px">Chưa theo dõi coin nào.</div>';
+ if(el._h!==html){el._h=html;el.innerHTML=html}
+}
+function followToggle(c){
+ FOLLOW=FOLLOW.includes(c)?FOLLOW.filter(x=>x!==c):[c,...FOLLOW];
+ try{localStorage.setItem('coinFollow',JSON.stringify(FOLLOW))}catch(e){}
+ drawFollow();if(FOLLOW.includes(c))renderAlerts();
+}
+$('bFollow').onclick=()=>followToggle(sym);
+$('follow').onclick=e=>{const x=e.target.closest('[data-x]');if(x){followToggle(x.dataset.x);return}const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
+setInterval(drawFollow,2000);
 function drawGood(){
  drawRun();
  const rows=GOOD.filter(g=>g.v===iv&&srcOn(g)&&!ORD.some(o=>o.k===g.k&&o.ft)).sort((x,y)=>(y.at||SEEN[y.k]||y.t)-(x.at||SEEN[x.k]||x.t));     /* lệnh của khung đang chọn, mới nhất trước; khung cố định 10 dòng, cuộn để xem thêm */
@@ -2381,7 +2449,7 @@ async function scanGoodTrades(){
  const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
  const base=(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);SCAN_N=base.length;
  let rd=ROUNDS[iv0];
- if(!rd||rd.top!==base.length||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,list:[...new Set([...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
+ if(!rd||rd.top!==base.length||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,list:[...new Set([...FOLLOW,...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
  const list=rd.list,todo=list.filter(c=>!rd.done.includes(c)),fresh=[];
  let next=0,done=list.length-todo.length;
  const prog=$('gprog');
@@ -2464,12 +2532,12 @@ $('symq').onchange=e=>{                                      /* nhấn Enter/r�
  e.target.value='';
  if(hit&&hit!==sym){sym=hit;selIdx=-1,selT=0,OFF=0,AUTO=true;fillSym('');drawLive();drawList();markSel();pullKl()}else fillSym('');
 };
-$('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();pullKl()};
+$('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();drawFollow();pullKl()};
 $('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawGood();pullKl();scanGoodTrades()};
 function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
-function pickCoin(c){sym=c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();pullKl()}
+function pickCoin(c){sym=c;$('sym').value=sym;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();drawFollow();pullKl()}
 document.addEventListener('error',e=>{const im=e.target;if(!im||im.tagName!=='IMG'||!im.dataset.c||!im.parentNode||!im.parentNode.classList.contains('lg'))return;const c=im.dataset.c,w=im.parentNode;LOGO_ST[c]=(LOGO_ST[c]||0)+1;if(LOGO_ST[c]<LOGO_SRC.length)im.src=LOGO_SRC[LOGO_ST[c]](c);else w.outerHTML=logoBadge(c,w.classList.contains('s')?'s':'')},true);
 $('list').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 $('movers').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
@@ -2531,7 +2599,7 @@ function paperTick(q){
    }
   }
  }
- if(ch){paperSave();renderPaper()}
+ if(ch){paperSave();ordFromView();renderPaper()}
 }
 function paperVis(on){const a=$('paperSec'),b=$('paper');if(a)a.style.display=on?'':'none';if(b)b.style.display=on?'':'none'}
 function renderPaper(){
@@ -2595,7 +2663,7 @@ function applyTick(q,ts,hi,lo){                         /* cập nhật nến đ
  const L=ALL[ALL.length-1],now=ts||Date.now();
  if(now>=L.t+(DUR[iv]||0)){const n=Date.now();if(!applyTick._p||n-applyTick._p>3000){applyTick._p=n;pullKl()}return}
  L.c=q;L.h=Math.max(L.h,hi>0?hi:q);L.l=Math.min(L.l,lo>0?lo:q);
- paperTick(q);
+ ordLive(q);paperTick(q);
 }
 /* mỗi gói publicTrade có thể chứa nhiều lệnh khớp: giá cuối là giá hiện tại, cao nhất/thấp nhất của gói cập nhật râu nến */
 function applyTrades(arr,ts){
