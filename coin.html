@@ -1903,9 +1903,11 @@ function liveDraw(){
  g.fillStyle=CHART.textColor;
  chHead();
  const head='O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
+ if(xi>=0){                                                /* dòng O H L C dưới logo: chỉ hiện khi đang chạm/chọn nến */
  g.fillText(head,10,93);                                   /* nằm dưới nhãn tên coin */
  g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
  g.fillText(pc(pc2),10+g.measureText(head).width,93);
+ }
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
   const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
