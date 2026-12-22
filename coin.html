@@ -79,7 +79,7 @@ body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(
 .up{color:var(--gbright)}.dn{color:var(--red)}
 .ctl{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}
 .ctl label{color:var(--amber);min-width:64px}
-select,input{font:inherit;color:var(--gbright);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 8px;outline:none;appearance:none;-webkit-appearance:none}
+select,input{font:inherit;color:var(--gbright);background:var(--pb-inp,var(--bg));border:1px solid var(--pl-inp,var(--line));border-radius:10px;padding:4px 8px;outline:none;appearance:none;-webkit-appearance:none}
 select{min-width:130px;background-image:linear-gradient(45deg,transparent 50%,var(--green) 50%),linear-gradient(135deg,var(--green) 50%,transparent 50%);
  background-position:calc(100% - 14px) 55%,calc(100% - 9px) 55%;background-size:4px 4px;background-repeat:no-repeat;padding-right:26px}
 select option{background:var(--bg)}
@@ -105,6 +105,17 @@ select option{background:var(--bg)}
 .t em{font-style:normal;color:var(--amber);font-weight:bold}
 .tb{border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .pr{display:flex;align-items:center;border-top:1px solid var(--line);cursor:pointer;padding:5px 8px;gap:8px}
+#good{background:var(--pb-good,transparent);border-color:var(--pl-good,var(--line))}
+#movers{background:var(--pb-movers,transparent);border-color:var(--pl-movers,var(--line))}
+#run{background:var(--pb-run,transparent);border-color:var(--pl-run,var(--line))}
+#trend{background:var(--pb-trend,transparent);border-color:var(--pl-trend,var(--line))}
+#alerts{background:var(--pb-alerts,transparent);border-color:var(--pl-alerts,var(--line))}
+#paper{background:var(--pb-paper,transparent);border-color:var(--pl-paper,var(--line))}
+#pat{background:var(--pb-pat,transparent);border-color:var(--pl-pat,var(--line))}
+#list{background:var(--pb-list,transparent);border-color:var(--pl-list,var(--line))}
+.t.boxed{border:1px solid transparent;border-radius:14px;padding:8px 10px}
+#live{background:var(--pb-live,transparent);border-color:var(--pl-live,var(--line))}
+#stats{background:var(--pb-stats,transparent);border-color:var(--pl-stats,var(--line))}
 .pr:first-child{border-top:0}
 .pr.on{background:var(--rowon)}
 .pr .n{width:52px;color:var(--amber);font-weight:bold}
@@ -119,7 +130,7 @@ select option{background:var(--bg)}
 .pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:var(--red)}
-.chw{position:relative;border:1px solid #8a7f66;background:#f6efdc;border-radius:16px;overflow:hidden}
+.chw{position:relative;border:1px solid var(--pl-chw,#8a7f66);background:var(--pb-chw,#f6efdc);border-radius:16px;overflow:hidden}
 .fsb{position:absolute;top:6px;right:6px;width:30px;height:24px;border-radius:8px;padding:0;font-size:14px;line-height:1;background:rgba(59,58,54,.85);color:#fff;border:0;cursor:pointer;z-index:2}
 .chw.full{position:fixed;inset:0;z-index:40;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .chw.full #cv{height:100%}
@@ -127,9 +138,9 @@ select option{background:var(--bg)}
 #cv.free,#cv.xh{touch-action:none}
 .cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .cbar .bt{display:flex;gap:4px}
-.cbar button{font:inherit;font-size:12px;min-width:36px;height:30px;background:var(--bg);color:var(--dim);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:0 6px}
+.cbar button{font:inherit;font-size:12px;min-width:36px;height:30px;background:var(--pb-cb,var(--bg));color:var(--dim);border:1px solid var(--pl-cb,var(--line));border-radius:9px;cursor:pointer;padding:0 6px}
 .cc span{font-weight:bold}
-.btn{font:inherit;font-size:12px;height:30px;background:var(--bg);color:var(--gbright);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:0 12px}
+.btn{font:inherit;font-size:12px;height:30px;background:var(--pb-btn,var(--bg));color:var(--gbright);border:1px solid var(--pl-btn,var(--line));border-radius:9px;cursor:pointer;padding:0 12px}
 .btn:active{background:var(--green);color:var(--bg)}
 .pl label{min-width:104px}.pl input{width:120px}
 .ck{padding:5px 8px;border-top:1px solid var(--line);cursor:pointer;color:var(--dim)}
@@ -189,6 +200,7 @@ details.ind summary::-webkit-details-marker{display:none}
 .mtab{background:none;border:0;padding:10px 12px;cursor:pointer;color:var(--mdim);border-bottom:2px solid transparent;white-space:nowrap;font:inherit}
 .mtab.on{color:var(--mfg);border-bottom-color:var(--macc)}
 .mbody{padding:4px 18px 12px;overflow:auto;flex:1}
+.pcs{display:flex;align-items:center;gap:6px}.pcs .btn{height:28px;padding:0 8px}
 .mh{font-size:12px;color:var(--mdim);text-transform:uppercase;margin:14px 0 4px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--msub)}
 .mbox input,.mbox select{background:var(--mbg);color:var(--mfg);border:1px solid var(--mline);border-radius:9px;font:inherit;padding:4px 8px}
@@ -627,6 +639,8 @@ let NOTI={on:true,br:false};
 let SIM={on:true,cap:10,lev:5};   /* giả lập: vốn gốc (USDT) và đòn bẩy */
 const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10,fUi:'auto',fCh:'auto',fIn:'auto',uiSz:14,sUi:'n',sCh:'n',sIn:'n',
  u_bg:'#000000',u_fg:'#e4e4e4',u_dim:'#7d7d7d',u_line:'#2e2e2e',u_green:'#00d24a',u_gb:'#4dff7a',u_red:'#ff5c5c',u_cyan:'#3fb8d8',u_amber:'#e5c07b',u_row:'#0d1a10',
+ pb_chw:'',pl_chw:'#8a7f66',pb_inp:'',pl_inp:'',pb_btn:'',pl_btn:'',pb_cb:'',pl_cb:'',
+ pb_good:'',pl_good:'',pb_movers:'',pl_movers:'',pb_run:'',pl_run:'',pb_live:'',pl_live:'',pb_trend:'',pl_trend:'',pb_alerts:'',pl_alerts:'',pb_paper:'',pl_paper:'',pb_stats:'',pl_stats:'',pb_pat:'',pl_pat:'',pb_list:'',pl_list:'',
  m_bg:'#ffffff',m_fg:'#131722',m_dim:'#787b86',m_line:'#e0e3eb',m_acc:'#2962ff',m_sub:'#f0f3fa'};
 let CHART={...CHART_DEF};
 /* ---- font chữ: giao diện (fUi), biểu đồ (fCh), chỉ báo và nhãn (fIn); 'auto' = giữ như cũ ---- */
@@ -640,12 +654,15 @@ function applyUiFont(){const r=document.documentElement.style;
  if((['fUi','fCh','fIn'].some(k=>/^round/.test(CHART[k]||'')))&&document.fonts&&document.fonts.load){Promise.all([document.fonts.load('400 12px Fredoka'),document.fonts.load('700 12px Fredoka')]).then(()=>{if(typeof drawChart==='function')drawChart()}).catch(()=>{})}r.setProperty('--uf',FAMS[CHART.fUi]||FUI0);const V={bg:'u_bg',fg:'u_fg',dim:'u_dim',line:'u_line',green:'u_green',gbright:'u_gb',red:'u_red',cyan:'u_cyan',amber:'u_amber',rowon:'u_row',mbg:'m_bg',mfg:'m_fg',mdim:'m_dim',mline:'m_line',macc:'m_acc',msub:'m_sub'};
  for(const k in V)r.setProperty('--'+k,CHART[V[k]]||CHART_DEF[V[k]]);
  const tc=document.getElementById('themeColor');if(tc)tc.content=CHART.u_bg||'#000000';
+ const PB=[['good','Lệnh Đẹp'],['movers','Biến động mạnh'],['run','Lệnh Đang Khớp'],['live','Giá hiện tại'],['trend','Trend hiện tại'],['alerts','Cảnh báo'],['paper','Lãi/lỗ giả lập'],['stats','Thống kê'],['pat','Mô hình nến'],['list','Top coin'],['chw','Khung biểu đồ'],['inp','Ô nhập và ô chọn'],['btn','Nút'],['cb','Nút thanh biểu đồ']];
+ PB.forEach(([id])=>{[['pb_','--pb-'],['pl_','--pl-']].forEach(([k,v])=>{const c=CHART[k+id];if(c)r.setProperty(v+id,c);else r.removeProperty(v+id)})
+  const el=document.getElementById(id);if(el&&el.classList.contains('t'))el.classList.toggle('boxed',!!(CHART['pb_'+id]||CHART['pl_'+id]))});
  r.setProperty('--us',(Math.max(11,Math.min(20,+CHART.uiSz||14)))+'px')}
 applyUiFont();
 /* màu sắc và kiểu nét của chỉ báo (bos, ob, lq, pd, eq, kz) và kế hoạch LONG/SHORT (plan). Lưu trong coinSettings.ind */
 const IND_DEF={
  lq:{up:'#3d7a5a',dn:'#b5462f'},
- plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1},
+ plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1,rad:99,zr:0,fam:'auto',sty:'b',sz:0},
  sig:{up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc'},
  /* khung quanh mô hình nến (Nhấn chìm, Sao mai, Sao hôm…): màu khung, nét, nền tô, nhãn */
  pat:{up:'#1f9d55',dn:'#e0480f',style:'dashed',w:1.5,rad:5,pad:5,fa:0,lab:'on',labUp:'#1f9d55',labDn:'#e0480f',labTx:'#ffffff',labSz:9}};
@@ -1521,11 +1538,15 @@ function smcAgg(a,f){
  for(let i=st;i<a.length;i+=f){const g=a.slice(i,i+f);out.push({o:g[0].o,c:g[g.length-1].c,h:Math.max(...g.map(k=>k.h)),l:Math.min(...g.map(k=>k.l))})}
  return out;
 }
-function pill(g,xRight,y,txt,bg,tx,fs){
+function pill(g,xRight,y,txt,bg,tx,fs,pl){        /* pl: nhãn của kế hoạch/vị thế, dùng hình dạng + font riêng trong Cài đặt → Kế hoạch */
+ let pre=fpre('In',1),fam=fIn(FMONO),rad=null;
+ if(pl){const P=IND.plan,st=P.sty||'b';fs=fs||(P.sz>0?P.sz:0);
+  pre=(st.includes('i')?'italic ':'')+((st.includes('b')||P.fam==='roundb')?'bold ':'');
+  if(P.fam&&P.fam!=='auto'&&FAMS[P.fam])fam=FAMS[P.fam];rad=P.rad}
  fs=fs||9;
- g.font=fpre('In',1)+fs+'px '+fIn(FMONO);
+ g.font=pre+fs+'px '+fam;
  const w=g.measureText(txt).width+10,h=fs+4;
- g.fillStyle=bg;rrect(g,xRight-w,y-h/2,w,h,h/2);
+ g.fillStyle=bg;rrect(g,xRight-w,y-h/2,w,h,rad==null?h/2:Math.min(rad,h/2));
  g.fillStyle=tx||'#ffffff';g.textAlign='left';g.textBaseline='middle';
  g.fillText(txt,xRight-w+5,y+.5);
 }
@@ -1544,9 +1565,9 @@ function planDraw(g,start,end,step,W,Y){
   g.lineWidth=IND.plan.w;g.setLineDash(dashOf(IND.plan.style));g.globalAlpha=.75;
   lv.forEach(([p,col])=>{const y=Math.round(Y(p))+.5;g.strokeStyle=col;g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke()});
   g.globalAlpha=1;g.setLineDash([]);
-  lv.forEach(([p,col,txt])=>pill(g,W-4,Y(p),txt,col));
+  lv.forEach(([p,col,txt])=>pill(g,W-4,Y(p),txt,col,undefined,undefined,1));
   const tag=(cand.isL?'LONG':'SHORT')+(cand.ready?' ✔':'')+(cand.hit?'':' · CHỜ')+(cand.rr!=null?' · RR 1:'+cand.rr.toFixed(1):'');
-  pill(g,W-4,Y(cand.entry)-15,tag,side);
+  pill(g,W-4,Y(cand.entry)-15,tag,side,undefined,undefined,1);
  }
 }
 /* LQ: nến vừa quét thanh khoản (râu xuyên đỉnh/đáy gần nhất rồi đóng lại bên trong), 10 nến gần nhất */
@@ -1939,13 +1960,22 @@ function syncChartUI(){syncUiColors();
 /* ---- tab Giao diện: màu của mọi thứ trên trang chính và bảng Cài đặt (lưu cùng nhóm CHART) ---- */
 const UI_COLORS=[['h','Trang chính'],['Nền trang và ô nhập','u_bg'],['Chữ chính','u_fg'],['Chữ phụ (mờ)','u_dim'],['Đường viền','u_line'],['Điểm nhấn xanh (nút, dấu mục, mũi tên)','u_green'],['Màu tăng / số dương','u_gb'],['Màu giảm / số âm','u_red'],['Tiêu đề mục','u_cyan'],['Tên coin','u_amber'],['Dòng đang chọn','u_row'],
  ['h','Bảng Cài đặt'],['Nền bảng','m_bg'],['Chữ bảng','m_fg'],['Chữ phụ bảng','m_dim'],['Đường kẻ','m_line'],['Điểm nhấn (tab, ô chọn)','m_acc'],['Nền dòng phụ','m_sub']];
-$('pUi').innerHTML=UI_COLORS.map(r=>r[0]==='h'?'<div class="mh">'+r[1]+'</div>':'<div class="mrow"><span>'+r[0]+'</span><input type="color" id="uc_'+r[1]+'"></div>').join('')+'<div class="mrow"><span></span><button type="button" class="btn" id="ucReset">Màu mặc định</button></div>';
+const UI_PANELS=[['Lệnh Đẹp','good'],['Biến động mạnh','movers'],['Lệnh Đang Khớp','run'],['Giá hiện tại','live'],['Trend hiện tại','trend'],['Cảnh báo','alerts'],['Lãi/lỗ giả lập','paper'],['Thống kê','stats'],['Mô hình nến','pat'],['Top coin','list'],['Khung biểu đồ (viền)','chw'],['Ô nhập và ô chọn','inp'],['Nút','btn'],['Nút thanh biểu đồ','cb']];
+const PANEL_HTML='<div class="mh">Từng khung trên trang chính (nền · viền)</div>'+UI_PANELS.map(([n,i])=>'<div class="mrow"><span>'+n+'</span><span class="pcs"><input type="color" id="pb_'+i+'" title="Màu nền"><input type="color" id="pl_'+i+'" title="Màu viền"><button type="button" class="btn" data-pr="'+i+'" title="Về mặc định">↺</button></span></div>').join('');
+$('pUi').innerHTML=UI_COLORS.map(r=>r[0]==='h'?'<div class="mh">'+r[1]+'</div>':'<div class="mrow"><span>'+r[0]+'</span><input type="color" id="uc_'+r[1]+'"></div>').join('')+PANEL_HTML+'<div class="mrow"><span></span><button type="button" class="btn" id="ucReset">Màu mặc định</button></div>';
+UI_PANELS.forEach(([n,i])=>{['pb_','pl_'].forEach(k=>{const el=$(k+i);el.oninput=el.onchange=e=>{CHART[k+i]=e.target.value;applyUiFont()}})});
+document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const i=b.dataset.pr;CHART['pb_'+i]=CHART_DEF['pb_'+i];CHART['pl_'+i]=CHART_DEF['pl_'+i];applyUiFont();syncUiColors()});
 UI_COLORS.forEach(r=>{if(r[0]==='h')return;const k=r[1],el=$('uc_'+k);el.oninput=el.onchange=e=>{CHART[k]=e.target.value;applyUiFont()}});
-function syncUiColors(){UI_COLORS.forEach(r=>{if(r[0]!=='h')$('uc_'+r[1]).value=CHART[r[1]]||CHART_DEF[r[1]]})}
-$('ucReset').onclick=()=>{UI_COLORS.forEach(r=>{if(r[0]!=='h')CHART[r[1]]=CHART_DEF[r[1]]});applyUiFont();syncUiColors()};
+function syncUiColors(){UI_PANELS.forEach(([n,i])=>{$('pb_'+i).value=CHART['pb_'+i]||CHART.u_bg||'#000000';$('pl_'+i).value=CHART['pl_'+i]||(i==='chw'?'#8a7f66':CHART.u_line||'#2e2e2e')});UI_COLORS.forEach(r=>{if(r[0]!=='h')$('uc_'+r[1]).value=CHART[r[1]]||CHART_DEF[r[1]]})}
+$('ucReset').onclick=()=>{UI_PANELS.forEach(([n,i])=>{CHART['pb_'+i]=CHART_DEF['pb_'+i];CHART['pl_'+i]=CHART_DEF['pl_'+i]});UI_COLORS.forEach(r=>{if(r[0]!=='h')CHART[r[1]]=CHART_DEF[r[1]]});applyUiFont();syncUiColors()};
 /* ---- màu sắc và kiểu nét của chỉ báo và LONG/SHORT (tạo giao diện từ bảng IND_UI) ---- */
 const DASHOPT=[['solid','Nét liền'],['dashed','Nét đứt'],['dotted','Chấm']];
 function indOpts(t){
+ if(t==='prad')return [[0,'Vuông'],[3,'Bo nhẹ'],[6,'Bo vừa'],[99,'Bo tròn hết cỡ']];
+ if(t==='zrad')return [[0,'Vuông'],[4,'Bo nhẹ'],[8,'Bo vừa'],[14,'Bo tròn']];
+ if(t==='pfam')return [['auto','Mặc định'],['mono','Monospace'],['sans','Sans-serif'],['serif','Serif'],['round','Bo tròn'],['roundb','Bo tròn đậm'],['cour','Courier']];
+ if(t==='psty')return [['n','Thường'],['b','Đậm'],['i','Nghiêng'],['bi','Đậm nghiêng']];
+ if(t==='psz')return [[0,'Tự động (9)'],[8,'8'],[9,'9'],[10,'10'],[11,'11'],[12,'12'],[13,'13'],[14,'14']];
  if(t==='dash')return DASHOPT;
  if(t==='dashA')return [['auto','Tự động (mặc định)'],...DASHOPT];
  if(t==='dashN')return [['none','Không viền'],...DASHOPT];
@@ -1959,7 +1989,8 @@ const IND_UI=[
  ['indStyle','Quét thanh khoản (LQ)','lq',[['Màu tăng','up','color'],['Màu giảm','dn','color']]],
  ['indStyle','Tín hiệu trên biểu đồ (danh sách dòng, khung nến)','sig',[['Chấm dòng tăng','up','color'],['Chấm dòng giảm','dn','color'],['Chấm dòng trung lập','neu','color'],['Màu chữ','tx','color'],['Màu nền khung','bg','color']]],
  ['indStyle','Khung mô hình nến (Nhấn chìm, Sao mai, Sao hôm…)','pat',[['Màu khung: nhấn chìm tăng / mô hình tăng','up','color'],['Màu khung: nhấn chìm giảm / mô hình giảm','dn','color'],['Kiểu nét khung','style','dashN'],['Độ dày nét','w','width'],['Bo góc','rad','rad'],['Khoảng cách khung với nến','pad','pad'],['Nền tô trong khung (0 = không tô)','fa','alpha0'],['Nhãn (▲ NHẤN CHÌM TĂNG…)','lab','show'],['Màu nền nhãn tăng','labUp','color'],['Màu nền nhãn giảm','labDn','color'],['Màu chữ nhãn','labTx','color'],['Cỡ chữ nhãn','labSz','fsz']]],
- ['planStyle','LONG / SHORT (đường vào, SL, TP)','plan',[['Màu LONG','long','color'],['Màu SHORT','short','color'],['Đường vào','entry','color'],['Đường cắt lỗ (SL)','sl','color'],['Đường chốt lời (TP)','tp','color'],['Kiểu nét','style','dash'],['Độ dày','w','width']]]];
+ ['planStyle','LONG / SHORT (đường vào, SL, TP)','plan',[['Màu LONG','long','color'],['Màu SHORT','short','color'],['Đường vào','entry','color'],['Đường cắt lỗ (SL)','sl','color'],['Đường chốt lời (TP)','tp','color'],['Kiểu nét','style','dash'],['Độ dày','w','width']]],
+ ['planStyle','Nhãn giá và khung: hình dạng, font','plan',[['Hình dạng nhãn (SL, TP, vào, LONG/SHORT)','rad','prad'],['Bo góc vùng SL/TP (vị thế Mua/Bán)','zr','zrad'],['Font nhãn','fam','pfam'],['Kiểu chữ nhãn','sty','psty'],['Cỡ chữ nhãn kế hoạch','sz','psz']]]];
 IND_UI.forEach(([host,title,key,rows])=>{
  const d=document.createElement('details');
  let h='<summary>'+title+'</summary>';
@@ -1974,7 +2005,7 @@ IND_UI.forEach(([host,title,key,rows])=>{
  if(key==='pat')h+='<div class="mrow"><span></span><button type="button" class="btn" id="patReset">Mặc định khung nến</button></div>';
  d.innerHTML=h;$(host).appendChild(d);
  rows.forEach(([lab,f,t])=>{
-  const h2=e=>{const v=e.target.value;IND[key][f]=(t==='alpha'||t==='alpha0')?v/100:(t==='width'||t==='rad'||t==='pad'||t==='fsz')?+v:v;drawChart()};
+  const h2=e=>{const v=e.target.value;IND[key][f]=(t==='alpha'||t==='alpha0')?v/100:(t==='width'||t==='rad'||t==='pad'||t==='fsz'||t==='prad'||t==='zrad'||t==='psz')?+v:v;drawChart()};
   const el=$('i_'+key+'_'+f);el.oninput=h2;el.onchange=h2;
  });
 });
@@ -2123,7 +2154,7 @@ function posDraw(g,start,step,W,Y){
   let fi=ALL.findIndex(b=>b.t>=o.ft);if(fi<0)fi=ALL.length-1;
   const x0=Math.max(0,(fi-start)*step),px=ALL[ALL.length-1].c,xn=Math.max(x0,(ALL.length-1-start)*step+step/2);
   const ye=Y(o.entry),q=roiOf(o,px),win=q>=0;
-  const box=(y1,y2,c,a)=>{g.globalAlpha=a/100;g.fillStyle=c;g.fillRect(x0,Math.min(y1,y2),W-x0,Math.abs(y2-y1))};
+  const box=(y1,y2,c,a)=>{g.globalAlpha=a/100;g.fillStyle=c;const hh=Math.abs(y2-y1),zr=Math.min(IND.plan.zr||0,hh/2,(W-x0)/2);rrect(g,x0,Math.min(y1,y2),W-x0,hh,zr)};
   g.save();
   box(ye,Y(o.sl),POS.stop,POS.sa);box(ye,Y(o.tp),POS.target,POS.ta);
   g.globalAlpha=.16;g.fillStyle=win?POS.target:POS.stop;g.fillRect(x0,Math.min(ye,Y(px)),xn-x0,Math.abs(Y(px)-ye));
@@ -2133,7 +2164,7 @@ function posDraw(g,start,step,W,Y){
   const stats=POS.always||selT>=o.ft;                       /* tắt "luôn hiển thị": chạm vào nến trong vị thế mới hiện */
   const info=v=>{if(!stats)return[];const a=[],d=Math.abs(v-o.entry),w=(k,x)=>POS.compact?x:k+' '+x;
    if(POS.diff)a.push(w('Chênh lệch',fp(d)));if(POS.pct)a.push(w('Biến động',(d/o.entry*100).toFixed(2)+'%'));if(POS.roi)a.push(w('ROI',pc(roiOf(o,v))));return a};
-  const tag=(name,v,y,bg,extra)=>{const t=[...(POS.labels?[name+' '+fp(v)]:[]),...extra].join(' · ');if(t)pill(g,W-4,y,t,bg,POS.tc,POS.ts)};
+  const tag=(name,v,y,bg,extra)=>{const t=[...(POS.labels?[name+' '+fp(v)]:[]),...extra].join(' · ');if(t)pill(g,W-4,y,t,bg,POS.tc,POS.ts,1)};
   tag('TP',o.tp,Y(o.tp),POS.target,info(o.tp));tag('SL',o.sl,Y(o.sl),POS.stop,info(o.sl));
   const e=[];
   if(stats&&POS.roi)e.push('ROI '+pc(q));
@@ -2425,8 +2456,8 @@ function paperDraw(g,start,step,W,Y){
   const x0=Math.max(0,((fi<0?start:fi)-start)*step+step/2);
   const ln=(v,c,d)=>{const y=Math.round(Y(v))+.5;g.strokeStyle=c;g.lineWidth=IND.plan.w;g.setLineDash(d);g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke();g.setLineDash([])};
   ln(o.sl,IND.plan.sl,dashOf(IND.plan.style));ln(o.tp,IND.plan.tp,dashOf(IND.plan.style));ln(o.e,col,[]);
-  pill(g,W-4,Y(o.tp),'TP '+fp(o.tp),IND.plan.tp);pill(g,W-4,Y(o.sl),'SL '+fp(o.sl),IND.plan.sl);pill(g,W-4,Y(o.e),'VÀO '+fp(o.e),'#3b3a36');
-  pill(g,W-4,Y(o.e)-15,o.side+' ĐANG CHẠY '+fm(pnl)+' ('+pc(pnl/o.cap*100)+')',col);
+  pill(g,W-4,Y(o.tp),'TP '+fp(o.tp),IND.plan.tp,undefined,undefined,1);pill(g,W-4,Y(o.sl),'SL '+fp(o.sl),IND.plan.sl,undefined,undefined,1);pill(g,W-4,Y(o.e),'VÀO '+fp(o.e),'#3b3a36',undefined,undefined,1);
+  pill(g,W-4,Y(o.e)-15,o.side+' ĐANG CHẠY '+fm(pnl)+' ('+pc(pnl/o.cap*100)+')',col,undefined,undefined,1);
  });
 }
 $('p_cap').oninput=e=>{SIM.cap=Math.max(0,+e.target.value||0)};
