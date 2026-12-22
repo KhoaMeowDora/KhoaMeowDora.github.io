@@ -337,7 +337,9 @@ details.ind summary::-webkit-details-marker{display:none}
 
  
 
- <div class="sec">TREND HIỆN TẠI 📊 <span id="trTl"></span></div>
+ <div style="margin:8px 0"><button type="button" class="btn" id="bFollow2" style="width:100%;padding:10px">☆ Theo dõi</button></div>
+
+  <div class="sec">TREND HIỆN TẠI 📊 <span id="trTl"></span></div>
  <div class="tb" id="trend"></div>
 
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
@@ -2375,6 +2377,7 @@ let FOLLOW=[];try{const d=JSON.parse(localStorage.getItem('coinFollow')||'[]');i
 function drawFollow(){
  const el=$('follow'),b=$('bFollow');if(!el||!b)return;
  b.textContent=FOLLOW.includes(sym)?'★ Đang theo dõi '+sym:'☆ Theo dõi '+sym;
+ $('bFollow2').textContent=b.textContent;
  const html=FOLLOW.map(c=>{
   const t=TK[c],ch=t&&+t.openPrice>0?(t.lastPrice/t.openPrice-1)*100:null,os=ORD.filter(o=>o.c===c),run=os.filter(o=>o.ft).length,wait=os.length-run;
   return '<div class="pr" data-c="'+c+'" style="display:flex;gap:8px;align-items:center;cursor:pointer"><b class="coin">'+c+'</b><small class="dim" style="flex:1">'+(run?'đang khớp '+run:wait?'chờ vào '+wait:'')+'</small><span>'+(t?fp(t.lastPrice):'--')+'</span><span class="'+(ch==null?'dim':cls(ch))+'">'+(ch==null?'':pc(ch))+'</span><button type="button" class="btn" data-x="'+c+'">✕ Hủy</button></div>'}).join('')||'<div class="dim" style="padding:8px">Chưa theo dõi coin nào.</div>';
@@ -2385,7 +2388,7 @@ function followToggle(c){
  try{localStorage.setItem('coinFollow',JSON.stringify(FOLLOW))}catch(e){}
  drawFollow();if(FOLLOW.includes(c))renderAlerts();
 }
-$('bFollow').onclick=()=>followToggle(sym);
+$('bFollow').onclick=$('bFollow2').onclick=()=>followToggle(sym);
 $('follow').onclick=e=>{const x=e.target.closest('[data-x]');if(x){followToggle(x.dataset.x);return}const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 setInterval(drawFollow,2000);
 function drawGood(){
