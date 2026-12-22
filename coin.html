@@ -1688,7 +1688,7 @@ function renderAlerts(){
 function sigDraw(g,start,end,step,TP,W,Y){
  if(IND.sig.show==='off'||!ALL.length||!LAST_ROWS.length)return;
  const SG=IND.sig,col={up:SG.up,dn:SG.dn,neu:SG.neu};
- const maxW=W-12,lh=14,x=6,y=86,mw=maxW-18,F='px '+fIn(FMONO);
+ const maxW=W-12,lh=14,x=6,y=101,mw=maxW-18,F='px '+fIn(FMONO);
  g.fillStyle=hexA(SG.bg,.9);
  rrect(g,x-2,y-2,maxW,SIG_ROWS*lh+6,10);                 /* luôn đúng SIG_ROWS dòng nên chiều cao cố định */
  g.textAlign='left';g.textBaseline='middle';
@@ -1726,9 +1726,34 @@ function rrect(g,x,y,w,h,r){                     /* hình chữ nhật bo góc (
  if(r<=.5){g.fillRect(x,y,w,h);return}
  g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill();
 }
+/* xếp hạng vốn hóa (CoinGecko, 1000 coin đầu), lưu 24 giờ; Bybit không có số liệu vốn hóa. Giá và nến vẫn lấy từ Bybit */
+let MC={at:0,r:{}},MC_TRY=0;
+try{const d=JSON.parse(localStorage.getItem('coinMcap')||'null');if(d&&d.r)MC=d}catch(e){}
+async function loadMcap(){
+ if((MC.v&&Date.now()-MC.at<864e5)||Date.now()-MC_TRY<600000)return;
+ MC_TRY=Date.now();
+ const r={},v={};let rank=0;
+ try{
+  for(let p=1;p<=4;p++){
+   const j=await jget('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page='+p);
+   j.forEach(x=>{const k=String(x.symbol).toUpperCase();rank++;if(!r[k]){r[k]=rank;v[k]=x.market_cap||0}});   /* trùng ký hiệu: lấy coin vốn hóa lớn hơn */
+  }
+ }catch(e){}
+ if(rank<250||(MC.v&&rank<Object.keys(MC.r).length))return;       /* lấy thiếu: giữ bảng cũ, 10 phút sau thử lại */
+ MC={at:rank>750?Date.now():0,r,v};
+ try{localStorage.setItem('coinMcap',JSON.stringify(MC))}catch(e){}
+}
+const mcRank=c=>MC.r[c]||MC.r[c.replace(/^(1000000|10000|1000)|1000$/,'')]||1e9;
+const mcBase=c=>c.replace(/^(1000000|10000|1000)|1000$/,'');
+function mcText(c){                                          /* tổng vốn hóa (USD) để hiện trên thẻ tên coin */
+ const x=MC.v&&(MC.v[c]||MC.v[mcBase(c)]);if(!x)return 'Vốn hóa: chưa có';
+ const [d,u]=x>=1e9?[1e9,' tỷ']:x>=1e6?[1e6,' triệu']:[1,''];
+ return 'Vốn hóa: '+(x/d).toLocaleString('en-US',{maximumFractionDigits:2})+u+' USD';
+}
+const mcSort=a=>a.slice().sort((x,y)=>mcRank(x)-mcRank(y));   /* không có vốn hóa: xuống cuối, giữ thứ tự khối lượng */
 function chHead(){
- const el=$('chHead');if(!el)return;const key=sym+'|'+iv;
- if(el._k!==key){el._k=key;el.innerHTML=logo(sym)+'<span><b>'+sym+'</b><br><small>USDT · '+iv+'</small></span>'}
+ const el=$('chHead');if(!el)return;const mc=mcText(sym),key=sym+'|'+iv+'|'+mc;
+ if(el._k!==key){el._k=key;el.innerHTML=logo(sym)+'<span><b>'+sym+'</b><br><small>USDT · '+iv+'</small><br><small>'+mc+'</small></span>'}
 }
 function drawChart(){
  const cv=$('cv');if(!cv)return;
@@ -1755,7 +1780,7 @@ g.font=fpre('Ch')+CHART.textSize+'px '+fCh();
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
  const SB=(IND.sig.show!=='off'&&ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
- const BY=22,TP=84+SB,W=cw-AX,H=chh-BY-TP;   /* 84: chừa chỗ cho nhãn tên coin và dòng O H L C */
+ const BY=22,TP=99+SB,W=cw-AX,H=chh-BY-TP;   /* 99: chừa chỗ cho nhãn tên coin và dòng O H L C */
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
  const end=ALL.length-OFF,start=end-V,VK=animVK(ALL.slice(start,end),start),n=VK.length,step=W/V;
@@ -1875,9 +1900,9 @@ function liveDraw(){
  g.fillStyle=CHART.textColor;
  chHead();
  const head='O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
- g.fillText(head,10,78);                                   /* nằm dưới nhãn tên coin */
+ g.fillText(head,10,93);                                   /* nằm dưới nhãn tên coin */
  g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
- g.fillText(pc(pc2),10+g.measureText(head).width,78);
+ g.fillText(pc(pc2),10+g.measureText(head).width,93);
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
   const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
@@ -2483,13 +2508,15 @@ async function scanGoodTrades(){
  if(SCAN_RUN&&SCAN_RUN.iv===iv&&Date.now()-SCAN_RUN.t<180000)return;   /* vòng kẹt quá 3 phút thì bỏ để quét lại */
  //                /* vòng trước cùng khung còn chạy: bỏ qua, không chồng */
  const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
- const base=(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);SCAN_N=base.length;
+ await loadMcap();if(SCAN_RUN!==run)return;
+ const base=mcSort(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);SCAN_N=base.length;
+ const byMc=Object.keys(MC.r).length>0;
  let rd=ROUNDS[iv0];
- if(!rd||rd.top!==base.length||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,list:[...new Set([...FOLLOW,...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
+ if(!rd||rd.top!==base.length||!!rd.mc!==byMc||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,mc:byMc,list:[...new Set([...FOLLOW,...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
  const list=rd.list,todo=list.filter(c=>!rd.done.includes(c)),fresh=[];
  let next=0,done=list.length-todo.length;
  const prog=$('gprog');
- const upd=()=>{prog.textContent='· đang quét '+done+'/'+list.length};
+ const upd=()=>{prog.textContent='· đang quét '+done+'/'+list.length+(byMc?' · theo vốn hóa':' · theo khối lượng')};
  upd();
  async function worker(){
   while(SCAN_RUN===run&&!run.rate){
@@ -3095,6 +3122,7 @@ function clk(){$('clk').textContent=new Date().toLocaleTimeString('en-GB',{...TZ
 $('hbLogo').innerHTML=logo('BTC');
 clk();setInterval(clk,1000);
 pullTk();pullKl();
+loadMcap().then(()=>drawChart());
 setInterval(pullTk,10000);
 setInterval(pullKl,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullTk();pullKl()}else wsClose()});
