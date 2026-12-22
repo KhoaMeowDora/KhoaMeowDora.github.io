@@ -233,7 +233,10 @@ details.ind summary::-webkit-details-marker{display:none}
 .mbox .btn{background:var(--mbg);color:var(--mfg);border:1px solid var(--mline);border-radius:10px;font:inherit;padding:6px 12px;cursor:pointer}
 .off{display:none!important}
 #toast{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(440px,92vw);background:var(--mfg);color:var(--mbg);padding:10px 14px;border-radius:14px;font:12px/1.5 var(--uf,"DejaVu Sans Mono",Menlo,Consolas,monospace);z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;display:none}
-#toast b{color:#4dff7a}
+#toast b{color:var(--gbright)}
+#toast b.tc{color:var(--amber)}
+#toast b.tl{color:var(--gbright)}
+#toast b.ts,#toast b.neg{color:var(--red)}
 
 .stab{background:none;border:0;padding:10px 12px;cursor:pointer;color:#787b86;border-bottom:2px solid transparent;white-space:nowrap;font:inherit}
 .stab.on{color:#131722;border-bottom-color:#2962ff}
@@ -701,7 +704,7 @@ function dashOf(st){return st==='dashed'?[5,3]:st==='dotted'?[1,3]:[]}   /* nét
 function hexA(h,a){const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h}
 function ldash(){return CHART.gridStyle==='solid'?[]:CHART.gridStyle==='dashed'?[6,4]:[1,3]}
 /* vị thế Mua/Bán trên biểu đồ */
-const POS_DEF={on:true,line:'#6b6a66',lw:1,ls:'solid',stop:'#e5484d',sa:18,target:'#12a594',ta:18,tc:'#ffffff',ts:11,labels:true,diff:false,pct:false,roi:true,rr:false,compact:true,always:true};
+const POS_DEF={on:true,line:'#6b6a66',lw:1,ls:'solid',stop:'#e5484d',sa:18,target:'#12a594',ta:18,tc:'#ffffff',ts:11,labels:true,diff:false,pct:false,roi:true,rr:false,compact:true,always:true,bs:'solid',bw:1.5,bsl:'#e5484d',btp:'#12a594',bo:100};
 const POS={...POS_DEF};
 function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,smc:SMC,ict:ICT,pos:POS}))}catch(e){}}
 function loadSettings(){
@@ -2136,7 +2139,9 @@ const NOTIFIED=new Set();
 try{JSON.parse(localStorage.getItem('coinNotified')||'[]').forEach(k=>NOTIFIED.add(k))}catch(e){}
 function saveNoti(){try{localStorage.setItem('coinNotified',JSON.stringify([...NOTIFIED].slice(-3000)))}catch(e){}}
 function toast(html){
- const t=$('toast');t.innerHTML=html;t.style.display='block';
+ const t=$('toast');
+ t.innerHTML=html.replace(/<b>([^<]+?) (LONG|SHORT)<\/b>/g,(m,c,s)=>'<b class="tc">'+c+'</b> <b class="'+(s==='LONG'?'tl':'ts')+'">'+s+'</b>')   /* tên coin, LONG, SHORT mỗi thứ một màu hệ thống */
+  .replace(/<b>([-−])/g,'<b class="neg">$1');t.style.display='block';
  clearTimeout(toast._h);toast._h=setTimeout(()=>{t.style.display='none'},15000);
 }
 $('toast').onclick=()=>{$('toast').style.display='none'};
@@ -2250,6 +2255,15 @@ function posDraw(g,start,step,W,Y){
   const box=(y1,y2,c,a)=>{g.globalAlpha=a/100;g.fillStyle=c;const hh=Math.abs(y2-y1),zr=Math.min(IND.plan.zr||0,hh/2,(W-x0)/2);rrect(g,x0,Math.min(y1,y2),W-x0,hh,zr)};
   g.save();
   box(ye,Y(o.sl),POS.stop,POS.sa);box(ye,Y(o.tp),POS.target,POS.ta);
+  if(POS.bs!=='none'){                       /* viền khung SL/TP, cùng độ bo góc với nền */
+   const edge=(y2,c)=>{const y=Math.min(ye,y2),h=Math.abs(y2-ye),w=W-x0-POS.bw/2-1,x=x0+POS.bw/2;
+    if(w<=0||h<=0)return;
+    const r=Math.max(0,Math.min(IND.plan.zr||0,h/2,w/2));
+    g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+    g.strokeStyle=c;g.stroke()};
+   g.globalAlpha=POS.bo/100;g.lineWidth=POS.bw;g.setLineDash(dashOf(POS.bs));
+   edge(Y(o.sl),POS.bsl);edge(Y(o.tp),POS.btp);g.setLineDash([]);
+  }
   g.globalAlpha=.16;g.fillStyle=win?POS.target:POS.stop;g.fillRect(x0,Math.min(ye,Y(px)),xn-x0,Math.abs(Y(px)-ye));
   g.globalAlpha=.9;g.strokeStyle=POS.line;g.lineWidth=POS.lw;g.setLineDash(dashOf(POS.ls));g.beginPath();g.moveTo(x0,ye);g.lineTo(W,ye);g.stroke();
   g.setLineDash([4,3]);g.beginPath();g.moveTo(x0+step/2,ye);g.lineTo(xn,Y(px));g.stroke();g.setLineDash([]);
@@ -2268,6 +2282,7 @@ function posDraw(g,start,step,W,Y){
 /* bảng cài đặt vị thế (nằm trong thẻ Kế hoạch) */
 const POS_UI=[['on','Hiện vị thế Mua/Bán','chk'],['line','Màu đường','color'],['ls','Kiểu đường','sel',[['solid','Nét liền'],['dashed','Nét đứt'],['dotted','Chấm']]],['lw','Độ dày đường','num',1,5],
  ['stop','Màu lệnh dừng (SL)','color'],['sa','Độ đậm vùng SL (%)','num',0,80],['target','Màu mục tiêu (TP)','color'],['ta','Độ đậm vùng TP (%)','num',0,80],['tc','Màu chữ','color'],['ts','Cỡ chữ','num',8,18],['labels','Nhãn giá','chk'],
+  ['bs','Viền khung SL/TP','sel',[['solid','Nét liền'],['dashed','Nét đứt'],['dotted','Chấm'],['none','Không viền']]],['bw','Độ dày viền khung','num',1,5],['bsl','Màu viền khung SL','color'],['btp','Màu viền khung TP','color'],['bo','Độ đậm viền (%)','num',10,100],
  ['diff','Thống kê: chênh lệch giá','chk'],['pct','Thống kê: % biến động','chk'],['roi','Thống kê: ROI','chk'],['rr','Thống kê: RR','chk'],['compact','Chế độ thống kê gọn','chk'],['always','Luôn hiển thị thống kê','chk']];
 function posSync(){POS_UI.forEach(([k,,t])=>{const el=$('pos_'+k);if(!el)return;if(t==='chk')el.checked=POS[k];else el.value=POS[k]})}
 function posUI(){
