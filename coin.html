@@ -69,7 +69,7 @@ Nguyên tắc khi sửa:
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg)}
 body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px));
- font:var(--us,14px)/1.45 var(--uf,"DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace)}
+ font:var(--us,14px)/1.45 var(--uf,"DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace);font-weight:var(--uw,400);font-style:var(--ufs,normal)}
 .app{max-width:min(1200px,100%);margin:0 auto}
 .title{color:var(--gbright);font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif;margin:6px 0 4px}
 .dim{color:var(--dim);font-size:12px}
@@ -181,7 +181,7 @@ input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-
 details.ind summary{list-style:none;cursor:pointer;display:inline-block}
 details.ind summary::-webkit-details-marker{display:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:50;padding:10px}
-.mbox{background:var(--mbg);color:var(--mfg);width:min(520px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:20px;font:var(--us,14px)/1.4 var(--uf,"DejaVu Sans Mono",Menlo,Consolas,monospace);overflow:hidden}
+.mbox{background:var(--mbg);color:var(--mfg);width:min(520px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:20px;font:var(--us,14px)/1.4 var(--uf,"DejaVu Sans Mono",Menlo,Consolas,monospace);font-weight:var(--uw,400);font-style:var(--ufs,normal);overflow:hidden}
 .mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}
 .mhead b{font-size:20px}
 .mx{background:none;border:0;font-size:18px;cursor:pointer;color:#131722}
@@ -268,7 +268,7 @@ details.ind summary::-webkit-details-marker{display:none}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <div class="app">
@@ -367,10 +367,13 @@ details.ind summary::-webkit-details-marker{display:none}
     <div class="mrow"><span>Màu chữ</span><input type="color" id="c_txt"></div>
     <div class="mrow"><span>Cỡ chữ</span><select id="t_size"><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></div>
     <div class="mh">Font chữ</div>
-    <div class="mrow"><span>Giao diện</span><select id="f_ui"><option value="auto">Mặc định</option><option value="mono">Monospace</option><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="round">Tròn (Fredoka)</option><option value="cour">Courier</option></select></div>
+    <div class="mrow"><span>Giao diện</span><select id="f_ui"><option value="auto">Mặc định</option><option value="mono">Monospace</option><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="round">Bo tròn</option><option value="roundb">Bo tròn đậm</option><option value="cour">Courier</option></select></div>
+    <div class="mrow"><span>Kiểu chữ giao diện</span><select id="f_ui_s"><option value="n">Thường</option><option value="b">Đậm</option><option value="i">Nghiêng</option><option value="bi">Đậm nghiêng</option></select></div>
     <div class="mrow"><span>Cỡ chữ giao diện</span><select id="f_uisz"><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>18</option></select></div>
-    <div class="mrow"><span>Biểu đồ (trục giá, thời gian)</span><select id="f_ch"><option value="auto">Mặc định</option><option value="mono">Monospace</option><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="round">Tròn (Fredoka)</option><option value="cour">Courier</option></select></div>
-    <div class="mrow"><span>Chỉ báo và nhãn (SMC, ICT, LONG/SHORT)</span><select id="f_in"><option value="auto">Mặc định</option><option value="mono">Monospace</option><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="round">Tròn (Fredoka)</option><option value="cour">Courier</option></select></div>
+    <div class="mrow"><span>Biểu đồ (trục giá, thời gian)</span><select id="f_ch"><option value="auto">Mặc định</option><option value="mono">Monospace</option><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="round">Bo tròn</option><option value="roundb">Bo tròn đậm</option><option value="cour">Courier</option></select></div>
+    <div class="mrow"><span>Kiểu chữ biểu đồ</span><select id="f_ch_s"><option value="n">Thường</option><option value="b">Đậm</option><option value="i">Nghiêng</option><option value="bi">Đậm nghiêng</option></select></div>
+    <div class="mrow"><span>Chỉ báo và nhãn (SMC, ICT, LONG/SHORT)</span><select id="f_in"><option value="auto">Mặc định</option><option value="mono">Monospace</option><option value="sans">Sans-serif</option><option value="serif">Serif</option><option value="round">Bo tròn</option><option value="roundb">Bo tròn đậm</option><option value="cour">Courier</option></select></div>
+    <div class="mrow"><span>Kiểu chữ chỉ báo và nhãn</span><select id="f_in_s"><option value="n">Thường</option><option value="b">Đậm</option><option value="i">Nghiêng</option><option value="bi">Đậm nghiêng</option></select></div>
     <div class="mh">Lề</div>
     <div class="mrow"><span>Trên đầu (%)</span><input type="number" id="m_top" min="0" max="50"></div>
     <div class="mrow"><span>Đáy (%)</span><input type="number" id="m_bot" min="0" max="50"></div>
@@ -622,15 +625,19 @@ const CH_BARS=60,RETEST_BARS=30,ZONE_ATR=0.5,REQ_SWEEP=true;               /* s�
 let LAST_ROWS=[],LAST_MARKS={};   /* các dòng tín hiệu trên biểu đồ + đánh dấu nến/OB */
 let NOTI={on:true,br:false};
 let SIM={on:true,cap:10,lev:5};   /* giả lập: vốn gốc (USDT) và đòn bẩy */
-const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10,fUi:'auto',fCh:'auto',fIn:'auto',uiSz:14,
+const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10,fUi:'auto',fCh:'auto',fIn:'auto',uiSz:14,sUi:'n',sCh:'n',sIn:'n',
  u_bg:'#000000',u_fg:'#e4e4e4',u_dim:'#7d7d7d',u_line:'#2e2e2e',u_green:'#00d24a',u_gb:'#4dff7a',u_red:'#ff5c5c',u_cyan:'#3fb8d8',u_amber:'#e5c07b',u_row:'#0d1a10',
  m_bg:'#ffffff',m_fg:'#131722',m_dim:'#787b86',m_line:'#e0e3eb',m_acc:'#2962ff',m_sub:'#f0f3fa'};
 let CHART={...CHART_DEF};
 /* ---- font chữ: giao diện (fUi), biểu đồ (fCh), chỉ báo và nhãn (fIn); 'auto' = giữ như cũ ---- */
-const FAMS={mono:'"DejaVu Sans Mono",Menlo,Consolas,monospace',sans:'"Segoe UI",Roboto,system-ui,"Helvetica Neue",Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',round:'Fredoka,"Segoe UI",system-ui,sans-serif',cour:'"Courier New",Courier,monospace'};
+const FAMS={mono:'"DejaVu Sans Mono",Menlo,Consolas,monospace',sans:'"Segoe UI",Roboto,system-ui,"Helvetica Neue",Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',round:'Fredoka,"Segoe UI",system-ui,sans-serif',roundb:'Fredoka,"Arial Rounded MT Bold","Varela Round",ui-rounded,Nunito,"Segoe UI",system-ui,sans-serif',cour:'"Courier New",Courier,monospace'};
 const FMONO=FAMS.mono,FNUN='Nunito,"Segoe UI",system-ui,sans-serif',FUI0='"DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,"Courier New",monospace';
 const fCh=()=>FAMS[CHART.fCh]||FMONO, fIn=d=>FAMS[CHART.fIn]||d;
-function applyUiFont(){const r=document.documentElement.style;r.setProperty('--uf',FAMS[CHART.fUi]||FUI0);const V={bg:'u_bg',fg:'u_fg',dim:'u_dim',line:'u_line',green:'u_green',gbright:'u_gb',red:'u_red',cyan:'u_cyan',amber:'u_amber',rowon:'u_row',mbg:'m_bg',mfg:'m_fg',mdim:'m_dim',mline:'m_line',macc:'m_acc',msub:'m_sub'};
+/* kiểu chữ canvas: g = 'In' (chỉ báo) hoặc 'Ch' (biểu đồ); b = chỗ vẽ này vốn đã đậm; 'Bo tròn đậm' luôn đậm */
+function fpre(g,b){const st=CHART['s'+g]||'n',bold=b||st.includes('b')||CHART['f'+g]==='roundb';return (st.includes('i')?'italic ':'')+(bold?'bold ':'')}
+function applyUiFont(){const r=document.documentElement.style;
+ const su=CHART.sUi||'n';r.setProperty('--uw',(su.includes('b')||CHART.fUi==='roundb')?'700':'400');r.setProperty('--ufs',su.includes('i')?'italic':'normal');
+ if((['fUi','fCh','fIn'].some(k=>/^round/.test(CHART[k]||'')))&&document.fonts&&document.fonts.load){Promise.all([document.fonts.load('400 12px Fredoka'),document.fonts.load('700 12px Fredoka')]).then(()=>{if(typeof drawChart==='function')drawChart()}).catch(()=>{})}r.setProperty('--uf',FAMS[CHART.fUi]||FUI0);const V={bg:'u_bg',fg:'u_fg',dim:'u_dim',line:'u_line',green:'u_green',gbright:'u_gb',red:'u_red',cyan:'u_cyan',amber:'u_amber',rowon:'u_row',mbg:'m_bg',mfg:'m_fg',mdim:'m_dim',mline:'m_line',macc:'m_acc',msub:'m_sub'};
  for(const k in V)r.setProperty('--'+k,CHART[V[k]]||CHART_DEF[V[k]]);
  const tc=document.getElementById('themeColor');if(tc)tc.content=CHART.u_bg||'#000000';
  r.setProperty('--us',(Math.max(11,Math.min(20,+CHART.uiSz||14)))+'px')}
@@ -829,7 +836,7 @@ function smcDraw(g,c){
  const SZ={tiny:9,small:11,normal:13},FF='px '+fIn(FNUN),last=n-1,xr=X(last+20);
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const ln=(x1,y1,x2,y2,col,dash)=>{g.strokeStyle=col;g.lineWidth=P.lw;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
- const tx=(s,x,y,col,sz,up,a)=>{const fs=SZ[sz];g.font=fs+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
+ const tx=(s,x,y,col,sz,up,a)=>{const fs=SZ[sz];g.font=fpre('In')+fs+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
  const bx=(x1,y1,x2,y2,fill,stk)=>{const x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);g.fillStyle=fill;g.fillRect(x,y,w,h);if(stk){g.strokeStyle=stk;g.lineWidth=1;g.strokeRect(x,y,w,h)}};
  const bull=mono?MB:P.swBullC,bear=mono?MR:P.swBearC;
  const t=R.tr;
@@ -1131,7 +1138,7 @@ function ictDraw(g,c){
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const DSH={solid:[],dashed:[5,3],dotted:[1,3]};
  const ln=(x1,y1,x2,y2,col,dash,w)=>{g.strokeStyle=col;g.lineWidth=w||P.lw;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
- const tx=(s,x,y,col,sz,up,a)=>{g.font=sz+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',sz);g.fillText(s,x,up?y-2:y+2)};
+ const tx=(s,x,y,col,sz,up,a)=>{g.font=fpre('In')+sz+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',sz);g.fillText(s,x,up?y-2:y+2)};
  const box=(l,r,t,b,fill,stk,dash)=>{const x=X(l),w=X(r)-x,y=Math.min(Y(t),Y(b)),h=Math.abs(Y(t)-Y(b));
   if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
   if(stk){g.strokeStyle=stk;g.lineWidth=1;g.setLineDash(dash||[]);g.strokeRect(x,y,w,h);g.setLineDash([])}};
@@ -1163,7 +1170,7 @@ function ictDraw(g,c){
   else{ln(X(o.x),Y(o.top),X(o.x+10),Y(o.top),cl,[],2);tx(o.bl?'+OB':'-OB',X(o.x+10)+14,Y(o.top)-5,cl,11,false,'center')}});
  /* volume imbalance */
  R.vi.forEach(v=>{ln(X(v.i-1),Y(v.y1),X(v.i+3),Y(v.y1),P.cVimbl);ln(X(v.i),Y(v.y2),X(v.i+3),Y(v.y2),P.cVimbl);
-  g.font='11'+FF;g.fillStyle=P.cVimbl;g.textAlign='left';g.textBaseline='middle';g.fillText('VI',X(v.i+3)+3,Y((v.y1+v.y2)/2))});
+  g.font=fpre('In')+'11'+FF;g.fillStyle=P.cVimbl;g.textAlign='left';g.textBaseline='middle';g.fillText('VI',X(v.i+3)+3,Y((v.y1+v.y2)/2))});
  /* MSS / BOS */
  R.ms.forEach(s=>{
   if(X(s.b)<0||X(s.a)>W)return;if(s.t==='MSS'&&!P.iMSS)return;
@@ -1516,7 +1523,7 @@ function smcAgg(a,f){
 }
 function pill(g,xRight,y,txt,bg,tx,fs){
  fs=fs||9;
- g.font='bold '+fs+'px '+fIn(FMONO);
+ g.font=fpre('In',1)+fs+'px '+fIn(FMONO);
  const w=g.measureText(txt).width+10,h=fs+4;
  g.fillStyle=bg;rrect(g,xRight-w,y-h/2,w,h,h/2);
  g.fillStyle=tx||'#ffffff';g.textAlign='left';g.textBaseline='middle';
@@ -1549,7 +1556,7 @@ function lqDraw(g,start,end,step,W,Y){
  [...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-10).forEach(x=>{
   if(x.i<start||x.i>=end)return;
   const kx=cx(x.i),ky=x.up?Y(a[x.i].l)+11:Y(a[x.i].h)-5;
-  g.fillStyle=x.up?IND.lq.up:IND.lq.dn;g.font='bold 9px '+fIn(FMONO);g.textAlign='center';g.textBaseline='alphabetic';
+  g.fillStyle=x.up?IND.lq.up:IND.lq.dn;g.font=fpre('In',1)+'9px '+fIn(FMONO);g.textAlign='center';g.textBaseline='alphabetic';
   g.fillText('LQ',kx,ky);
  });
 }
@@ -1620,8 +1627,8 @@ function sigDraw(g,start,end,step,TP,W,Y){
   const yy=y+k*lh+lh/2,b=k===0?'bold ':'';
   g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill();
   let s=String(r.msg);
-  g.font=b+'10'+F;
-  if(g.measureText(s).width>mw){g.font=b+'9'+F;           /* chữ dài quá thì thu nhỏ trước, rồi mới cắt bằng … */
+  g.font=fpre('In',!!b)+'10'+F;
+  if(g.measureText(s).width>mw){g.font=fpre('In',!!b)+'9'+F;           /* chữ dài quá thì thu nhỏ trước, rồi mới cắt bằng … */
    if(g.measureText(s).width>mw){while(s.length>1&&g.measureText(s+'…').width>mw)s=s.slice(0,-1);s+='…'}}
   g.fillStyle=SG.tx;g.fillText(s,x+12,yy);
  });
@@ -1640,7 +1647,7 @@ function markCandleDraw(g,start,end,step,W,Y,TP,H){
  if(P.style!=='none'){g.strokeStyle=c;g.lineWidth=P.w;g.setLineDash(dashOf(P.style));g.stroke();g.setLineDash([])}
  if(P.lab==='off')return;
  const txt=(up?'▲ ':'▼ ')+m.label,fs=+P.labSz;
- g.font='bold '+fs+'px '+fIn(FMONO);
+ g.font=fpre('In',1)+fs+'px '+fIn(FMONO);
  const tw=g.measureText(txt).width+10,xr=Math.max(tw+2,Math.min(W-2,(x0+x1)/2+tw/2));
  const yy=up?Math.min(TP+H-9,y1+pd+5):Math.max(TP+9,y0-pd-5);
  pill(g,xr,yy,txt,up?P.labUp:P.labDn,P.labTx,fs);
@@ -1656,14 +1663,14 @@ function drawChart(){
   const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   const d=Math.max(2,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);
   const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle=CHART.bg;g0.fillRect(0,0,w,h);
-  g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font='12px '+fCh();g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
+  g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font=fpre('Ch')+'12px '+fCh();g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
  $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);cv.classList.toggle('free',!AUTO);
  const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth,chh=cv.clientHeight;
  if(!cw)return;
  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr)}
  const g=cv.getContext('2d');const dx=cv.width/cw,dy=cv.height/chh;g.setTransform(dx,0,0,dy,0,0);
-g.font=CHART.textSize+'px '+fCh();
+g.font=fpre('Ch')+CHART.textSize+'px '+fCh();
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
  const SB=(ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
@@ -1684,7 +1691,7 @@ g.font=CHART.textSize+'px '+fCh();
  const Y=v=>TP+(thi-T(v))/(thi-tlo)*H,X=i=>i*step+step/2;
  const lo=U(tlo),hi=U(thi);
  g.fillStyle=CHART.bg;g.fillRect(0,0,cw,chh);
- g.font=CHART.textSize+'px '+fCh();g.textBaseline='middle';
+ g.font=fpre('Ch')+CHART.textSize+'px '+fCh();g.textBaseline='middle';
  /* các mốc giá */
  let ticks=[];
  if(LOG){
@@ -1751,7 +1758,7 @@ g.font=CHART.textSize+'px '+fCh();
  const xi=live?Math.min(n-1,Math.max(0,Math.floor(XH.x/step))):sx;
  const xyp=live?XH.y:(sx>=0?Math.min(TP+H,Math.max(TP,Y(XS.p))):0);
  const k=(xi>=0&&VK[xi])||(selT&&ALL.find(x=>x.t===selT))||VK[n-1],pc2=(k.c/k.o-1)*100;
- g.font='10px '+fCh();g.textAlign='left';
+ g.font=fpre('Ch')+'10px '+fCh();g.textAlign='left';
  g.fillStyle=CHART.bg;g.fillRect(0,0,W,TP-4);
  sigDraw(g,start,end,step,TP,W,Y);
  g.fillStyle=CHART.textColor;
@@ -1766,7 +1773,7 @@ g.font=CHART.textSize+'px '+fCh();
   g.beginPath();g.moveTo(0,cyp);g.lineTo(W,cyp);g.moveTo(cxp,TP);g.lineTo(cxp,TP+H);g.stroke();g.restore();
   pill(g,cw-2,xyp,fp(price),'#3b3a36');
   const d=new Date(VK[xi].t),z2=q=>(q<10?'0':'')+q,tt=iv==='1d'||iv==='1w'||iv==='1M'?z2(d.getDate())+'/'+z2(d.getMonth()+1)+'/'+d.getFullYear():z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes());
-  g.font='bold 9px '+fCh();const tw=g.measureText(tt).width+10,tx=Math.max(0,Math.min(W-tw,cxp-tw/2));
+  g.font=fpre('Ch',1)+'9px '+fCh();const tw=g.measureText(tt).width+10,tx=Math.max(0,Math.min(W-tw,cxp-tw/2));
   g.fillStyle='#3b3a36';rrect(g,tx,TP+H+3,tw,13,6.5);g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(tt,tx+5,TP+H+9.5);
  }
 }
@@ -1918,7 +1925,7 @@ syncSet();
 /* ---- bảng Cài đặt: Ok lưu, Hủy bỏ khôi phục như lúc mở ---- */
 const CHARTIN=[['c_bg','bg','color'],['g_color','gridColor','color'],['p_color','priceColor','color'],['c_txt','textColor','color'],
  ['g_v','gridV','bool'],['g_h','gridH','bool'],['g_style','gridStyle','str'],
- ['t_size','textSize','int'],['f_ui','fUi','str'],['f_uisz','uiSz','int'],['f_ch','fCh','str'],['f_in','fIn','str'],['m_top','pt','int'],['m_bot','pb','int'],['m_right','mr','int']];
+ ['t_size','textSize','int'],['f_ui','fUi','str'],['f_ui_s','sUi','str'],['f_ch_s','sCh','str'],['f_in_s','sIn','str'],['f_uisz','uiSz','int'],['f_ch','fCh','str'],['f_in','fIn','str'],['m_top','pt','int'],['m_bot','pb','int'],['m_right','mr','int']];
 CHARTIN.forEach(([id,key,t])=>{
  const h=e=>{const v=t==='bool'?e.target.checked:t==='int'?(parseInt(e.target.value,10)||0):e.target.value;CHART[key]=v;applyUiFont();drawChart()};
  $(id).oninput=h;$(id).onchange=h;
@@ -1926,7 +1933,7 @@ CHARTIN.forEach(([id,key,t])=>{
 function syncChartUI(){syncUiColors();
  $('c_bg').value=CHART.bg;$('g_color').value=CHART.gridColor;$('p_color').value=CHART.priceColor;$('c_txt').value=CHART.textColor;
  $('g_v').checked=CHART.gridV;$('g_h').checked=CHART.gridH;$('g_style').value=CHART.gridStyle;
- $('t_size').value=CHART.textSize;$('f_ui').value=CHART.fUi;$('f_uisz').value=String(CHART.uiSz);$('f_ch').value=CHART.fCh;$('f_in').value=CHART.fIn;$('m_top').value=CHART.pt;$('m_bot').value=CHART.pb;$('m_right').value=CHART.mr;
+ $('t_size').value=CHART.textSize;$('f_ui').value=CHART.fUi;$('f_ui_s').value=CHART.sUi||'n';$('f_ch_s').value=CHART.sCh||'n';$('f_in_s').value=CHART.sIn||'n';$('f_uisz').value=String(CHART.uiSz);$('f_ch').value=CHART.fCh;$('f_in').value=CHART.fIn;$('m_top').value=CHART.pt;$('m_bot').value=CHART.pb;$('m_right').value=CHART.mr;
 }
 
 /* ---- tab Giao diện: màu của mọi thứ trên trang chính và bảng Cài đặt (lưu cùng nhóm CHART) ---- */
