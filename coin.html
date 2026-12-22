@@ -475,7 +475,7 @@ details.ind summary::-webkit-details-marker{display:none}
 const COINS_DEF=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];   /* danh sách dự phòng khi chưa tải được toàn bộ coin từ Bybit */
 let COINS=COINS_DEF.slice(),UNI=[];   /* UNI: mọi coin USDT perpetual của Bybit xếp theo khối lượng 24h; COINS: 12 coin khối lượng cao nhất (chỉ bảng giá); quét Lệnh Đẹp dùng UNI.slice(0,SCAN_TOP) */
 let WSSUB=new Set(),WSAT={},MOVC=[],LRT=0,LRQ=0;   /* trạng thái WebSocket nhiều coin: coin đã đăng ký, thời điểm nhận gần nhất, 10 coin Biến động mạnh, nhịp cập nhật bảng */
-let sym='BTC',iv='1d',N=120,FETCH=1000,KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false;
+let sym='BTC',iv='1d',N=120,FETCH=1000,FETCH_TF={'15m':500,'1h':500},KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false;
 const $=id=>document.getElementById(id);
 /* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
 const IVS=['1m','5m','10m','15m','1h','4h','1d'];
@@ -617,7 +617,7 @@ async function pullKl(){
   else{ALL=[];KL=[];drawChart()}}   /* đổi coin/khung: bỏ dữ liệu cũ, hiện "Đang tải nến…" */
  try{
   const s0=sym,v0=iv;
-  const d=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH);
+  const d=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH_TF[v0]||FETCH);
   if(s0!==sym||v0!==iv)return;                           /* người dùng đã đổi coin/khung trong lúc chờ: bỏ kết quả cũ */
   ALL=d;KL=ALL.slice(-N);KLK=s0+'|'+v0;
   KC.delete(KLK);KC.set(KLK,{d,at:Date.now()});if(KC.size>8)KC.delete(KC.keys().next().value);
@@ -964,7 +964,7 @@ function smcUI(){
 }
 if(typeof document!=='undefined')smcUI();
 /* ===== LuxAlgo ICT Concepts (chuyển từ Pine v5) ===== */
-const ICT_DEF={on:true,mode:'Present',showMS:false,len:5,iMSS:false,cMSSbl:'#00e6a1',cMSSbr:'#e60400',iBOS:false,cBOSbl:'#00e6a1',cBOSbr:'#e60400',
+const ICT_DEF={on:true,mode:'Present',lblSize:'tiny',showMS:false,len:5,iMSS:false,cMSSbl:'#00e6a1',cMSSbr:'#e60400',iBOS:false,cBOSbl:'#00e6a1',cBOSbr:'#e60400',
 sDispl:false,sVimbl:false,visVim:2,cVimbl:'#06b2d0',
 showOB:false,length:10,showBull:1,showBear:1,useBody:true,bullCss:'#3e89fa',bullBrkCss:'#4785f9',bearCss:'#FF3131',bearBrkCss:'#f9ff57',showLabels:false,
 showLq:false,margin:4,visLiq:2,cLIQ_B:'#fa451c',cLIQ_S:'#1ce4fa',
@@ -1179,11 +1179,11 @@ function ictGet(){
 function ictDraw(g,c){
  if(!ictOk())return;const R=ictGet();if(!R)return;
  const P=ictEff(),n=ALL.length,{start,step,W,H,TP,Y}=c,X=i=>(i-start)*step+step/2,last=n-1;
- const FF='px '+fIn(FNUN);
+ const FF='px '+fIn(FNUN),add={tiny:0,small:2,normal:4}[P.lblSize]||0;   /* cỡ chữ nhãn ICT */
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const DSH={solid:[],dashed:[5,3],dotted:[1,3]};
  const ln=(x1,y1,x2,y2,col,dash,w)=>{g.strokeStyle=col;g.lineWidth=w||P.lw;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
- const tx=(s,x,y,col,sz,up,a)=>{g.font=fpre('In')+sz+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',sz);g.fillText(s,x,up?y-2:y+2)};
+ const tx=(s,x,y,col,sz,up,a)=>{const fs=sz+add;g.font=fpre('In')+fs+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
  const box=(l,r,t,b,fill,stk,dash)=>{const x=X(l),w=X(r)-x,y=Math.min(Y(t),Y(b)),h=Math.abs(Y(t)-Y(b));
   if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
   if(stk){g.strokeStyle=stk;g.lineWidth=1;g.setLineDash(dash||[]);g.strokeRect(x,y,w,h);g.setLineDash([])}};
@@ -1215,7 +1215,7 @@ function ictDraw(g,c){
   else{ln(X(o.x),Y(o.top),X(o.x+10),Y(o.top),cl,[],2);tx(o.bl?'+OB':'-OB',X(o.x+10)+14,Y(o.top)-5,cl,11,false,'center')}});
  /* volume imbalance */
  R.vi.forEach(v=>{ln(X(v.i-1),Y(v.y1),X(v.i+3),Y(v.y1),P.cVimbl);ln(X(v.i),Y(v.y2),X(v.i+3),Y(v.y2),P.cVimbl);
-  g.font=fpre('In')+'11'+FF;g.fillStyle=P.cVimbl;g.textAlign='left';g.textBaseline='middle';g.fillText('VI',X(v.i+3)+3,Y((v.y1+v.y2)/2))});
+  g.font=fpre('In')+(11+add)+FF;g.fillStyle=P.cVimbl;g.textAlign='left';g.textBaseline='middle';g.fillText('VI',X(v.i+3)+3,Y((v.y1+v.y2)/2))});
  /* MSS / BOS */
  R.ms.forEach(s=>{
   if(X(s.b)<0||X(s.a)>W)return;if(s.t==='MSS'&&!P.iMSS)return;
@@ -1238,7 +1238,7 @@ function ictDraw(g,c){
 
 /* ===== Bảng cài đặt ICT ===== */
 const IR=[
-['h','ICT CONCEPTS'],['s','mode','Mode',['Present','Historical']],
+['h','ICT CONCEPTS'],['s','mode','Mode',['Present','Historical']],['s','lblSize','Label Size',SZS],
 ['h','MARKET STRUCTURES'],['K','showMS','Market Structures','len',3,10],['C2','iMSS','MSS','cMSSbl','cMSSbr'],['C2','iBOS','BOS','cBOSbl','cBOSbr'],
 ['h','DISPLACEMENT'],['k','sDispl','Show Displacement'],
 ['h','VOLUME IMBALANCE'],['V','sVimbl','Volume Imbalance','visVim',2,100,'cVimbl'],
@@ -2179,7 +2179,7 @@ $('n_perm').onclick=()=>{
  if(!('Notification' in window)){toast('Trình duyệt này không hỗ trợ thông báo');return}
  Notification.requestPermission().then(pm=>toast(pm==='granted'?'Đã cho phép thông báo trình duyệt':'Trình duyệt chưa cho phép thông báo'));
 };
-async function fetchSeries(c){return iv==='10m'?agg10(await viaEx('klines',c,'5m',FETCH)):await viaEx('klines',c,iv,FETCH)}
+async function fetchSeries(c){return iv==='10m'?agg10(await viaEx('klines',c,'5m',FETCH)):await viaEx('klines',c,iv,FETCH_TF[iv]||FETCH)}
 /* ---- LỆNH ĐẸP: danh sách còn hiệu lực (lưu localStorage 'coinGood'), tự xóa khi hết hiệu lực ---- */
 let GOOD=[],GOOD_MORE=false;
 try{GOOD=JSON.parse(localStorage.getItem('coinGood')||'[]');if(!Array.isArray(GOOD))GOOD=[]}catch(e){GOOD=[]}
