@@ -688,12 +688,12 @@ function applyUiFont(){const r=document.documentElement.style;
 applyUiFont();
 /* màu sắc và kiểu nét của chỉ báo (bos, ob, lq, pd, eq, kz) và kế hoạch LONG/SHORT (plan). Lưu trong coinSettings.ind */
 const IND_DEF={
- lq:{up:'#3d7a5a',dn:'#b5462f'},
+ lq:{show:'on',up:'#3d7a5a',dn:'#b5462f'},
  plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1,rad:99,zr:0,fam:'auto',sty:'b',sz:0,
         frame:'round',ffa:.12,shTag:'on',shWait:'on',shRR:'on',shEntry:'on',shSL:'on',shTP:'on',shPct:'on'},
- sig:{up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc'},
+ sig:{show:'on',up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc'},
  /* khung quanh mô hình nến (Nhấn chìm, Sao mai, Sao hôm…): màu khung, nét, nền tô, nhãn */
- pat:{up:'#1f9d55',dn:'#e0480f',style:'dashed',w:1.5,rad:5,pad:5,fa:0,lab:'on',labUp:'#1f9d55',labDn:'#e0480f',labTx:'#ffffff',labSz:9}};
+ pat:{show:'on',up:'#1f9d55',dn:'#e0480f',style:'dashed',w:1.5,rad:5,pad:5,fa:0,lab:'on',labUp:'#1f9d55',labDn:'#e0480f',labTx:'#ffffff',labSz:9}};
 function cloneInd(o){return JSON.parse(JSON.stringify(o))}
 function mergeInd(src){
  const b=cloneInd(IND_DEF);
@@ -1620,7 +1620,7 @@ function planDraw(g,start,end,step,W,Y){
 }
 /* LQ: nến vừa quét thanh khoản (râu xuyên đỉnh/đáy gần nhất rồi đóng lại bên trong), 10 nến gần nhất */
 function lqDraw(g,start,end,step,W,Y){
- if(!SMC.on||!ALL.length)return;
+ if(IND.lq.show==='off'||!SMC.on||!ALL.length)return;
  const a=ALL,n=a.length,cx=j=>(j-start)*step+step/2;
  [...smcSweeps(a,5),...smcSweeps(a,15)].filter(x=>x.i>=n-10).forEach(x=>{
   if(x.i<start||x.i>=end)return;
@@ -1686,7 +1686,7 @@ function renderAlerts(){
 /* tín hiệu hiển thị ngay trên biểu đồ: khung góc trên trái, ưu tiên tín hiệu có chiều (tăng/giảm), tối đa 4 dòng */
 /* chia các tín hiệu thành dòng, xuống dòng theo từ thay vì cắt chữ */
 function sigDraw(g,start,end,step,TP,W,Y){
- if(!ALL.length||!LAST_ROWS.length)return;
+ if(IND.sig.show==='off'||!ALL.length||!LAST_ROWS.length)return;
  const SG=IND.sig,col={up:SG.up,dn:SG.dn,neu:SG.neu};
  const maxW=W-12,lh=14,x=6,y=80,mw=maxW-18,F='px '+fIn(FMONO);
  g.fillStyle=hexA(SG.bg,.9);
@@ -1704,7 +1704,7 @@ function sigDraw(g,start,end,step,TP,W,Y){
 }
 /* đánh dấu OB tăng/giảm gần nhất lên biểu đồ (vẽ dưới nến) */
 function markCandleDraw(g,start,end,step,W,Y,TP,H){
- const m=LAST_MARKS&&LAST_MARKS.candle;if(!m||!ALL.length||m.i1<start||m.i0>=end)return;
+ const m=LAST_MARKS&&LAST_MARKS.candle;if(IND.pat.show==='off'||!m||!ALL.length||m.i1<start||m.i0>=end)return;
  const P=IND.pat;
  let hi=-Infinity,lo=Infinity;
  for(let j=m.i0;j<=m.i1;j++){if(!ALL[j])return;hi=Math.max(hi,ALL[j].h);lo=Math.min(lo,ALL[j].l)}
@@ -1754,7 +1754,7 @@ function drawChart(){
 g.font=fpre('Ch')+CHART.textSize+'px '+fCh();
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
- const SB=(ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
+ const SB=(IND.sig.show!=='off'&&ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
  const BY=22,TP=78+SB,W=cw-AX,H=chh-BY-TP;   /* 78: chừa chỗ cho nhãn tên coin và dòng O H L C */
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
@@ -2115,7 +2115,8 @@ const IND_UI=[
  ['planStyle','Nhãn giá và khung: hình dạng, font','plan',[['Hình dạng nhãn (SL, TP, vào, LONG/SHORT)','rad','prad'],['Bo góc vùng SL/TP (vị thế Mua/Bán)','zr','zrad'],['Font nhãn','fam','pfam'],['Kiểu chữ nhãn','sty','psty'],['Cỡ chữ nhãn kế hoạch','sz','psz']]]];
 IND_UI.forEach(([host,title,key,rows])=>{
  const d=document.createElement('details');
- let h='<summary>'+title+'</summary>';
+ const sw=key==='lq'||key==='sig'||key==='pat';
+ let h='<summary>'+(sw?'<input type="checkbox" id="v_'+key+'" title="Hiện / ẩn"> ':'')+title+'</summary>';
  rows.forEach(([lab,f,t])=>{
   const id='i_'+key+'_'+f;
   const c=t==='color'?'<input type="color" id="'+id+'">'
@@ -2126,12 +2127,13 @@ IND_UI.forEach(([host,title,key,rows])=>{
  });
  if(key==='pat')h+='<div class="mrow"><span></span><button type="button" class="btn" id="patReset">Mặc định khung nến</button></div>';
  d.innerHTML=h;$(host).appendChild(d);
+ if(sw)$('v_'+key).onchange=e=>{IND[key].show=e.target.checked?'on':'off';drawChart()};
  rows.forEach(([lab,f,t])=>{
   const h2=e=>{const v=e.target.value;IND[key][f]=(t==='alpha'||t==='alpha0')?v/100:(t==='width'||t==='rad'||t==='pad'||t==='fsz'||t==='prad'||t==='zrad'||t==='psz')?+v:v;drawChart()};
   const el=$('i_'+key+'_'+f);el.oninput=h2;el.onchange=h2;
  });
 });
-function syncInd(){IND_UI.forEach(([host,title,key,rows])=>rows.forEach(([lab,f,t])=>{$('i_'+key+'_'+f).value=(t==='alpha'||t==='alpha0')?Math.round(IND[key][f]*100):IND[key][f]}))}
+function syncInd(){['lq','sig','pat'].forEach(k=>{$('v_'+k).checked=IND[k].show!=='off'});IND_UI.forEach(([host,title,key,rows])=>rows.forEach(([lab,f,t])=>{$('i_'+key+'_'+f).value=(t==='alpha'||t==='alpha0')?Math.round(IND[key][f]*100):IND[key][f]}))}
 $('patReset').onclick=()=>{IND.pat=cloneInd(IND_DEF.pat);syncInd();drawChart()};
 $('indReset').onclick=()=>{const p=IND.plan;IND=cloneInd(IND_DEF);IND.plan=p;syncInd();drawChart()};
 $('planReset').onclick=()=>{IND.plan=cloneInd(IND_DEF.plan);syncInd();drawChart()};
