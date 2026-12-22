@@ -2068,12 +2068,23 @@ function syncChartUI(){syncUiColors();
 const UI_COLORS=[['h','Trang chính'],['Nền trang và ô nhập','u_bg'],['Chữ chính','u_fg'],['Chữ phụ (mờ)','u_dim'],['Đường viền','u_line'],['Điểm nhấn xanh (nút, dấu mục, mũi tên)','u_green'],['Màu tăng / số dương','u_gb'],['Màu giảm / số âm','u_red'],['Tiêu đề mục','u_cyan'],['Tên coin','u_amber'],['Dòng đang chọn','u_row'],
  ['h','Bảng Cài đặt'],['Nền bảng','m_bg'],['Chữ bảng','m_fg'],['Chữ phụ bảng','m_dim'],['Đường kẻ','m_line'],['Điểm nhấn (tab, ô chọn)','m_acc'],['Nền dòng phụ','m_sub']];
 const UI_PANELS=[['Lệnh Đẹp','good'],['Biến động mạnh','movers'],['Lệnh Đang Khớp','run'],['Giá hiện tại','live'],['Trend hiện tại','trend'],['Cảnh báo','alerts'],['Lãi/lỗ giả lập','paper'],['Thống kê','stats'],['Mô hình nến','pat'],['Top coin','list'],['Khung biểu đồ (viền)','chw'],['Ô nhập và ô chọn','inp'],['Nút','btn'],['Nút thanh biểu đồ','cb']];
-const PANEL_HTML='<div class="mh">Từng khung trên trang chính (nền · viền)</div>'+UI_PANELS.map(([n,i])=>'<div class="mrow"><span>'+n+'</span><span class="pcs"><input type="color" id="pb_'+i+'" title="Màu nền"><input type="color" id="pl_'+i+'" title="Màu viền"><button type="button" class="btn" data-pr="'+i+'" title="Về mặc định">↺</button></span></div>').join('');
-$('pUi').innerHTML=UI_COLORS.map(r=>r[0]==='h'?'<div class="mh">'+r[1]+'</div>':'<div class="mrow"><span>'+r[0]+'</span><input type="color" id="uc_'+r[1]+'"></div>').join('')+PANEL_HTML+'<div class="mrow"><span></span><button type="button" class="btn" id="ucReset">Màu mặc định</button></div>';
+const PANEL_HTML='<div class="mh">Từng khung trên trang chính (nền · viền)</div>'+UI_PANELS.map(([n,i])=>'<div class="mrow"><span>'+n+'</span><span class="pcs"><input type="color" id="pb_'+i+'" title="Màu nền"><input type="color" id="pl_'+i+'" title="Màu viền"><button type="button" class="btn" data-pr="'+i+'" title="Về mặc định">↺</button><button type="button" class="btn" data-pa="'+i+'" title="Áp dụng nền và viền này cho tất cả khung">Tất cả</button></span></div>').join('');
+$('pUi').innerHTML=UI_COLORS.map(r=>r[0]==='h'?'<div class="mh">'+r[1]+'</div>':'<div class="mrow"><span>'+r[0]+'</span><input type="color" id="uc_'+r[1]+'"></div>').join('')+PANEL_HTML+'<div class="mrow"><span></span><button type="button" class="btn" id="ucSoft">Dịu mắt</button> <button type="button" class="btn" id="ucReset">Màu mặc định</button></div>';
 UI_PANELS.forEach(([n,i])=>{['pb_','pl_'].forEach(k=>{const el=$(k+i);el.oninput=el.onchange=e=>{CHART[k+i]=e.target.value;applyUiFont()}})});
 document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const i=b.dataset.pr;CHART['pb_'+i]=CHART_DEF['pb_'+i];CHART['pl_'+i]=CHART_DEF['pl_'+i];applyUiFont();syncUiColors()});
+/* nút Tất cả: chép nền và viền của khung này sang mọi khung */
+document.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{const s=b.dataset.pa,bg=CHART['pb_'+s],ln=CHART['pl_'+s];UI_PANELS.forEach(([n,i])=>{CHART['pb_'+i]=bg;CHART['pl_'+i]=ln});applyUiFont();syncUiColors()});
 UI_COLORS.forEach(r=>{if(r[0]==='h')return;const k=r[1],el=$('uc_'+k);el.oninput=el.onchange=e=>{CHART[k]=e.target.value;applyUiFont()}});
 function syncUiColors(){UI_PANELS.forEach(([n,i])=>{$('pb_'+i).value=CHART['pb_'+i]||CHART.u_bg||'#000000';$('pl_'+i).value=CHART['pl_'+i]||(i==='chw'?'#8a7f66':CHART.u_line||'#2e2e2e')});UI_COLORS.forEach(r=>{if(r[0]!=='h')$('uc_'+r[1]).value=CHART[r[1]]||CHART_DEF[r[1]]})}
+/* nút Dịu mắt: nền tối xám xanh, màu giảm độ gắt; đổi cả nền biểu đồ và nến */
+const SOFT={u_bg:'#12161c',u_fg:'#d1d4dc',u_dim:'#848e9c',u_line:'#2a313c',u_green:'#2ebd85',u_gb:'#2ebd85',u_red:'#e5636f',u_cyan:'#6cb6c9',u_amber:'#e2b866',u_row:'#232b36',
+ m_bg:'#1a1f27',m_fg:'#d1d4dc',m_dim:'#848e9c',m_line:'#2a313c',m_acc:'#5b8def',m_sub:'#222833',bg:'#12161c',gridColor:'#222833',textColor:'#848e9c',priceColor:'#848e9c'};
+$('ucSoft').onclick=()=>{Object.assign(CHART,SOFT);UI_PANELS.forEach(([n,i])=>{CHART['pb_'+i]='#1a1f27';CHART['pl_'+i]='#2a313c'});
+ ['bu','wu','ku'].forEach(k=>CANDLE[k]=SOFT.u_gb);['bd','wd','kd'].forEach(k=>CANDLE[k]=SOFT.u_red);
+ const U=SOFT.u_gb,D=SOFT.u_red,T=SOFT.u_fg;
+ Object.assign(IND.lq,{up:U,dn:D});Object.assign(IND.plan,{long:U,short:D,entry:T,sl:D,tp:U});
+ Object.assign(IND.sig,{up:U,dn:D,neu:SOFT.u_amber,tx:T,bg:'#1a1f27'});Object.assign(IND.pat,{up:U,dn:D,labUp:U,labDn:D,labTx:SOFT.u_bg});
+ cSave();cInit();applyUiFont();syncChartUI();syncInd();drawChart()};
 $('ucReset').onclick=()=>{UI_PANELS.forEach(([n,i])=>{CHART['pb_'+i]=CHART_DEF['pb_'+i];CHART['pl_'+i]=CHART_DEF['pl_'+i]});UI_COLORS.forEach(r=>{if(r[0]!=='h')CHART[r[1]]=CHART_DEF[r[1]]});applyUiFont();syncUiColors()};
 /* ---- màu sắc và kiểu nét của chỉ báo và LONG/SHORT (tạo giao diện từ bảng IND_UI) ---- */
 const DASHOPT=[['solid','Nét liền'],['dashed','Nét đứt'],['dotted','Chấm']];
