@@ -704,7 +704,7 @@ function dashOf(st){return st==='dashed'?[5,3]:st==='dotted'?[1,3]:[]}   /* nét
 function hexA(h,a){const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h}
 function ldash(){return CHART.gridStyle==='solid'?[]:CHART.gridStyle==='dashed'?[6,4]:[1,3]}
 /* vị thế Mua/Bán trên biểu đồ */
-const POS_DEF={on:true,line:'#6b6a66',lw:1,ls:'solid',stop:'#e5484d',sa:18,target:'#12a594',ta:18,tc:'#ffffff',ts:11,labels:true,diff:false,pct:false,roi:true,rr:false,compact:true,always:true,bs:'solid',bw:1.5,bsl:'#e5484d',btp:'#12a594',bo:100};
+const POS_DEF={on:true,line:'#6b6a66',lw:1,ls:'solid',stop:'#e5484d',sa:18,target:'#12a594',ta:18,tc:'#ffffff',ts:11,labels:true,diff:false,pct:false,roi:true,rr:false,compact:true,always:true,bs:'solid',bw:1.5,bsl:'#e5484d',btp:'#12a594',bo:100,el:true};
 const POS={...POS_DEF};
 function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,smc:SMC,ict:ICT,pos:POS}))}catch(e){}}
 function loadSettings(){
@@ -2264,8 +2264,13 @@ function posDraw(g,start,step,W,Y){
    g.globalAlpha=POS.bo/100;g.lineWidth=POS.bw;g.setLineDash(dashOf(POS.bs));
    edge(Y(o.sl),POS.bsl);edge(Y(o.tp),POS.btp);g.setLineDash([]);
   }
+  g.save();g.beginPath();                    /* cắt theo góc bo của hai khung để lớp tô lãi/lỗ không lồi ra ngoài */
+  [Y(o.sl),Y(o.tp)].forEach(y2=>{const y=Math.min(ye,y2),h=Math.abs(y2-ye),w=W-x0,r=Math.max(0,Math.min(IND.plan.zr||0,h/2,w/2));
+   g.moveTo(x0+r,y);g.arcTo(x0+w,y,x0+w,y+h,r);g.arcTo(x0+w,y+h,x0,y+h,r);g.arcTo(x0,y+h,x0,y,r);g.arcTo(x0,y,x0+w,y,r);g.closePath()});
+  g.clip();
   g.globalAlpha=.16;g.fillStyle=win?POS.target:POS.stop;g.fillRect(x0,Math.min(ye,Y(px)),xn-x0,Math.abs(Y(px)-ye));
-  g.globalAlpha=.9;g.strokeStyle=POS.line;g.lineWidth=POS.lw;g.setLineDash(dashOf(POS.ls));g.beginPath();g.moveTo(x0,ye);g.lineTo(W,ye);g.stroke();
+  g.restore();
+  g.globalAlpha=.9;g.strokeStyle=POS.line;g.lineWidth=POS.lw;g.setLineDash(dashOf(POS.ls));if(POS.el){g.beginPath();g.moveTo(x0,ye);g.lineTo(W,ye);g.stroke()}
   g.setLineDash([4,3]);g.beginPath();g.moveTo(x0+step/2,ye);g.lineTo(xn,Y(px));g.stroke();g.setLineDash([]);
   g.restore();
   const stats=POS.always||selT>=o.ft;                       /* tắt "luôn hiển thị": chạm vào nến trong vị thế mới hiện */
@@ -2281,7 +2286,7 @@ function posDraw(g,start,step,W,Y){
 }
 /* bảng cài đặt vị thế (nằm trong thẻ Kế hoạch) */
 const POS_UI=[['on','Hiện vị thế Mua/Bán','chk'],['line','Màu đường','color'],['ls','Kiểu đường','sel',[['solid','Nét liền'],['dashed','Nét đứt'],['dotted','Chấm']]],['lw','Độ dày đường','num',1,5],
- ['stop','Màu lệnh dừng (SL)','color'],['sa','Độ đậm vùng SL (%)','num',0,80],['target','Màu mục tiêu (TP)','color'],['ta','Độ đậm vùng TP (%)','num',0,80],['tc','Màu chữ','color'],['ts','Cỡ chữ','num',8,18],['labels','Nhãn giá','chk'],
+ ['stop','Màu lệnh dừng (SL)','color'],['sa','Độ đậm vùng SL (%)','num',0,80],['target','Màu mục tiêu (TP)','color'],['ta','Độ đậm vùng TP (%)','num',0,80],['tc','Màu chữ','color'],['ts','Cỡ chữ','num',8,18],['labels','Nhãn giá','chk'],['el','Đường kẻ ngang tại giá vào','chk'],
   ['bs','Viền khung SL/TP','sel',[['solid','Nét liền'],['dashed','Nét đứt'],['dotted','Chấm'],['none','Không viền']]],['bw','Độ dày viền khung','num',1,5],['bsl','Màu viền khung SL','color'],['btp','Màu viền khung TP','color'],['bo','Độ đậm viền (%)','num',10,100],
  ['diff','Thống kê: chênh lệch giá','chk'],['pct','Thống kê: % biến động','chk'],['roi','Thống kê: ROI','chk'],['rr','Thống kê: RR','chk'],['compact','Chế độ thống kê gọn','chk'],['always','Luôn hiển thị thống kê','chk']];
 function posSync(){POS_UI.forEach(([k,,t])=>{const el=$('pos_'+k);if(!el)return;if(t==='chk')el.checked=POS[k];else el.value=POS[k]})}
