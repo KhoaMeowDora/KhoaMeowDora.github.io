@@ -1688,7 +1688,7 @@ function renderAlerts(){
 function sigDraw(g,start,end,step,TP,W,Y){
  if(IND.sig.show==='off'||!ALL.length||!LAST_ROWS.length)return;
  const SG=IND.sig,col={up:SG.up,dn:SG.dn,neu:SG.neu};
- const maxW=W-12,lh=14,x=6,y=80,mw=maxW-18,F='px '+fIn(FMONO);
+ const maxW=W-12,lh=14,x=6,y=86,mw=maxW-18,F='px '+fIn(FMONO);
  g.fillStyle=hexA(SG.bg,.9);
  rrect(g,x-2,y-2,maxW,SIG_ROWS*lh+6,10);                 /* luôn đúng SIG_ROWS dòng nên chiều cao cố định */
  g.textAlign='left';g.textBaseline='middle';
@@ -1755,7 +1755,7 @@ g.font=fpre('Ch')+CHART.textSize+'px '+fCh();
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
  const SB=(IND.sig.show!=='off'&&ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
- const BY=22,TP=78+SB,W=cw-AX,H=chh-BY-TP;   /* 78: chừa chỗ cho nhãn tên coin và dòng O H L C */
+ const BY=22,TP=84+SB,W=cw-AX,H=chh-BY-TP;   /* 84: chừa chỗ cho nhãn tên coin và dòng O H L C */
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
  const end=ALL.length-OFF,start=end-V,VK=animVK(ALL.slice(start,end),start),n=VK.length,step=W/V;
@@ -1875,9 +1875,9 @@ function liveDraw(){
  g.fillStyle=CHART.textColor;
  chHead();
  const head='O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
- g.fillText(head,10,66);                                   /* nằm dưới nhãn tên coin */
+ g.fillText(head,10,78);                                   /* nằm dưới nhãn tên coin */
  g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
- g.fillText(pc(pc2),10+g.measureText(head).width,66);
+ g.fillText(pc(pc2),10+g.measureText(head).width,78);
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
   const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
