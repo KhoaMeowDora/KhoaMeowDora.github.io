@@ -607,22 +607,25 @@ function agg10(a){
  if(out.length&&out[0].p)out.shift();
  return out;
 }
+let PRI=0;   /* số request nến của biểu đồ đang chờ: các tải nền (quét, theo dõi lệnh) đợi tới khi = 0 */
+const priWait=async()=>{while(PRI>0)await new Promise(r=>setTimeout(r,40))};
 const KC=new Map();   /* lưu tạm nến 8 coin/khung gần nhất, dùng lại trong 60 giây */
 async function pullKl(){
  if(document.hidden)return;
- viewSave();trendRefresh();
+ viewSave();
  wsConnect();
  if(KLK!==sym+'|'+iv){const h=KC.get(sym+'|'+iv);KERR='';
   if(h&&Date.now()-h.at<60000){ALL=h.d;KL=ALL.slice(-N);KLK=sym+'|'+iv;drawKl()}
   else{ALL=[];KL=[];drawChart()}}   /* đổi coin/khung: bỏ dữ liệu cũ, hiện "Đang tải nến…" */
  try{
   const s0=sym,v0=iv;
-  const d=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH_TF[v0]||FETCH);
+  let d;PRI++;try{d=v0==='10m'?agg10(await viaEx('klines',s0,'5m',FETCH)):await viaEx('klines',s0,v0,FETCH_TF[v0]||FETCH)}finally{PRI--}
   if(s0!==sym||v0!==iv)return;                           /* người dùng đã đổi coin/khung trong lúc chờ: bỏ kết quả cũ */
   ALL=d;KL=ALL.slice(-N);KLK=s0+'|'+v0;
   KC.delete(KLK);KC.set(KLK,{d,at:Date.now()});if(KC.size>8)KC.delete(KC.keys().next().value);
   drawKl();ordLive();paperTick();
  KERR='';}catch(e){KERR='Không tải được nến: '+e.message;drawChart();$('stats').innerHTML='<span class="err">Không lấy được nến: '+e.message+'</span>'}
+ trendRefresh();                                   /* trend tải sau nến biểu đồ */
 }
 function drawKl(){
  if(!KL.length)return;
@@ -2204,7 +2207,7 @@ $('n_perm').onclick=()=>{
  if(!('Notification' in window)){toast('Trình duyệt này không hỗ trợ thông báo');return}
  Notification.requestPermission().then(pm=>toast(pm==='granted'?'Đã cho phép thông báo trình duyệt':'Trình duyệt chưa cho phép thông báo'));
 };
-async function fetchSeries(c){return iv==='10m'?agg10(await viaEx('klines',c,'5m',FETCH)):await viaEx('klines',c,iv,FETCH_TF[iv]||FETCH)}
+async function fetchSeries(c){await priWait();return iv==='10m'?agg10(await viaEx('klines',c,'5m',FETCH)):await viaEx('klines',c,iv,FETCH_TF[iv]||FETCH)}
 /* ---- LỆNH ĐẸP: danh sách còn hiệu lực (lưu localStorage 'coinGood'), tự xóa khi hết hiệu lực ---- */
 let GOOD=[],GOOD_MORE=false;
 try{GOOD=JSON.parse(localStorage.getItem('coinGood')||'[]');if(!Array.isArray(GOOD))GOOD=[]}catch(e){GOOD=[]}
@@ -2276,6 +2279,7 @@ async function watchKlines(){
  try{
   for(const o of ORD.slice()){
    if(!ORD.includes(o))continue;
+   await priWait();
    try{const a=o.v==='10m'?agg10(await viaEx('klines',o.c,'5m',400)):await viaEx('klines',o.c,o.v,200);if(ORD.includes(o))ordStep(o,a)}
    catch(e){if(errKind(e)==='rate'){SCAN_COOL=Date.now()+600000;break}}
    await sleep(100);
