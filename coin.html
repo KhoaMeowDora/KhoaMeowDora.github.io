@@ -458,7 +458,7 @@ details.ind summary::-webkit-details-marker{display:none}
     <div class="mrow"><span>Quét lại mỗi 3 phút theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
    </div>
   </div>
-  <div class="mfoot"><button type="button" id="mReset">Mặc định</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
+  <div class="mfoot"><button type="button" id="mReset">Mặc định</button><button type="button" id="appReset" title="Xóa toàn bộ dữ liệu trên máy và tải lại app như mới" style="color:var(--red);border-color:var(--red)">Reset app</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
  </div>
 </div>
 <div id="ictModal" class="modal" style="display:none">
@@ -2201,6 +2201,15 @@ $('setModal').addEventListener('click',e=>{if(e.target.closest('#mReset,#cReset,
 $('mOk').onclick=()=>closeSettings(true);
 $('mCancel').onclick=()=>closeSettings(false);
 $('mClose').onclick=()=>closeSettings(false);
+/* Reset app: xóa mọi dữ liệu lưu trên máy (cài đặt, lệnh đang theo dõi, lệnh đẹp, lịch sử giả lập, backtest, cache vốn hóa...)
+   rồi tải lại trang để app chạy lại từ đầu như bản mới. Chặn ghi localStorage để không có gì ghi lại trước khi tải lại. */
+const APP_KEYS=['coinBT','coinCandle','coinFollow','coinGood','coinMcap','coinNotified','coinOrd','coinPaper','coinPat','coinRound','coinScanAll','coinSeen','coinSettings','coinView'];
+$('appReset').onclick=()=>{
+ if(!confirm('Reset app? Sẽ xóa toàn bộ cài đặt, lệnh đang khớp/theo dõi, lịch sử lãi lỗ giả lập, kết quả backtest và cache trên máy này, rồi tải lại app như mới. Không thể hoàn tác.'))return;
+ try{APP_KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}
+ try{Storage.prototype.setItem=function(){};Storage.prototype.removeItem=function(){}}catch(e){}
+ location.reload();
+};
 $('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);PLAN=true;SMC=smcMerge(null);ICT=ictMerge(null);SV++;IV++;saveSettings();Object.assign(CHART,CHART_DEF);applyUiFont();Object.assign(NOTI,{on:true,br:false});Object.assign(SIM,{on:true,cap:10,lev:5});IND=cloneInd(IND_DEF);Object.assign(POS,POS_DEF);syncModal();drawChart();renderAlerts()};
 document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('on',x===b));
