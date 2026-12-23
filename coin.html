@@ -503,8 +503,8 @@ try{TW=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>pos
  TW.onmessage=e=>{const f=TWQ[e.data];delete TWQ[e.data];if(f)f()};
  TW.onerror=()=>{TW=null;Object.keys(TWQ).forEach(k=>{TWQ[k]();delete TWQ[k]})}}catch(e){TW=null}
 const sleep=ms=>new Promise(r=>{if(!TW)return setTimeout(r,ms);TWQ[++TWN]=r;TW.postMessage({id:TWN,ms})});
-let BYB_NEXT=0;   /* giới hạn chung: tối đa 50 request/giây tới Bybit (mức cho phép 600/5 giây/IP) */
-async function bybSlot(){const now=Date.now(),at=Math.max(now,BYB_NEXT);BYB_NEXT=at+20;if(at>now)await new Promise(r=>setTimeout(r,at-now))}
+let BYB_NEXT=0;   /* giới hạn chung: tối đa 100 request/giây tới Bybit (mức cho phép 600/5 giây/IP) */
+async function bybSlot(){const now=Date.now(),at=Math.max(now,BYB_NEXT);BYB_NEXT=at+10;if(at>now)await sleep(at-now)}
 async function jget(u){if(u.includes('api.bybit.com'))await bybSlot();return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),15000))])}
 const BYB_BAR={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
 const EX=[
@@ -2556,7 +2556,7 @@ $('n_top').onchange=e=>{
  e.target.value=SCAN_TOP;
  try{localStorage.setItem('coinScanTop',String(SCAN_TOP))}catch(_){}
 };
-const SCAN_CONC=1;                                        /* số coin tải cùng lúc (Bybit cho 600 lệnh/5 giây/IP, 5 luồng rất an toàn) */
+const SCAN_CONC=40;                                       /* số coin tải cùng lúc; tốc độ do bybSlot giới hạn */
 const RUNS={a:null,m:null};const AUTO_IV='15m';let AUTO_AT=0;const T0=Date.now();   /* a: tự quét 15m, m: quét tay khung khác */
 let SCAN_LAST=0,SCAN_INFO="",SCAN_N=0;
 let ROUNDS={};                                             /* tiến độ vòng quét theo khung, giữ cả khi tải lại trang */
@@ -2571,7 +2571,7 @@ function errKind(e){
  return 'tmp';
 }
 let SCAN_COOL=0;                                           /* trước mốc này không quét (sau khi bị chặn tốc độ) */
-const SCAN_GAP=1000;let SCAN_NEXT=0;                         /* nhịp quét: 5 coin mỗi giây, tính chung cho mọi luồng */
+const SCAN_GAP=0;let SCAN_NEXT=0;                          /* không giãn nhịp riêng cho vòng quét */
 async function scanSlot(){const now=Date.now(),at=Math.max(now,SCAN_NEXT);SCAN_NEXT=at+SCAN_GAP;if(at>now)await sleep(at-now)}
 async function fetchSeriesRetry(c,run){
  let last;
@@ -2608,7 +2608,7 @@ async function scanGoodTrades(ivx=iv){
    const c=todo[next++];if(c===undefined)return;
    let data=null;
    await scanSlot();if(RUNS[slot]!==run)return;
-   try{data=await fetchSeriesRetry(c,run);fails=0}catch(e){data=null;if(errKind(e)==='tmp'&&navigator.onLine&&++fails>=5){run.rate=true;rd.done.splice(-4)}}   /* 5 coin lỗi liền khi vẫn có mạng: coi như bị chặn */
+   try{data=await fetchSeriesRetry(c,run);fails=0}catch(e){data=null;if(errKind(e)==='tmp'&&navigator.onLine&&++fails>=40){run.rate=true;rd.done.splice(-39)}}   /* 40 coin lỗi liền khi vẫn có mạng: coi như bị chặn */
     if(RUNS[slot]!==run)return;
    if(!data&&run.rate)return;                            /* coin bị chặn: chưa tính là đã quét */
    rd.done.push(c);run.t=Date.now();done++;if(done%5===0||done===list.length){upd();roundSave()}
