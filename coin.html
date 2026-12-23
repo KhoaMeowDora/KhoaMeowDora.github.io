@@ -2579,10 +2579,11 @@ async function fetchSeriesRetry(c,run){
  }
  throw last||new Error('lỗi tải '+c);
 }
-async function scanGoodTrades(){
+let QA_IV=null,QA_AT=0;   /* tự quét: khung đã khóa lúc bấm Quét, mốc quét vòng kế tiếp */
+async function scanGoodTrades(ivx=iv){
  if(Date.now()<SCAN_COOL){$('gprog').textContent='· Bybit đang giới hạn, thử lại sau '+Math.ceil((SCAN_COOL-Date.now())/1000)+'s';return}   /* vòng kẹt quá 3 phút thì bỏ để quét lại */
  //                /* vòng trước cùng khung còn chạy: bỏ qua, không chồng */
- const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;gScanBtn();                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
+ const iv0=ivx,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;gScanBtn();                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
  const base=(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);   /* UNI đã xếp theo khối lượng 24h, cao đến thấp */SCAN_N=base.length;SCAN_DONE_KEY=scanKey();
   if(!base.length){SCAN_RUN=null;gScanBtn();$('gprog').textContent='Chưa có danh sách coin, thử lại sau vài giây';return}
  const byMc=false;
@@ -2591,10 +2592,10 @@ async function scanGoodTrades(){
  const list=rd.list,todo=list.filter(c=>!rd.done.includes(c)),fresh=[];
  let next=0,done=list.length-todo.length;
  const prog=$('gprog');
- const upd=()=>{prog.textContent='· đang quét '+done+'/'+list.length+(byMc?' · theo vốn hóa':' · theo khối lượng')};
+ const upd=()=>{prog.textContent='· đang quét '+iv0+' '+done+'/'+list.length+(byMc?' · theo vốn hóa':' · theo khối lượng')};
  upd();
  async function worker(){
-  while(SCAN_RUN===run&&run.iv===iv&&!run.rate){
+  while(SCAN_RUN===run&&!run.rate){
    const c=todo[next++];if(c===undefined)return;
    let data=null;
    await scanSlot();if(SCAN_RUN!==run)return;
@@ -2607,9 +2608,9 @@ async function scanGoodTrades(){
    ORD.filter(g=>g.c===c&&g.v===iv0).forEach(o=>ordStep(o,data));
    if(data.length<41)continue;
    const closed=data.slice(0,-1);                        /* tín hiệu chỉ xét nến đã đóng */
-   const saved=ALL;let R=null;
-   ALL=closed;
-   try{R=smcSetups(closed)}catch(e){R=null}finally{ALL=saved}
+   const saved=ALL,savedIv=iv;let R=null;
+   ALL=closed;iv=iv0;   /* tính tín hiệu theo đúng khung đang quét */
+   try{R=smcSetups(closed)}catch(e){R=null}finally{ALL=saved;iv=savedIv}
    if(!R)continue;
    GOOD=GOOD.filter(g=>!(g.c===c&&g.v===iv0));            /* tín hiệu: làm mới theo lần quét này */
    R.sets.forEach(st=>{
@@ -2642,7 +2643,7 @@ async function scanGoodTrades(){
    new Notification('Lệnh đẹp ('+iv0+') · '+fresh.length+' lệnh mới',{body:shown.map(g=>g.c+' '+g.side+' · vào '+fp(g.entry)).join('\n')+(more>0?'\n… và '+more+' lệnh nữa':'')});
   }
  }finally{
-  if(SCAN_RUN===run){SCAN_RUN=null;gScanBtn()}
+  if(SCAN_RUN===run){SCAN_RUN=null;QA_AT=Date.now()+10000;gScanBtn()}
  }
 }
 drawGood();gStatus();gScanBtn();
@@ -2651,11 +2652,20 @@ drawGood();gStatus();gScanBtn();
 function scanTick(){
  if(Date.now()-(scanTick.d||0)>5000){scanTick.d=Date.now();drawGood()}
  gScanBtn();
- if(Date.now()<SCAN_COOL&&SCAN_RUN)$('gprog').textContent='· Bybit đang giới hạn, còn '+Math.ceil((SCAN_COOL-Date.now())/1000)+'s';
+ if(SCAN_COOL){   /* đếm ngược mỗi giây, kể cả khi vòng quét đã dừng */
+  const s=Math.ceil((SCAN_COOL-Date.now())/1000);
+  if(s>0)$('gprog').textContent='· Bybit đang giới hạn, thử lại sau '+s+'s';
+  else{SCAN_COOL=0;gStatus()}
+ }
+ if(QA_IV&&!SCAN_RUN&&Date.now()>=SCAN_COOL){
+  const s=Math.ceil((QA_AT-Date.now())/1000);
+  if(s>0)$('gprog').textContent='· tự quét '+QA_IV+' sau '+s+'s';
+  else{QA_AT=Date.now()+10000;scanGoodTrades(QA_IV)}
+ }
 }
 /* nút Quét / Dừng và trạng thái theo khung */
-function gScanBtn(){const on=!!(SCAN_RUN&&SCAN_RUN.iv===iv),b=$('gScan');if(b&&b.textContent!==(on?'■ Dừng':'▶ Quét'))b.textContent=on?'■ Dừng':'▶ Quét'}
-function stopScan(){if(SCAN_RUN){SCAN_RUN=null;roundSave();$('gprog').textContent='· đã dừng';gScanBtn()}}
+function gScanBtn(){const b=$('gScan'),t=QA_IV?'■ Dừng '+QA_IV:'▶ Quét';if(b&&b.textContent!==t)b.textContent=t}
+function stopScan(){if(QA_IV||SCAN_RUN){QA_IV=null;SCAN_RUN=null;roundSave();$('gprog').textContent='· đã dừng';gScanBtn()}}
 function gStatus(){const r=ROUNDS[iv];$('gprog').textContent=(r&&r.list.some(c=>!r.done.includes(c)))?'· khung '+iv+' quét dở '+r.done.length+'/'+r.list.length+', bấm Quét để tiếp':'· bấm Quét để quét khung '+iv}
 setInterval(scanTick,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scanTick()});
@@ -2673,8 +2683,8 @@ $('symq').onchange=e=>{                                      /* nhấn Enter/r�
  if(hit&&hit!==sym){sym=hit;selIdx=-1,selT=0,OFF=0,AUTO=true;fillSym('');drawLive();drawList();markSel();pullKl()}else fillSym('');
 };
 $('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();drawFollow();pullKl()};
-$('iv').onchange=e=>{stopScan();iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;gStatus();gScanBtn();drawGood();pullKl()};
-$('gScan').onclick=()=>{if(SCAN_RUN&&SCAN_RUN.iv===iv)stopScan();else scanGoodTrades()};
+$('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;gStatus();gScanBtn();drawGood();pullKl()};
+$('gScan').onclick=()=>{if(QA_IV)stopScan();else{QA_IV=iv;scanGoodTrades(QA_IV);gScanBtn()}};
 function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
