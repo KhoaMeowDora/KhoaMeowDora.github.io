@@ -154,6 +154,13 @@ select option{background:var(--bg)}
 .cbar .bt{display:flex;gap:4px}
 .cbar button{font:inherit;font-size:12px;min-width:36px;height:30px;background:var(--pb-cb,var(--bg));color:var(--dim);border:1px solid var(--pl-cb,var(--line));border-radius:9px;cursor:pointer;padding:0 6px}
 .cc span{font-weight:bold}
+/* chụm trên biểu đồ chỉ thu phóng biểu đồ (JS xử lý), không phóng cả trang */
+.chw{touch-action:pan-y}
+.zbar{touch-action:pan-y;display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:4px 8px;border:1px solid var(--pl-cb,var(--line));border-radius:999px;background:var(--pb-cb,var(--bg))}
+.zbar button{font:inherit;font-size:14px;min-width:32px;height:30px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--gbright);cursor:pointer;padding:0 10px}
+.zbar button:active{background:var(--green);color:var(--bg)}
+.zbar input[type=range]{flex:1;min-width:80px;margin:0;padding:0;border:0;background:none;touch-action:none;accent-color:var(--cyan)}
+.zbar #zPct{font-weight:bold;min-width:56px;text-align:center;color:var(--amber);font-variant-numeric:tabular-nums}
 .btn{font:inherit;font-size:12px;height:30px;background:var(--pb-btn,var(--bg));color:var(--gbright);border:1px solid var(--pl-btn,var(--line));border-radius:9px;cursor:pointer;padding:0 12px}
 .btn:active{background:var(--green);color:var(--bg)}
 .pl label{min-width:104px}.pl input{width:120px}
@@ -339,6 +346,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="chw" id="chw"><canvas id="cv"></canvas><canvas id="cvL"></canvas><div id="chHead"></div><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
  <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
   <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
+ <div class="zbar" id="zbar"><button type="button" id="zMi" title="Thu nhỏ biểu đồ">−</button><input id="zSl" type="range" min="50" max="200" step="5" value="100" aria-label="Mức thu phóng biểu đồ"><button type="button" id="zPl" title="Phóng to biểu đồ">+</button><span id="zPct">100 %</span><button type="button" id="zRs" title="Về 100 %">Đặt lại</button></div>
 
  
 
@@ -475,6 +483,7 @@ details.ind summary::-webkit-details-marker{display:none}
 const COINS_DEF=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];   /* danh sách dự phòng khi chưa tải được toàn bộ coin từ Bybit */
 let COINS=COINS_DEF.slice(),UNI=[];   /* UNI: mọi coin USDT perpetual của Bybit xếp theo khối lượng 24h; COINS: 12 coin khối lượng cao nhất (chỉ bảng giá); quét Lệnh Đẹp dùng UNI.slice(0,SCAN_TOP) */
 let WSSUB=new Set(),WSAT={},MOVC=[],LRT=0,LRQ=0;   /* trạng thái WebSocket nhiều coin: coin đã đăng ký, thời điểm nhận gần nhất, 10 coin Biến động mạnh, nhịp cập nhật bảng */
+const ZB_N=120;   /* số nến ứng với 100 % trên thanh thu phóng */
 let sym='BTC',iv='1d',N=120,FETCH=1000,FETCH_TF={'15m':500,'1h':500},KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false;
 const $=id=>document.getElementById(id);
 /* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
@@ -1760,6 +1769,7 @@ function chHead(){
 }
 function drawChart(){
  const cv=$('cv');if(!cv)return;
+ zbSync();
  if(!ALL.length){
   const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   const d=Math.max(2,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);
@@ -2006,6 +2016,13 @@ function zoomTo(n,x,idx0){
  cv.addEventListener('wheel',e=>{if(!CH)return;e.preventDefault();zoomTo(N*(e.deltaY>0?1.15:1/1.15),e.clientX-left())},{passive:false});
  $('bZi').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
  $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
+/* thanh thu phóng: 100 % = ZB_N nến; số % lớn hơn = nến to hơn (ít nến hơn). Chỉ đổi số nến, không đổi cỡ chữ. */
+function zbSync(){const p=Math.round(ZB_N*100/N);$('zPct').textContent=p+' %';$('zSl').value=Math.max(50,Math.min(200,p))}
+function zbSet(p){if(!CH)return;zoomTo(ZB_N*100/p,CH.W/2)}
+$('zMi').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
+$('zPl').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
+$('zSl').oninput=e=>zbSet(+e.target.value);
+$('zRs').onclick=()=>{if(!CH)return;zoomTo(ZB_N,CH.W/2);OFF=0;drawChart()};
  $('bA').onclick=()=>{AUTO=!AUTO;if(!AUTO&&RNG){manLo=RNG.tlo;manHi=RNG.thi}drawChart()};
  $('bL').onclick=()=>{LOG=!LOG;AUTO=true;viewSave();drawChart()};
  
