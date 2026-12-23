@@ -2302,7 +2302,7 @@ async function watchOrders(){
     if(!(sh?q>=o.entry:q<=o.entry)){if(!trail(o,q))dropWait(o);return}
     if(!rrOk(o)){dropWait(o);return}
     o.ft=Math.floor(Date.now()/DUR[o.v])*DUR[o.v];o.fat=Date.now();
-    toast('💰 Khớp lệnh <b>'+o.c+' '+o.side+'</b> tại '+fp(o.entry));
+    toast('💰 Khớp lệnh <b>'+o.c+' '+o.side+'</b> tại '+fp(o.entry)+' · giá lúc khớp '+fp(q));
    }
    if(sl)closeOrd(o,{why:'SL',x:o.sl});else if(tp)closeOrd(o,{why:'TP',x:o.tp});
   });
@@ -2326,13 +2326,16 @@ async function watchKlines(){
 }
 setInterval(watchOrders,5000);
 setInterval(watchKlines,5000);
-/* Lệnh ghi là đã khớp nhưng nến khớp (đã đóng) không hề chạm điểm vào: trả về trạng thái chờ. */
+/* Lệnh ghi là đã khớp nhưng nến khớp (kể cả nến đang chạy) không hề chạm điểm vào: trả về trạng thái chờ. */
 function unfill(o,a){
  if(!o.ft)return false;
  const i=a.findIndex(b=>b.t===o.ft);
- if(i<0||i>=a.length-1)return false;
+ if(i<0)return false;
  if(o.side==='SHORT'?a[i].h>=o.entry:a[i].l<=o.entry)return false;
- o.ft=0;o.fat=0;return true;
+ o.ft=0;o.fat=0;
+ const p=PAPER.orders.find(x=>x.id===o.k&&x.st==='open');
+ if(p){p.st='pending';p.fc=0;p.ct=a[i].t;paperSave()}   /* không để lệnh giả lập đẩy lại thành đã khớp */
+ return true;
 }
 function ordStep(o,a){
  o.px=a[a.length-1].c;
