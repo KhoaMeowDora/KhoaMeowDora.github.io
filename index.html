@@ -1,16 +1,50 @@
 <!DOCTYPE html>
+<!--
+  ============================================================
+  © 2026 khoameowdora - Bảo lưu mọi quyền.
+  Mã nguồn và nội dung trang này là tài sản của chủ trang.
+  KHÔNG được sao chép, chỉnh sửa, đăng lại hoặc sử dụng lại
+  (kể cả cho mục đích cá nhân hay thương mại) khi chưa được
+  chủ trang cho phép bằng văn bản.
+  Liên hệ xin phép: https://github.com/khoameowdora
+  ============================================================
+-->
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thống Kê XSMB</title>
-<meta http-equiv="refresh" content="0; url=xsmb.html">
-<link rel="canonical" href="xsmb.html">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>MeowDora - Thống Kê</title>
 <link rel="icon" type="image/png" sizes="192x192" href="logo-web.png">
-<style>html,body{margin:0;background:#000;color:#e4e4e4;font:14px/1.6 monospace;text-align:center}a{color:#2fb34a}</style>
-<script>location.replace('xsmb.html'+(location.hash||''))</script>
+<link rel="apple-touch-icon" sizes="192x192" href="logo-web.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:#000}
+body{margin:0 auto;max-width:520px;color:var(--fg);font:14px/1.5 "Courier New",monospace;padding:calc(10px + env(safe-area-inset-top,0px)) 8px calc(24px + env(safe-area-inset-bottom,0px))}
+header{text-align:center;padding:8px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+h1{display:inline-block;position:relative;margin:0;padding-top:10px;font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif}
+.hat{position:absolute;left:-10px;top:-2px;width:40px;height:24px}
+nav a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 14px;border:1px solid var(--line);color:var(--fg);text-decoration:none}
+nav a+a{border-top:0}
+nav b{font-size:20px;color:var(--c)}
+nav span{text-align:right}
+nav a:hover,nav a:focus-visible,nav a:active{outline:1px solid var(--green);outline-offset:-2px;background:#001a00}
+p{color:var(--dim);text-align:center;font-size:12px}
+</style>
 </head>
 <body>
-<p style="margin-top:30vh">Đang chuyển đến <a href="xsmb.html">XSMB</a>…</p>
+<header>
+ <h1><svg class="hat" viewBox="0 0 44 26" aria-hidden="true"><path d="M4 20 Q18 14 34 4 Q30 14 36 20 Z" fill="#e5384a"/><circle cx="34" cy="4" r="4" fill="#fff"/><rect x="2" y="18" width="36" height="6" rx="3" fill="#fff"/></svg><span style="color:#e5384a">Meow</span><span style="color:#2fb34a">Dora</span></h1>
+</header>
+<nav>
+ <a href="xsmn.html" style="--c:var(--amber)"><b>XSMN</b><span>Thống kê miền Nam</span></a>
+ <a href="xsmt.html" style="--c:var(--cyan)"><b>XSMT</b><span>Thống kê miền Trung</span></a>
+ <a href="xsmb.html#loto" style="--c:var(--gbright)"><b>XSMB</b><span>Thống kê miền Bắc</span></a>
+ <a href="sieutoc.html" style="--c:var(--red)"><b>SIÊU TỐC</b><span>XSMB 45 giây</span></a>
+ <a href="BCR.html" style="--c:var(--fg)"><b>BCR</b><span>Thống kê BCR</span></a>
+</nav>
+<p>Chỉ là thống kê quá khứ, không đảm bảo kết quả kỳ sau.</p>
 </body>
 </html>
