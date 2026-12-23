@@ -454,7 +454,7 @@ details.ind summary::-webkit-details-marker{display:none}
     <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp (quét top coin Bybit theo khối lượng, mặc định 300)</b></label>
     <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
     <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
-    <div class="mrow"><span>Số coin quét (khối lượng 24h cao nhất, 2000 = tất cả)</span><input type="number" id="n_top" min="12" max="2000" step="1"></div>
+    <div class="mrow"><span>Số coin quét (vốn hóa ≥ 80 tr USD, khối lượng 24h cao nhất; 2000 = tất cả)</span><input type="number" id="n_top" min="12" max="2000" step="1"></div>
     <div class="mrow"><span>Quét lại mỗi 3 phút theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
    </div>
   </div>
@@ -484,6 +484,8 @@ const COINS_DEF=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','
 let COINS=COINS_DEF.slice(),UNI=[];   /* UNI: mọi coin USDT perpetual của Bybit xếp theo khối lượng 24h; COINS: 12 coin khối lượng cao nhất (chỉ bảng giá); quét Lệnh Đẹp dùng UNI.slice(0,SCAN_TOP) */
 let WSSUB=new Set(),WSAT={},MOVC=[],LRT=0,LRQ=0;   /* trạng thái WebSocket nhiều coin: coin đã đăng ký, thời điểm nhận gần nhất, 10 coin Biến động mạnh, nhịp cập nhật bảng */
 const ZB_N=120;   /* số nến ứng với 100 % trên thanh thu phóng */
+function zbSync(){const p=Math.round(ZB_N*100/N);$('zPct').textContent=p+' %';$('zSl').value=Math.max(50,Math.min(200,p))}
+function zbSet(p){if(!CH)return;zoomTo(ZB_N*100/p,CH.W/2)}
 let sym='BTC',iv='1d',N=120,FETCH=1000,FETCH_TF={'15m':500,'1h':500},KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false;
 const $=id=>document.getElementById(id);
 /* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
@@ -2017,8 +2019,6 @@ function zoomTo(n,x,idx0){
  $('bZi').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
  $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
 /* thanh thu phóng: 100 % = ZB_N nến; số % lớn hơn = nến to hơn (ít nến hơn). Chỉ đổi số nến, không đổi cỡ chữ. */
-function zbSync(){const p=Math.round(ZB_N*100/N);$('zPct').textContent=p+' %';$('zSl').value=Math.max(50,Math.min(200,p))}
-function zbSet(p){if(!CH)return;zoomTo(ZB_N*100/p,CH.W/2)}
 $('zMi').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
 $('zPl').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
 $('zSl').oninput=e=>zbSet(+e.target.value);
@@ -2209,7 +2209,7 @@ document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
 syncSet();
 
 
-/* ---- báo lệnh đẹp: quét top SCAN_TOP coin (mặc định 300) theo khung đang chọn, báo khi có lệnh mới ---- */
+/* ---- báo lệnh đẹp: quét top SCAN_TOP coin có vốn hóa >= SCAN_MIN_CAP theo khung đang chọn, báo khi có lệnh mới ---- */
 const NOTIFIED=new Set();
 try{JSON.parse(localStorage.getItem('coinNotified')||'[]').forEach(k=>NOTIFIED.add(k))}catch(e){}
 function saveNoti(){try{localStorage.setItem('coinNotified',JSON.stringify([...NOTIFIED].slice(-3000)))}catch(e){}}
@@ -2490,6 +2490,10 @@ $('goodMore').onclick=()=>{GOOD_MORE=!GOOD_MORE;drawGood()};
 $('good').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
 /* ---- QUÉT NHIỀU COIN: chạy song song vừa phải, tự thử lại khi bị giới hạn tốc độ, không chồng vòng ---- */
 let SCAN_TOP=2000;
+const SCAN_MIN_CAP=80e6;                          /* chỉ quét coin có vốn hóa (USD, CoinGecko) >= 80 triệu */
+const capOf=c=>(MC.v&&(MC.v[c]||MC.v[mcBase(c)]))||0;
+const scanKey=()=>SCAN_TOP+'|'+UNI.length+'|'+SCAN_MIN_CAP;
+let SCAN_DONE_KEY='';
 try{const v=+localStorage.getItem('coinScanAll');if(v>=12&&v<=2000)SCAN_TOP=Math.round(v)}catch(e){}
 $('n_top').onchange=e=>{
  SCAN_TOP=Math.min(2000,Math.max(12,Math.round(+e.target.value)||2000));
@@ -2532,7 +2536,8 @@ async function scanGoodTrades(){
  //                /* vòng trước cùng khung còn chạy: bỏ qua, không chồng */
  const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
  await loadMcap();if(SCAN_RUN!==run)return;
- const base=mcSort(UNI.length?UNI:COINS_DEF).slice(0,SCAN_TOP);SCAN_N=base.length;
+ const base=mcSort(UNI.length?UNI:COINS_DEF).filter(c=>capOf(c)>=SCAN_MIN_CAP).slice(0,SCAN_TOP);SCAN_N=base.length;SCAN_DONE_KEY=scanKey();
+ if(!base.length){$('gprog').textContent='Không có coin nào vốn hóa ≥ 80 tr USD (chưa tải được vốn hóa, sẽ thử lại)';return}
  const byMc=Object.keys(MC.r).length>0;
  let rd=ROUNDS[iv0];
  if(!rd||rd.top!==base.length||!!rd.mc!==byMc||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,mc:byMc,list:[...new Set([...FOLLOW,...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
@@ -2598,7 +2603,7 @@ function scanTick(){
  if(Date.now()-(scanTick.d||0)>5000){scanTick.d=Date.now();drawGood()}
  if(SCAN_RUN&&SCAN_RUN.iv===iv&&Date.now()-SCAN_RUN.t<180000)return;
  if(Date.now()<SCAN_COOL){if(SCAN_INFO)$('gprog').textContent=SCAN_INFO+' · còn '+Math.ceil((SCAN_COOL-Date.now())/1000)+'s';return}
- const need=UNI.length&&SCAN_N<Math.min(SCAN_TOP,UNI.length);      /* danh sách coin vừa tải xong hoặc vừa đổi số coin: quét ngay */
+ const need=UNI.length&&SCAN_DONE_KEY!==scanKey();      /* danh sách coin vừa tải xong hoặc vừa đổi số coin: quét ngay */
  const left=SCAN_LAST+180000-Date.now();
  if(need||left<=0){scanGoodTrades();return}
  if(SCAN_INFO)$('gprog').textContent=SCAN_INFO+' · quét lại sau '+Math.ceil(left/1000)+'s';
