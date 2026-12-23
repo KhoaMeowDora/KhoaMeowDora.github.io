@@ -1,0 +1,14 @@
+name: Xoa lich su
+on: workflow_dispatch
+permissions:
+  actions: write
+jobs:
+  xoa:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run list --status completed --limit 1000 --json databaseId -q '.[].databaseId' |
+          while read id; do gh run delete "$id"; done
