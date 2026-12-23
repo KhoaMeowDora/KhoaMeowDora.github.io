@@ -456,7 +456,14 @@ details.ind summary::-webkit-details-marker{display:none}
     <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
     <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
     <div class="mrow"><span>Số coin quét (sau bộ lọc vốn hóa, lưu hành, thanh khoản; 2000 = tất cả)</span><input type="number" id="n_top" min="12" max="2000" step="1"></div>
-    <div class="mrow"><span>Quét lại mỗi 3 phút theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
+    <div class="mh">Bộ lọc quét Lệnh Đẹp</div>
+     <div class="mrow"><span>Vốn hóa tối thiểu (triệu USD)</span><input type="number" id="f_cap" min="0" step="1"></div>
+     <div class="mrow"><span>Lưu hành tối thiểu (%)</span><input type="number" id="f_circ" min="0" max="100" step="1"></div>
+     <label class="ck2"><input type="checkbox" id="f_circok"><b>Coin không rõ tỷ lệ lưu hành vẫn được quét</b></label>
+     <div class="mrow"><span>Khối lượng 24h tối thiểu (triệu USDT)</span><input type="number" id="f_turn" min="0" step="0.5"></div>
+     <div class="mrow"><span>Khối lượng 24h tối thiểu (% vốn hóa)</span><input type="number" id="f_turnr" min="0" step="0.1"></div>
+     <div class="mrow"><span id="scanStat" class="dim"></span></div>
+     <div class="mrow"><span>Quét lại mỗi 3 phút theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
    </div>
   </div>
   <div class="mfoot"><button type="button" id="mReset">Mặc định</button><button type="button" id="appReset" title="Xóa toàn bộ dữ liệu trên máy và tải lại app như mới" style="color:var(--red);border-color:var(--red)">Reset app</button><span style="flex:1"></span><button type="button" id="mCancel">Hủy bỏ</button><button type="button" id="mOk" class="okb">Ok</button></div>
@@ -2188,7 +2195,7 @@ $('planReset').onclick=()=>{IND.plan=cloneInd(IND_DEF.plan);syncInd();drawChart(
 syncInd();
 function snapState(){return JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,pos:POS})}
 function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);PLAN=d.plan;Object.assign(CHART,d.chart);applyUiFont();Object.assign(NOTI,d.noti);if(d.sim)Object.assign(SIM,d.sim);IND=mergeInd(d.ind);Object.assign(POS,d.pos)}
-function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev;$('n_top').value=SCAN_TOP;posSync()}
+function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev;$('n_top').value=SCAN_TOP;posSync();scanFSync()}
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
@@ -2535,15 +2542,23 @@ let SCAN_TOP=2000;
    1. vốn hóa (USD, CoinGecko) >= cap
    2. tỷ lệ lưu hành (circulating / total hoặc max supply) >= circ: coin ít lưu hành dễ bị kiểm soát nguồn cung
    3. khối lượng giao dịch 24h trên Bybit (turnover) >= turnMin USDT và >= turnRatio x vốn hóa: đủ thanh khoản để vào/ra
-   Coin không có dữ liệu vốn hóa hoặc lưu hành thì bị loại. Coin đang theo dõi / có lệnh mở vẫn được quét thêm như cũ. */
-const SCAN_F={cap:80e6,circ:0.5,turnRatio:0.03,turnMin:5e6};
+   Coin không có dữ liệu vốn hóa thì bị loại; không có dữ liệu lưu hành thì xét theo circOk. Coin đang theo dõi / có lệnh mở vẫn được quét thêm như cũ. */
+let SCAN_F={cap:80e6,circ:0.5,circOk:true,turnRatio:0.01,turnMin:1e6};   /* circOk: coin không có dữ liệu lưu hành vẫn được quét */
+try{SCAN_F=Object.assign(SCAN_F,JSON.parse(localStorage.getItem('coinScanF')||'{}'))}catch(e){}
+function scanFSave(){try{localStorage.setItem('coinScanF',JSON.stringify(SCAN_F))}catch(e){}}
 const capOf=c=>(MC.v&&(MC.v[c]||MC.v[mcBase(c)]))||0;
 const csOf=c=>{if(!MC.cs)return null;const x=MC.cs[c];return x!=null?x:(MC.cs[mcBase(c)]!=null?MC.cs[mcBase(c)]:null)};
 const turnOf=c=>{const k=TK[c]||TK[mcBase(c)];return k?(+k.quoteVolume||0):0};
 const scanKey=()=>SCAN_TOP+'|'+UNI.length+'|'+JSON.stringify(SCAN_F);
+/* thống kê phễu bộ lọc: coin rớt ở bước nào */
+function scanStats(){
+ const L=UNI.length?UNI:COINS_DEF;let a=0,b=0,d=0;
+ L.forEach(c=>{const cap=capOf(c);if(cap<SCAN_F.cap)return;a++;const cs=csOf(c);if(cs==null?!SCAN_F.circOk:cs<SCAN_F.circ)return;b++;const t=turnOf(c);if(t>=SCAN_F.turnMin&&t>=cap*SCAN_F.turnRatio)d++});
+ return 'Tổng '+L.length+' coin · qua vốn hóa: '+a+' · qua lưu hành: '+b+' · qua thanh khoản: '+d+(MC.cs?'':' · chưa có dữ liệu CoinGecko (vốn hóa, lưu hành)');
+}
 function scanPass(c){
  const cap=capOf(c);if(cap<SCAN_F.cap)return false;
- const cs=csOf(c);if(cs==null||cs<SCAN_F.circ)return false;
+ const cs=csOf(c);if(cs==null?!SCAN_F.circOk:cs<SCAN_F.circ)return false;
  const t=turnOf(c);return t>=SCAN_F.turnMin&&t>=cap*SCAN_F.turnRatio;
 }
 /* các tiêu chí vốn hóa / lưu hành / thanh khoản của coin, ghi vào thẻ giải thích lệnh đẹp */
@@ -2553,12 +2568,23 @@ function coinChecks(c){
  const turnTxt=t>=1e6?(t/1e6).toFixed(1)+' triệu':(t/1e3).toFixed(0)+' nghìn';
  return [
   ['Vốn hóa '+capTxt+' USD ≥ '+(SCAN_F.cap/1e6)+' triệu',cap>=SCAN_F.cap],
-  ['Lưu hành '+(cs==null?'chưa rõ':(cs*100).toFixed(0)+'%')+' ≥ '+(SCAN_F.circ*100)+'%',cs!=null&&cs>=SCAN_F.circ],
+  ['Lưu hành '+(cs==null?'chưa rõ':(cs*100).toFixed(0)+'%')+' ≥ '+(SCAN_F.circ*100)+'%',cs==null?SCAN_F.circOk:cs>=SCAN_F.circ],
   ['Khối lượng 24h '+turnTxt+' USDT ≥ '+(SCAN_F.turnRatio*100)+'% vốn hóa',t>=SCAN_F.turnMin&&t>=cap*SCAN_F.turnRatio]
  ];
 }
 let SCAN_DONE_KEY='';
 try{const v=+localStorage.getItem('coinScanAll');if(v>=12&&v<=2000)SCAN_TOP=Math.round(v)}catch(e){}
+function scanFSync(){
+ $('f_cap').value=SCAN_F.cap/1e6;$('f_circ').value=Math.round(SCAN_F.circ*100);$('f_circok').checked=!!SCAN_F.circOk;
+ $('f_turn').value=SCAN_F.turnMin/1e6;$('f_turnr').value=+(SCAN_F.turnRatio*100).toFixed(2);
+ $('scanStat').textContent=scanStats();
+}
+function scanFRead(){
+ const v=(id,d)=>{const x=parseFloat($(id).value);return isFinite(x)&&x>=0?x:d};
+ SCAN_F={cap:v('f_cap',80)*1e6,circ:Math.min(1,v('f_circ',50)/100),circOk:$('f_circok').checked,turnMin:v('f_turn',1)*1e6,turnRatio:v('f_turnr',1)/100};
+ scanFSave();scanFSync();drawGood();
+}
+['f_cap','f_circ','f_circok','f_turn','f_turnr'].forEach(id=>{$(id).onchange=scanFRead});
 $('n_top').onchange=e=>{
  SCAN_TOP=Math.min(2000,Math.max(12,Math.round(+e.target.value)||2000));
  e.target.value=SCAN_TOP;
@@ -2601,7 +2627,7 @@ async function scanGoodTrades(){
  const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
  await loadMcap();if(SCAN_RUN!==run)return;
  const base=mcSort(UNI.length?UNI:COINS_DEF).filter(scanPass).slice(0,SCAN_TOP);SCAN_N=base.length;SCAN_DONE_KEY=scanKey();
- if(!base.length){$('gprog').textContent='Không có coin nào đạt bộ lọc (vốn hóa ≥ '+(SCAN_F.cap/1e6)+' tr, lưu hành ≥ '+(SCAN_F.circ*100)+'%, khối lượng 24h ≥ '+(SCAN_F.turnRatio*100)+'% vốn hóa)'+(MC.cs?'':' · chưa tải được dữ liệu, sẽ thử lại');return}
+ if(!base.length){$('gprog').textContent='Không có coin nào đạt bộ lọc (vốn hóa ≥ '+(SCAN_F.cap/1e6)+' tr, lưu hành ≥ '+(SCAN_F.circ*100)+'%, khối lượng 24h ≥ '+(SCAN_F.turnRatio*100)+'% vốn hóa)'+(MC.cs?'':' · chưa tải được dữ liệu, sẽ thử lại')+' · '+scanStats();return}
  const byMc=Object.keys(MC.r).length>0;
  let rd=ROUNDS[iv0];
  if(!rd||rd.top!==base.length||!!rd.mc!==byMc||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,mc:byMc,list:[...new Set([...FOLLOW,...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
