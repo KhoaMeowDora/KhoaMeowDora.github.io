@@ -316,6 +316,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">LỆNH ĐẸP <span id="gtl"></span> <small class="dim" id="gprog"></small></div>
  <div class="tb" id="good"></div>
  <div class="ctl"><button type="button" class="btn" id="goodMore" style="display:none">Xem thêm</button></div>
+<div id="goodWhy" style="display:none"></div>
  </div>
  <div class="pickR">
   <div class="sec">BIẾN ĐỘNG MẠNH 24H <span>top 10 · chạm để chọn</span></div>
@@ -454,7 +455,7 @@ details.ind summary::-webkit-details-marker{display:none}
     <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp (quét top coin Bybit theo khối lượng, mặc định 300)</b></label>
     <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
     <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
-    <div class="mrow"><span>Số coin quét (vốn hóa ≥ 80 tr USD, khối lượng 24h cao nhất; 2000 = tất cả)</span><input type="number" id="n_top" min="12" max="2000" step="1"></div>
+    <div class="mrow"><span>Số coin quét (sau bộ lọc vốn hóa, lưu hành, thanh khoản; 2000 = tất cả)</span><input type="number" id="n_top" min="12" max="2000" step="1"></div>
     <div class="mrow"><span>Quét lại mỗi 3 phút theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
    </div>
   </div>
@@ -1744,17 +1745,17 @@ function rrect(g,x,y,w,h,r){                     /* hình chữ nhật bo góc (
 let MC={at:0,r:{}},MC_TRY=0;
 try{const d=JSON.parse(localStorage.getItem('coinMcap')||'null');if(d&&d.r)MC=d}catch(e){}
 async function loadMcap(){
- if((MC.v&&Date.now()-MC.at<864e5)||Date.now()-MC_TRY<600000)return;
+ if((MC.v&&MC.cs&&Date.now()-MC.at<864e5)||Date.now()-MC_TRY<600000)return;
  MC_TRY=Date.now();
- const r={},v={};let rank=0;
+ const r={},v={},cs={};let rank=0;
  try{
   for(let p=1;p<=4;p++){
    const j=await jget('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page='+p);
-   j.forEach(x=>{const k=String(x.symbol).toUpperCase();rank++;if(!r[k]){r[k]=rank;v[k]=x.market_cap||0}});   /* trùng ký hiệu: lấy coin vốn hóa lớn hơn */
+   j.forEach(x=>{const k=String(x.symbol).toUpperCase();rank++;if(!r[k]){r[k]=rank;v[k]=x.market_cap||0;const tot=x.total_supply||x.max_supply;cs[k]=(tot&&x.circulating_supply)?x.circulating_supply/tot:null}});   /* trùng ký hiệu: lấy coin vốn hóa lớn hơn */
   }
  }catch(e){}
  if(rank<250||(MC.v&&rank<Object.keys(MC.r).length))return;       /* lấy thiếu: giữ bảng cũ, 10 phút sau thử lại */
- MC={at:rank>750?Date.now():0,r,v};
+ MC={at:rank>750?Date.now():0,r,v,cs};
  try{localStorage.setItem('coinMcap',JSON.stringify(MC))}catch(e){}
 }
 const mcRank=c=>MC.r[c]||MC.r[c.replace(/^(1000000|10000|1000)|1000$/,'')]||1e9;
@@ -2218,7 +2219,7 @@ document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
 syncSet();
 
 
-/* ---- báo lệnh đẹp: quét top SCAN_TOP coin có vốn hóa >= SCAN_MIN_CAP theo khung đang chọn, báo khi có lệnh mới ---- */
+/* ---- báo lệnh đẹp: quét top SCAN_TOP coin đạt bộ lọc SCAN_F theo khung đang chọn, báo khi có lệnh mới ---- */
 const NOTIFIED=new Set();
 try{JSON.parse(localStorage.getItem('coinNotified')||'[]').forEach(k=>NOTIFIED.add(k))}catch(e){}
 function saveNoti(){try{localStorage.setItem('coinNotified',JSON.stringify([...NOTIFIED].slice(-3000)))}catch(e){}}
@@ -2487,7 +2488,7 @@ function drawGood(){
  $('gtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('good').scrollTop;
  $('good').className='tb';
- $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr gr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'">'+
+ $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr gr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'" data-k="'+g.k+'">'+
   '<span class="gc">'+logo(g.c,'s')+'<b class="gn">'+g.c+'</b> <small class="gs '+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+'</span>'+
   '<small class="up">1:'+g.rr.toFixed(1)+'</small>'+
   '<span class="gw c3"><span>vào '+fp(g.entry)+'</span><span>SL '+fp(g.sl)+'</span><span>TP '+fp(g.tp)+'</span></span></div>').join('')
@@ -2495,13 +2496,67 @@ function drawGood(){
  $('good').scrollTop=st;
  $('goodMore').style.display='none';
 }
+/* ---- giải thích lệnh đẹp: bấm một dòng để xem tiêu chí đạt / chưa đạt, vì sao đẹp, và số liệu vào–SL–TP ---- */
+function goodWhy(g){
+ const el=$('goodWhy');if(!el)return;
+ if(!g){el.style.display='none';el.innerHTML='';el.dataset.k='';return}
+ el.dataset.k=g.k;
+ const isL=g.side==='LONG',C=isL?'#4dff7a':'#ff5c5c',W=g.why||[],met=W.filter(x=>x[1]).length;
+ const sweep=W.some(x=>/^Quét thanh khoản/.test(x[0])&&x[1]);
+ const ck=W.length?W.map(x=>'<div style="color:'+(x[1]?'#4dff7a':'#e5c07b')+'">'+(x[1]?'✔ ':'○ ')+x[0]+'</div>').join(''):'';
+ const zone=g.zone?'OB '+(isL?'tăng':'giảm')+': '+fp(g.zone.bot)+' – '+fp(g.zone.top):'';
+ const sum='Giá đã phá cấu trúc '+(isL?'tăng':'giảm')+' (CHoCH/MSS), '+(sweep?'trước đó đã quét thanh khoản phía '+(isL?'đáy':'đỉnh')+', ':'chưa thấy quét thanh khoản rõ ràng, ')+
+  'nên app đặt lệnh chờ '+(isL?'mua':'bán')+' tại mép OB. '+(g.hit?'Giá đã về vùng vào.':'Giá cần quay về vùng OB mới khớp lệnh.')+
+  ' Chốt lời lấy từ '+(isL?'đỉnh':'đáy')+' đang chạy của cú đẩy, cắt lỗ đặt ngoài OB có đệm.';
+ el.style.display='';
+ el.innerHTML='<div class="al-card" style="border-color:'+C+'">'+
+  '<div class="al-h"><span class="al-badge" style="background:'+C+'">'+g.side+'</span><span class="al-st" style="color:'+C+';border-color:'+C+'">'+g.c+' · '+g.v+'</span></div>'+
+  (W.length?'<div class="al-sub">Tiêu chí: đạt '+met+'/'+W.length+'</div><div class="al-ck">'+ck+'</div>'
+    :'<div class="al-zone">Lệnh này quét trước khi app lưu tiêu chí. Quét lại khung '+g.v+' để xem đầy đủ.</div>')+
+  '<div class="al-sub">Vì sao là lệnh đẹp</div><div class="al-zone" style="font-size:12px;color:var(--fg)">'+sum+'</div>'+
+  '<div class="al-row"><span>Vào</span><b>'+fp(g.entry)+'</b><small>'+(g.hit?'đã chạm':'chờ giá về')+(!g.hit&&g.dist!=null?' · cách '+Math.abs(g.dist).toFixed(2)+'%':'')+'</small></div>'+
+  '<div class="al-row"><span>Cắt lỗ</span><b style="color:var(--red)">'+fp(g.sl)+'</b><small style="color:var(--red)">−'+(g.risk||0).toFixed(2)+'%</small></div>'+
+  '<div class="al-row"><span>Chốt lời</span><b style="color:var(--gbright)">'+fp(g.tp)+'</b><small style="color:var(--gbright)">+'+(g.reward||0).toFixed(2)+'%</small></div>'+
+  '<div class="al-row"><span>RR</span><b>1:'+(+g.rr||0).toFixed(2)+'</b><small></small></div>'+
+  (zone?'<div class="al-zone">'+zone+'</div>':'')+
+  (g.notes&&g.notes.length?'<div class="al-zone">Đã bỏ OB gần giá hơn: '+g.notes.join(' · ')+'</div>':'')+
+  '<div class="al-foot">Tóm tắt từ cấu trúc giá, không phải khuyến nghị giao dịch. Bấm lại dòng đó để đóng.</div></div>';
+}
 $('goodMore').onclick=()=>{GOOD_MORE=!GOOD_MORE;drawGood()};
-$('good').onclick=e=>{const r=e.target.closest('.pr');if(r&&r.dataset.c)pickCoin(r.dataset.c)};
+$('good').onclick=e=>{
+ const r=e.target.closest('.pr');if(!r||!r.dataset.c)return;
+ const g=GOOD.find(x=>x.k===r.dataset.k),el=$('goodWhy');
+ goodWhy(g&&el&&el.dataset.k!==g.k?g:null);
+ pickCoin(r.dataset.c);
+};
 /* ---- QUÉT NHIỀU COIN: chạy song song vừa phải, tự thử lại khi bị giới hạn tốc độ, không chồng vòng ---- */
 let SCAN_TOP=2000;
-const SCAN_MIN_CAP=80e6;                          /* chỉ quét coin có vốn hóa (USD, CoinGecko) >= 80 triệu */
+/* BỘ LỌC QUÉT LỆNH ĐẸP (coin phải qua đủ 3 điều kiện):
+   1. vốn hóa (USD, CoinGecko) >= cap
+   2. tỷ lệ lưu hành (circulating / total hoặc max supply) >= circ: coin ít lưu hành dễ bị kiểm soát nguồn cung
+   3. khối lượng giao dịch 24h trên Bybit (turnover) >= turnMin USDT và >= turnRatio x vốn hóa: đủ thanh khoản để vào/ra
+   Coin không có dữ liệu vốn hóa hoặc lưu hành thì bị loại. Coin đang theo dõi / có lệnh mở vẫn được quét thêm như cũ. */
+const SCAN_F={cap:80e6,circ:0.5,turnRatio:0.03,turnMin:5e6};
 const capOf=c=>(MC.v&&(MC.v[c]||MC.v[mcBase(c)]))||0;
-const scanKey=()=>SCAN_TOP+'|'+UNI.length+'|'+SCAN_MIN_CAP;
+const csOf=c=>{if(!MC.cs)return null;const x=MC.cs[c];return x!=null?x:(MC.cs[mcBase(c)]!=null?MC.cs[mcBase(c)]:null)};
+const turnOf=c=>{const k=TK[c]||TK[mcBase(c)];return k?(+k.quoteVolume||0):0};
+const scanKey=()=>SCAN_TOP+'|'+UNI.length+'|'+JSON.stringify(SCAN_F);
+function scanPass(c){
+ const cap=capOf(c);if(cap<SCAN_F.cap)return false;
+ const cs=csOf(c);if(cs==null||cs<SCAN_F.circ)return false;
+ const t=turnOf(c);return t>=SCAN_F.turnMin&&t>=cap*SCAN_F.turnRatio;
+}
+/* các tiêu chí vốn hóa / lưu hành / thanh khoản của coin, ghi vào thẻ giải thích lệnh đẹp */
+function coinChecks(c){
+ const cap=capOf(c),cs=csOf(c),t=turnOf(c);
+ const capTxt=cap>=1e9?(cap/1e9).toFixed(2)+' tỷ':(cap/1e6).toFixed(0)+' triệu';
+ const turnTxt=t>=1e6?(t/1e6).toFixed(1)+' triệu':(t/1e3).toFixed(0)+' nghìn';
+ return [
+  ['Vốn hóa '+capTxt+' USD ≥ '+(SCAN_F.cap/1e6)+' triệu',cap>=SCAN_F.cap],
+  ['Lưu hành '+(cs==null?'chưa rõ':(cs*100).toFixed(0)+'%')+' ≥ '+(SCAN_F.circ*100)+'%',cs!=null&&cs>=SCAN_F.circ],
+  ['Khối lượng 24h '+turnTxt+' USDT ≥ '+(SCAN_F.turnRatio*100)+'% vốn hóa',t>=SCAN_F.turnMin&&t>=cap*SCAN_F.turnRatio]
+ ];
+}
 let SCAN_DONE_KEY='';
 try{const v=+localStorage.getItem('coinScanAll');if(v>=12&&v<=2000)SCAN_TOP=Math.round(v)}catch(e){}
 $('n_top').onchange=e=>{
@@ -2545,8 +2600,8 @@ async function scanGoodTrades(){
  //                /* vòng trước cùng khung còn chạy: bỏ qua, không chồng */
  const iv0=iv,run=SCAN_RUN={iv:iv0,t:Date.now()};SCAN_LAST=run.t;                     /* đổi khung: vòng cũ tự dừng vì SCAN_RUN đã đổi */
  await loadMcap();if(SCAN_RUN!==run)return;
- const base=mcSort(UNI.length?UNI:COINS_DEF).filter(c=>capOf(c)>=SCAN_MIN_CAP).slice(0,SCAN_TOP);SCAN_N=base.length;SCAN_DONE_KEY=scanKey();
- if(!base.length){$('gprog').textContent='Không có coin nào vốn hóa ≥ 80 tr USD (chưa tải được vốn hóa, sẽ thử lại)';return}
+ const base=mcSort(UNI.length?UNI:COINS_DEF).filter(scanPass).slice(0,SCAN_TOP);SCAN_N=base.length;SCAN_DONE_KEY=scanKey();
+ if(!base.length){$('gprog').textContent='Không có coin nào đạt bộ lọc (vốn hóa ≥ '+(SCAN_F.cap/1e6)+' tr, lưu hành ≥ '+(SCAN_F.circ*100)+'%, khối lượng 24h ≥ '+(SCAN_F.turnRatio*100)+'% vốn hóa)'+(MC.cs?'':' · chưa tải được dữ liệu, sẽ thử lại');return}
  const byMc=Object.keys(MC.r).length>0;
  let rd=ROUNDS[iv0];
  if(!rd||rd.top!==base.length||!!rd.mc!==byMc||rd.list.every(c=>rd.done.includes(c)))rd=ROUNDS[iv0]={top:base.length,mc:byMc,list:[...new Set([...FOLLOW,...ORD.filter(g=>g.v===iv0).map(g=>g.c),...base])],done:[]};   /* coin đang có lệnh quét trước */
@@ -2577,7 +2632,8 @@ async function scanGoodTrades(){
     if(!st.ready||st.tp==null)return;
     const t=closed[st.z.i].t,k=[c,iv0,st.isL?'L':'S',t].join('|');
     if(inHist(k))return;
-    const row={k,src:st.src,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px};
+    const row={k,src:st.src,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px,
+  why:[...(st.checks||[]).map(x=>[String(x[0]),!!x[1]]),...coinChecks(c)],zone:st.z?{bot:st.z.bot,top:st.z.top}:null,risk:st.risk,reward:st.reward,hit:!!st.hit,dist:st.dist,notes:st.notes||[]};
     row.at=seenMark(k);GOOD.push(row);
     if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v7:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
     if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
