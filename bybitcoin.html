@@ -310,12 +310,39 @@ details.ind summary::-webkit-details-marker{display:none}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap" rel="stylesheet">
+<style>
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin:6px 0 8px}
+.top .hbtc{margin:0;gap:6px;min-width:0}.top .hbtc .lg{width:34px;height:34px;font-size:16px}.top .hbp{font-size:clamp(18px,5.4vw,34px)!important;white-space:nowrap}
+.top .pickC{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px;gap:5px;min-width:0;margin:0;padding:0}
+.top .pickC input,.top .pickC select,.top .pickC .btn{width:100%!important;min-width:0;height:34px;box-sizing:border-box;margin:0;padding:2px 6px;font-size:12px}
+.top .step{grid-column:2/-1;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:4px;min-width:0}
+.top .step button{height:34px;width:100%;padding:0;min-width:0}.top .step input{text-align:center}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}
+.duo>div{display:flex;flex-direction:column;min-width:0}
+.duo .sec{min-height:36px;margin:10px 0 4px;font-size:12px}.duo .sec span{display:block;font-size:10px;font-weight:normal}
+.duo .tb{height:360px;max-height:360px!important;overflow:auto;margin:0;box-sizing:border-box}
+.duo #run .pr.gr{grid-template-columns:minmax(0,1fr)!important;height:auto;padding-top:5px;padding-bottom:5px}
+.duo #run .pr.gr>:nth-child(2){text-align:left}
+.duo #run .pr.gr .gc>b.gn{flex:0 1 auto}.duo #run .pr.gr .gc>small{flex:0 0 auto!important;width:auto}
+.duo #run .pr.gr .gw{grid-template-columns:minmax(0,1fr)!important;white-space:normal!important}.duo #run .pr.gr .gw>span{text-align:left!important}
+.duo #trend .al-item{font-size:12px;line-height:1.35}.duo #trend small{font-size:10px}
+</style>
 </head>
 <body>
 <div class="app">
  <div class="nv2"><a href="index.html">TRANG CHỦ</a><a href="xsmn.html">XSMN</a><a href="xsmt.html">XSMT</a><a href="xsmb.html#loto">XSMB</a><a href="sieutoc.html">SIEU TOC</a><a href="BCR.html">BCR</a></div>
  <nav class="xtabs"><img class="xlogo" alt="Logo" src="logo-wed-coin.png"><a href="okxcoin.html">OKX</a><a href="bybitcoin.html" class="on" aria-current="page">BYBIT</a></nav>
+ <div class="top">
  <div class="hbtc"><span id="hbLogo"></span><span class="hbp" id="hbp">--</span></div>
+ <div class="pickC">
+  <input id="symq" placeholder="Tìm coin" autocomplete="off" autocapitalize="characters" aria-label="Tìm coin">
+  <select id="sym" aria-label="Coin"></select>
+  <button type="button" class="btn" id="openSet" title="Cài đặt" aria-label="Cài đặt">⚙</button>
+  <select id="iv">
+  <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select>
+  <div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300" aria-label="Số nến"><button type="button" id="p">+</button></div>
+ </div>
+ </div>
  <span id="clk" hidden></span><span id="st"></span>
 
  <div class="pick">
@@ -334,17 +361,15 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">COIN ĐANG THEO DÕI <span>bấm ☆ Theo dõi để thêm · chạm để xem</span></div>
  <div class="tb" id="follow" style="max-height:260px;overflow:auto"></div>
 
+ <div class="duo">
+ <div>
  <div class="sec">LỆNH ĐANG KHỚP <span id="rtl"></span></div>
  <div class="tb" id="run" style="max-height:300px;overflow:auto"></div>
-
- <div class="pickC">
- <div class="sec">CHỌN COIN</div>
- <div class="ctl"><label>Tìm</label><input id="symq" placeholder="gõ tên coin, ví dụ PEPE" autocomplete="off" autocapitalize="characters" style="width:190px"></div>
- <div class="ctl"><label>Coin</label><select id="sym"></select></div>
- <div class="ctl"><label>Khung</label><select id="iv">
-  <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select></div>
- <div class="ctl"><label>Số nến</label><div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300"><button type="button" id="p">+</button></div></div>
- <div class="ctl"><button type="button" class="btn" id="openSet">⚙ Cài đặt</button></div>
+ </div>
+ <div>
+  <div class="sec">TREND HIỆN TẠI 📊 <span id="trTl"></span></div>
+ <div class="tb" id="trend"></div>
+ </div>
  </div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
@@ -360,8 +385,6 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div style="margin:8px 0"><button type="button" class="btn" id="bFollow2" style="width:100%;padding:10px">☆ Theo dõi</button></div>
 
-  <div class="sec">TREND HIỆN TẠI 📊 <span id="trTl"></span></div>
- <div class="tb" id="trend"></div>
 
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
@@ -2489,7 +2512,7 @@ function agoTag(at){
  return '<small class="dim ga">'+(dd>0?dd+' ngày':h>0?h+' giờ':m+' phút')+'</small>';
 }
 function drawRun(){
- const rows=ORD.filter(o=>o.ft&&o.v===iv).sort((x,y)=>(y.fat||SEEN[y.k]||y.ft)-(x.fat||SEEN[x.k]||x.ft));   /* mới đây trên cùng, rồi phút, giờ, ngày: sắp theo đúng mốc đang hiển thị */
+ const rows=ORD.filter(o=>o.ft&&o.v===iv).sort((x,y)=>(+(TK[y.c]&&TK[y.c].quoteVolume)||0)-(+(TK[x.c]&&TK[x.c].quoteVolume)||0));   /* khối lượng 24h lớn nhất trên cùng */
  $('rtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('run').scrollTop;
  $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
@@ -2536,9 +2559,9 @@ function goodWhy(g){
  const el=$('goodWhy');if(!el)return;
  if(!g){el.style.display='none';el.innerHTML='';el.dataset.k='';return}
  el.dataset.k=g.k;
- const isL=g.side==='LONG',C=isL?'#4dff7a':'#ff5c5c',W=g.why||[],met=W.filter(x=>x[1]).length;
+ const isL=g.side==='LONG',C=isL?'#4dff7a':'#ff5c5c',W=g.why||[];
  const sweep=W.some(x=>/^Quét thanh khoản/.test(x[0])&&x[1]);
- const kz=kzStatus(g.v);const ck=(W.length?W.map(x=>'<div style="color:'+(x[1]?'#4dff7a':'#e5c07b')+'">'+(x[1]?'✔ ':'○ ')+x[0]+'</div>').join(''):'')+(kz?'<div style="color:'+(kz.on?'#4dff7a':'#e5c07b')+'">'+(kz.on?'✔ ':'○ ')+kz.txt+' (khung '+g.v+')</div>':'');
+ const kz=kzStatus(g.v);
  const zone=g.zone?'OB '+(isL?'tăng':'giảm')+': '+fp(g.zone.bot)+' – '+fp(g.zone.top):'';
  const sum='Giá đã phá cấu trúc '+(isL?'tăng':'giảm')+' (CHoCH/MSS), '+(sweep?'trước đó đã quét thanh khoản phía '+(isL?'đáy':'đỉnh')+', ':'chưa thấy quét thanh khoản rõ ràng, ')+
   'nên app đặt lệnh chờ '+(isL?'mua':'bán')+' tại mép OB. '+(g.hit?'Giá đã về vùng vào.':'Giá cần quay về vùng OB mới khớp lệnh.')+
@@ -2546,9 +2569,7 @@ function goodWhy(g){
  el.style.display='';
  el.innerHTML='<div class="al-card" style="border-color:'+C+'">'+
   '<div class="al-h"><span class="al-badge" style="background:'+C+'">'+g.side+'</span><span class="al-st" style="color:'+C+';border-color:'+C+'">'+g.c+' · '+g.v+'</span></div>'+
-  ((W.length||kz)?'<div class="al-sub">Tiêu chí: đạt '+met+'/'+W.length+'</div><div class="al-ck">'+ck+'</div>'
-    :'<div class="al-zone">Lệnh này quét trước khi app lưu tiêu chí. Quét lại khung '+g.v+' để xem đầy đủ.</div>')+
-  '<div class="al-sub">Vì sao là lệnh đẹp</div><div class="al-zone" style="font-size:12px;color:var(--fg)">'+sum+'</div>'+
+  '<div class="al-sub">Vì sao là lệnh đẹp</div><div class="al-zone" style="font-size:12px;color:var(--fg)">'+sum+'</div>'+(kz?'<div class="al-zone" style="color:'+(kz.on?'#4dff7a':'#e5c07b')+'">'+(kz.on?'✔ ':'○ ')+kz.txt+' (khung '+g.v+')</div>':'')+
   '<div class="al-row"><span>Vào</span><b>'+fp(g.entry)+'</b><small>'+(g.hit?'đã chạm':'chờ giá về')+(!g.hit&&g.dist!=null?' · cách '+Math.abs(g.dist).toFixed(2)+'%':'')+'</small></div>'+
   '<div class="al-row"><span>Cắt lỗ</span><b style="color:var(--red)">'+fp(g.sl)+'</b><small style="color:var(--red)">'+(g.risk||0).toFixed(2)+'%</small></div>'+
   '<div class="al-row"><span>Chốt lời</span><b style="color:var(--gbright)">'+fp(g.tp)+'</b><small style="color:var(--gbright)">+'+(g.reward||0).toFixed(2)+'%</small></div>'+
@@ -3200,7 +3221,7 @@ async function trendRefresh(){
 }
 function renderTrend(){
  const el=$('trend');if(!el)return;
- $('trTl').innerHTML='<span class="coin">'+sym+'</span> · cập nhật mỗi 60 giây';
+ $('trTl').innerHTML='<span class="coin">'+sym+'</span>';
  if(!TRD.rows||TRD.sym!==sym){el.innerHTML='<div class="al-foot">'+(TRD.err?'Không tải được: '+TRD.err:'Đang tải trend '+sym+'…')+'</div>';return}
  const R=TRD.rows,up=R.filter(r=>r.S===1).length,dn=R.filter(r=>r.S===-1).length,big=R.filter(r=>['1h','4h','1d'].includes(r.f)).map(r=>r.S);
  let v;
@@ -3211,8 +3232,8 @@ function renderTrend(){
  else v='Lẫn lộn: các khung đang đi ngược nhau';
  const rows=R.map(r=>{
   const a=trLab(r.S),b=trLab(r.I);
-  return '<div class="al-item"><span><b>'+r.f+'</b> · swing <b class="'+a[1]+'">'+a[0]+'</b> · nội bộ <b class="'+b[1]+'">'+b[0]+'</b><br><small class="dim">'+
-   (r.ev?r.ev.tag+' '+(r.ev.up?'tăng':'giảm')+' · '+trAgo(r.ev.t):'chưa có phá cấu trúc')+(r.pos!=null?' · '+(r.pos>=50?'Premium ':'Discount ')+r.pos.toFixed(0)+'% biên':'')+'</small></span></div>';
+  return '<div class="al-item"><span><b>'+r.f+'</b> <b class="'+a[1]+'">'+a[0]+'</b> · Phụ <b class="'+b[1]+'">'+b[0]+'</b><br><small class="dim">'+
+   (r.ev?r.ev.tag+' '+(r.ev.up?'tăng':'giảm')+' · '+trAgo(r.ev.t):'chưa có phá cấu trúc')+(r.pos!=null?' · '+(r.pos>=50?'Premium ':'Discount ')+r.pos.toFixed(0)+'%':'')+'</small></span></div>';
  }).join('');
  let ap='';
  if(ALL.length>60&&KLK===sym+'|'+iv){
