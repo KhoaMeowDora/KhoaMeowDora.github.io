@@ -961,7 +961,7 @@ function smcCandle(){      /* màu nến theo xu hướng nội bộ (Color Cand
 function smcDraw(g,c){
  if(!smcOk())return;const R=smcGet();if(!R)return;
  const P=smcEff(),n=ALL.length,{start,step,W,Y}=c,X=i=>(i-start)*step+step/2,mono=P.style==='Monochrome',MB='#b2b5be',MR='#5d606b';
- const SZ={tiny:9,small:11,normal:13},FF='px '+fIn(FNUN),last=n-1,xr=X(last+20);
+ const SZ={tiny:9,small:11,normal:13,big:17,superbig:22},FF='px '+fIn(FNUN),last=n-1,xr=X(last+20);
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const ln=(x1,y1,x2,y2,col,dash)=>{g.strokeStyle=col;g.lineWidth=P.lw;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
  const tx=(s,x,y,col,sz,up,a)=>{const fs=SZ[sz];g.font=fpre('In')+fs+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
@@ -992,7 +992,7 @@ function smcDraw(g,c){
 }
 
 /* ===== Bảng cài đặt: Các đầu vào / Định dạng / Hiển thị ===== */
-const SZS=['tiny','small','normal'],FSS=['All','BOS','CHoCH'],LST=[['solid','⎯⎯⎯'],['dashed','----'],['dotted','····']];
+const SZS=['tiny','small','normal','big','superbig'],FSS=['All','BOS','CHoCH'],LST=[['solid','⎯⎯⎯'],['dashed','----'],['dotted','····']];
 const SR=[
 ['h','SMART MONEY CONCEPTS'],['s','mode','Mode',['Historical','Present']],['s','style','Style',['Colored','Monochrome']],['k','trend','Color Candles'],
 ['h','REAL TIME INTERNAL STRUCTURE'],['k','showInt','Show Internal Structure'],['s','intBull','Bullish Structure',FSS,'intBullC'],['s','intBear','Bearish Structure',FSS,'intBearC'],['k','conf','Confluence Filter'],['s','intSize','Internal Label Size',SZS],
@@ -1262,7 +1262,7 @@ function ictGet(){
 function ictDraw(g,c){
  if(!ictOk())return;const R=ictGet();if(!R)return;
  const P=ictEff(),n=ALL.length,{start,step,W,H,TP,Y}=c,X=i=>(i-start)*step+step/2,last=n-1;
- const FF='px '+fIn(FNUN),add={tiny:0,small:2,normal:4}[P.lblSize]||0;   /* cỡ chữ nhãn ICT */
+ const FF='px '+fIn(FNUN),add={tiny:0,small:2,normal:4,big:8,superbig:13}[P.lblSize]||0;   /* cỡ chữ nhãn ICT */
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const DSH={solid:[],dashed:[5,3],dotted:[1,3]};
  const ln=(x1,y1,x2,y2,col,dash,w)=>{g.strokeStyle=col;g.lineWidth=w||P.lw;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
@@ -1773,25 +1773,6 @@ function renderAlerts(){
   '<div class="al-list">'+R.sigs.map(x=>'<div class="al-item"><i style="background:'+dot[x.t]+'"></i><span>'+x.msg+'</span></div>').join('')+'</div>'+
   '<div class="al-foot">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
 }
-/* tín hiệu hiển thị ngay trên biểu đồ: khung góc trên trái, ưu tiên tín hiệu có chiều (tăng/giảm), tối đa 4 dòng */
-/* chia các tín hiệu thành dòng, xuống dòng theo từ thay vì cắt chữ */
-function sigDraw(g,start,end,step,TP,W,Y){
- if(IND.sig.show==='off'||!ALL.length||!LAST_ROWS.length)return;
- const SG=IND.sig,col={up:SG.up,dn:SG.dn,neu:SG.neu};
- const maxW=W-12,lh=14,x=6,y=101,mw=maxW-18,F='px '+fIn(FMONO);
- g.fillStyle=hexA(SG.bg,.9);
- rrect(g,x-2,y-2,maxW,SIG_ROWS*lh+6,10);                 /* luôn đúng SIG_ROWS dòng nên chiều cao cố định */
- g.textAlign='left';g.textBaseline='middle';
- LAST_ROWS.slice(0,SIG_ROWS).forEach((r,k)=>{
-  const yy=y+k*lh+lh/2,b=k===0?'bold ':'';
-  g.fillStyle=col[r.t];g.beginPath();g.arc(x+4,yy,3,0,7);g.fill();
-  let s=String(r.msg);
-  g.font=fpre('In',!!b)+'10'+F;
-  if(g.measureText(s).width>mw){g.font=fpre('In',!!b)+'9'+F;           /* chữ dài quá thì thu nhỏ trước, rồi mới cắt bằng … */
-   if(g.measureText(s).width>mw){while(s.length>1&&g.measureText(s+'…').width>mw)s=s.slice(0,-1);s+='…'}}
-  g.fillStyle=SG.tx;g.fillText(s,x+12,yy);
- });
-}
 /* đánh dấu OB tăng/giảm gần nhất lên biểu đồ (vẽ dưới nến) */
 function markCandleDraw(g,start,end,step,W,Y,TP,H){
  const m=LAST_MARKS&&LAST_MARKS.candle;if(IND.pat.show==='off'||!m||!ALL.length||m.i1<start||m.i0>=end)return;
@@ -1875,7 +1856,7 @@ function drawChart(){
 g.font=fpre('Ch')+CHART.textSize+'px '+fCh();
  const hiAll=Math.max(...ALL.map(k=>k.h)),loAll=Math.min(...ALL.map(k=>k.l));
  const AX=Math.max(78,Math.ceil(Math.max(g.measureText(fp(hiAll)).width,g.measureText(fp(loAll)).width))+14);
- const SB=(IND.sig.show!=='off'&&ALL.length&&LAST_ROWS.length)?SIG_ROWS*14+12:0;/* dải riêng cho khung tín hiệu */
+ const SB=0;/* dải riêng cho khung tín hiệu */
  const BY=22,TP=99+SB,W=cw-AX,H=chh-BY-TP;   /* 99: chừa chỗ cho nhãn tên coin và dòng O H L C */
  const V=Math.min(N,ALL.length),RB=CHART.mr;
  OFF=Math.max(-RB,Math.min(Math.round(OFF),ALL.length-V));
@@ -1935,7 +1916,7 @@ g.font=fpre('Ch')+CHART.textSize+'px '+fCh();
  g.restore();
  /* thanh tiêu đề + khung tín hiệu thuộc lớp tĩnh; dòng O H L C, con trỏ, đường giá, nến đang chạy do lớp động vẽ mỗi khung hình */
  g.fillStyle=CHART.bg;g.fillRect(0,0,W,TP-4);
- sigDraw(g,start,end,step,TP,W,Y);
+ 
  LV={all:ALL,len:ALL.length,lt:ALL[ALL.length-1].t,at:Date.now(),cw,chh,dx,dy,W,H,TP,AX,start,end,n,step,X,Y,U,T,tlo,thi,exLo,exHi,manual,liveI,SCF,wpx,bpx,bwd,VK};
  liveDraw();
 }
