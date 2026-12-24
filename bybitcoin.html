@@ -1791,7 +1791,7 @@ const mcRank=c=>MC.r[c]||MC.r[c.replace(/^(1000000|10000|1000)|1000$/,'')]||1e9;
 const mcBase=c=>c.replace(/^(1000000|10000|1000)|1000$/,'');
 function coinInfo(c){
  const q=TK[c]&&+TK[c].quoteVolume;
- return '<span class="gw" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>24h: '+(q?'<b style="color:var(--amber)">'+vol(q)+' USDT</b>':'chưa có')+'</span><span>'+mcText(c)+'</span></span>';
+ return '<span class="gw" style="display:grid;grid-template-columns:1fr 1fr;column-gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums"><span>'+mcText(c)+'</span><span style="text-align:right">24h: '+(q?'<b style="color:var(--amber)">'+vol(q)+' USDT</b>':'chưa có')+'</span></span>';
 }
 function mcText(c){                                          /* tổng vốn hóa (USD) để hiện trên thẻ tên coin */
  const x=MC.v&&(MC.v[c]||MC.v[mcBase(c)]);if(!x)return 'Vốn hóa: chưa có';
@@ -2484,7 +2484,7 @@ const FRESH_MS=15*60000;
 function agoTag(at){
  if(!at)return '';
  const d=Date.now()-at;
- if(d<FRESH_MS)return '<small class="new ga">Mới đây</small>';
+ if(d<FRESH_MS)return '<small class="new ga" style="color:#fff">Mới đây</small>';
  const m=Math.floor(d/60000),h=Math.floor(m/60),dd=Math.floor(h/24);
  return '<small class="dim ga">'+(dd>0?dd+' ngày':h>0?h+' giờ':m+' phút')+'</small>';
 }
@@ -2519,7 +2519,7 @@ $('follow').onclick=e=>{const x=e.target.closest('[data-x]');if(x){followToggle(
 setInterval(drawFollow,2000);
 function drawGood(){
  drawRun();
- const rows=GOOD.filter(g=>g.v===iv&&srcOn(g)&&!ORD.some(o=>o.k===g.k&&o.ft)).sort((x,y)=>(y.at||SEEN[y.k]||y.t)-(x.at||SEEN[x.k]||x.t));     /* lệnh của khung đang chọn, mới nhất trước; khung cố định 10 dòng, cuộn để xem thêm */
+ const rows=GOOD.filter(g=>g.v===iv&&srcOn(g)&&!ORD.some(o=>o.k===g.k&&o.ft)).sort((x,y)=>(+(TK[y.c]&&TK[y.c].quoteVolume)||0)-(+(TK[x.c]&&TK[x.c].quoteVolume)||0));     /* lệnh của khung đang chọn, khối lượng 24h lớn nhất trước; khung cố định 10 dòng, cuộn để xem thêm */
  $('gtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('good').scrollTop;
  $('good').className='tb';
