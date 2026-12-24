@@ -359,7 +359,7 @@ details.ind summary::-webkit-details-marker{display:none}
   <select id="sym" aria-label="Coin"></select>
   <button type="button" class="btn" id="openSet" title="Cài đặt" aria-label="Cài đặt">⚙</button>
   <select id="iv">
-  <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select>
+  <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="30m">30 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select>
   <div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300" aria-label="Số nến"><button type="button" id="p">+</button></div>
  </div>
  </div>
@@ -397,6 +397,7 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
  <div class="chw" id="chw"><canvas id="cv"></canvas><canvas id="cvL"></canvas><div id="chHead"></div><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
+ <div id="tfbar" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0"><button type="button" class="btn" data-tf="5m" style="width:100%;min-width:0;padding:8px 0;margin:0">5m</button><button type="button" class="btn" data-tf="10m" style="width:100%;min-width:0;padding:8px 0;margin:0">10m</button><button type="button" class="btn" data-tf="15m" style="width:100%;min-width:0;padding:8px 0;margin:0">15m</button><button type="button" class="btn" data-tf="30m" style="width:100%;min-width:0;padding:8px 0;margin:0">30m</button><button type="button" class="btn" data-tf="1h" style="width:100%;min-width:0;padding:8px 0;margin:0">1H</button><button type="button" class="btn" data-tf="4h" style="width:100%;min-width:0;padding:8px 0;margin:0">4H</button><button type="button" class="btn" data-tf="1d" style="width:100%;min-width:0;padding:8px 0;margin:0">1D</button></div>
  <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
   <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
  <div class="zbar" id="zbar"><button type="button" id="zMi" title="Thu nhỏ biểu đồ">−</button><input id="zSl" type="range" min="50" max="200" step="5" value="100" aria-label="Mức thu phóng biểu đồ"><button type="button" id="zPl" title="Phóng to biểu đồ">+</button><span id="zPct">100 %</span><button type="button" id="zRs" title="Về 100 %">Đặt lại</button></div>
@@ -541,7 +542,7 @@ function zbSet(p){if(!CH)return;zoomTo(ZB_N*100/p,CH.W/2)}
 let sym='BTC',iv='1d',N=120,FETCH=1000,FETCH_TF={'15m':500,'1h':500},KLK='',ALL=[],KL=[],TK={},selIdx=-1,selT=0,OFF=0,AUTO=true,LOG=false,manLo=null,manHi=null,RNG=null,SHOWPAT=false;
 const $=id=>document.getElementById(id);
 /* nhớ lần xem trước: coin, khung giờ, số nến, thang log (localStorage 'coinView') */
-const IVS=['1m','5m','10m','15m','1h','4h','1d'];
+const IVS=['1m','5m','10m','15m','30m','1h','4h','1d'];
 function viewSave(){try{localStorage.setItem('coinView',JSON.stringify({sym,iv,N,LOG}))}catch(e){}}
 try{const d=JSON.parse(localStorage.getItem('coinView')||'null');if(d){if(/^[A-Z0-9]{1,20}$/.test(d.sym))sym=d.sym;if(IVS.includes(d.iv))iv=d.iv;if(d.N>=10&&d.N<=300)N=Math.round(d.N);LOG=!!d.LOG}}catch(e){}
 
@@ -555,7 +556,7 @@ const sleep=ms=>new Promise(r=>{if(!TW)return setTimeout(r,ms);TWQ[++TWN]=r;TW.p
 let BYB_NEXT=0;   /* giới hạn chung: tối đa 100 request/giây tới Bybit (mức cho phép 600/5 giây/IP) */
 async function bybSlot(){const now=Date.now(),at=Math.max(now,BYB_NEXT);BYB_NEXT=at+10;if(at>now)await sleep(at-now)}
 async function jget(u){if(u.includes('api.bybit.com'))await bybSlot();return Promise.race([fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),new Promise((_,j)=>setTimeout(()=>j(new Error('hết thời gian')),15000))])}
-const BYB_BAR={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
+const BYB_BAR={'1m':'1','5m':'5','15m':'15','30m':'30','1h':'60','4h':'240','1d':'D'};
 const EX=[
  {name:'Bybit',
   async ticks(){
@@ -720,7 +721,7 @@ function drawKl(){
 let PTA=[],CH=null,DR=null,KERR='';
 let XS=null;   /* chữ thập của nến đang chọn: {t,p} = thời điểm nến + giá tại điểm chạm */
 let XH=null,XON=false;   /* con trỏ chữ thập: mặc định TẮT ở mọi thiết bị, bấm nút ✛ để bật */
-const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
+const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5};
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
 /* ---- Smart Money Concepts: BOS/CHoCH, khối lệnh (OB), khoảng trống giá (FVG), vùng Premium/Discount ---- */
@@ -834,15 +835,15 @@ const smcClone=o=>JSON.parse(JSON.stringify(o));
 function smcMerge(d){const o=smcClone(SMC_DEF);if(d){for(const k in d){if(k==='vis'&&d.vis){for(const u in o.vis)Object.assign(o.vis[u],d.vis[u]||{})}else if(k in o)o[k]=d[k]}}return o}
 let SMC=SMC_DEF,SV=0;
 try{SMC=smcMerge((JSON.parse(localStorage.getItem('coinSettings')||'null')||{}).smc)}catch(e){SMC=smcMerge(null)}
-const TFMS={'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5};
+const TFMS={'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5};
 
 function smcOk(){
  if(!SMC.on)return false;
- const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
+ const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'30m':['min',30],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
  if(!m)return true;const v=SMC.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
 }
 /* lớp hiển thị theo khung (quy tắc của app): khung thấp chỉ cấu trúc + OB nội bộ; 1h–4h cấu trúc + OB swing; khung ngày thêm Premium/Discount */
-function smcEff(){const low=['1m','5m','10m','15m'].includes(iv),day=iv==='1d';return Object.assign({},SMC,{showInt:low&&SMC.showInt,iob:low&&SMC.iob,showSw:!low&&SMC.showSw,sob:!low&&SMC.sob,zones:day&&SMC.zones})}
+function smcEff(){const low=['1m','5m','10m','15m','30m'].includes(iv),day=iv==='1d';return Object.assign({},SMC,{showInt:low&&SMC.showInt,iob:low&&SMC.iob,showSw:!low&&SMC.showSw,sob:!low&&SMC.sob,zones:day&&SMC.zones})}
 function smcCompute(){
  const P=smcEff(),n=ALL.length;if(n<12)return null;
  const O=[],H=[],L=[],C=[],T=[];ALL.forEach(k=>{O.push(k.o);H.push(k.h);L.push(k.l);C.push(k.c);T.push(k.t)});
@@ -1058,7 +1059,7 @@ let ICT=ICT_DEF,IV=0;
 try{ICT=ictMerge((JSON.parse(localStorage.getItem('coinSettings')||'null')||{}).ict)}catch(e){ICT=ictMerge(null)}
 function ictOk(){
  if(!ICT.on)return false;
- const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
+ const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'30m':['min',30],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
  if(!m)return true;const v=ICT.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
 }
 const _tzf={};
@@ -1066,7 +1067,7 @@ function tzMin(t,tz){const f=_tzf[tz]||(_tzf[tz]=new Intl.DateTimeFormat('en-GB'
 function inSes(m,ses){const r=/^(\d\d)(\d\d)-(\d\d)(\d\d)$/.exec(ses||'');if(!r)return false;const a=+r[1]*60+ +r[2],b=+r[3]*60+ +r[4];return a<=b?(m>=a&&m<b):(m>=a||m<b)}
 
 /* killzone chỉ hiện khung 15m trở xuống (quy tắc của app) */
-function ictEff(){const low=['1m','5m','10m','15m'].includes(iv);return Object.assign({},ICT,{showKZ:low&&ICT.showKZ})}
+function ictEff(){const low=['1m','5m','10m','15m','30m'].includes(iv);return Object.assign({},ICT,{showKZ:low&&ICT.showKZ})}
 function ictCompute(){
  const P=ictEff(),n=ALL.length;if(n<30)return null;
  const O=[],H=[],L=[],C=[],T=[],mx=[],mn=[],bd=[];
@@ -1459,7 +1460,7 @@ function kzAt(t){
  return KZ_ZONES.filter((z,i)=>{const h=+KZ_FMT[i].formatToParts(d).find(q=>q.type==='hour').value%24;return h>=z.s&&h<z.e});
 }
 /* KillZone chỉ là tiêu chí của khung ≤ 15m; trả về trạng thái tại thời điểm t (mặc định: bây giờ), null nếu khung lớn hơn */
-const KZ_TF=['1m','5m','10m','15m'];
+const KZ_TF=['1m','5m','10m','15m','30m'];
 function kzStatus(f,t){
  if(!KZ_TF.includes(f))return null;
  const z=kzAt(t==null?Date.now():t);
@@ -1520,7 +1521,7 @@ function _smcSetups(a){
 
  }
  /* ---- logic pro trade ---- */
- const lowTF=['1m','5m','10m','15m'].includes(iv);
+ const lowTF=['1m','5m','10m','15m','30m'].includes(iv);
  const HS=smcStruct(smcAgg(a,4),3).trend;               /* xu hướng khung lớn (gộp 4 nến) */
  let rHi=S.lastH?S.lastH.p:0,rLo=S.lastL?S.lastL.p:0;
  if(S.lastH&&S.lastL){
@@ -3369,6 +3370,13 @@ function poll(){
 }
 drawHead();poll();setInterval(poll,30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
+})();
+</script>
+<script>
+(function(){const bar=$('tfbar'),sel=$('iv');
+ const paint=()=>bar.querySelectorAll('button').forEach(b=>{const on=b.dataset.tf===sel.value;b.style.background=on?'var(--amber)':'';b.style.color=on?'#000':''});
+ bar.onclick=e=>{const b=e.target.closest('button[data-tf]');if(!b||sel.value===b.dataset.tf)return;sel.value=b.dataset.tf;sel.dispatchEvent(new Event('change'));saveSettings()};
+ sel.addEventListener('change',paint);paint();
 })();
 </script>
 </body>
