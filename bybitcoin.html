@@ -398,6 +398,7 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div class="sec">BIỂU ĐỒ NẾN <span>chạm vào nến để chọn</span></div>
  <div class="chw" id="chw"><canvas id="cv"></canvas><canvas id="cvL"></canvas><div id="chHead"></div><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
+ <div id="czbar" style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0"><span>Thu phóng</span><button type="button" class="btn" id="czM" aria-label="Thu nhỏ" style="min-width:48px;margin:0">−</button><button type="button" class="btn" id="czV" title="Đặt lại 100%" style="min-width:72px;margin:0"></button><button type="button" class="btn" id="czP" aria-label="Phóng to" style="min-width:48px;margin:0">+</button></div>
  <div id="tfbar" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0"><button type="button" class="btn" data-tf="5m" style="width:100%;min-width:0;padding:8px 0;margin:0">5m</button><button type="button" class="btn" data-tf="10m" style="width:100%;min-width:0;padding:8px 0;margin:0">10m</button><button type="button" class="btn" data-tf="15m" style="width:100%;min-width:0;padding:8px 0;margin:0">15m</button><button type="button" class="btn" data-tf="30m" style="width:100%;min-width:0;padding:8px 0;margin:0">30m</button><button type="button" class="btn" data-tf="1h" style="width:100%;min-width:0;padding:8px 0;margin:0">1H</button><button type="button" class="btn" data-tf="4h" style="width:100%;min-width:0;padding:8px 0;margin:0">4H</button><button type="button" class="btn" data-tf="1d" style="width:100%;min-width:0;padding:8px 0;margin:0">1D</button></div>
  <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
   <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
@@ -1848,6 +1849,7 @@ function chHead(){
  const el=$('chHead');if(!el)return;const mc=mcText(sym),key=sym+'|'+iv+'|'+mc;
  if(el._k!==key){el._k=key;el.innerHTML=logo(sym)+'<span><b>'+sym+'</b><br><small><span style="color:var(--amber)">USDT</span> · '+iv+'</small><br><small>'+mc+'</small></span>'}
 }
+var CZ=1;try{CZ=+localStorage.getItem('coinCZ')||1}catch(e){}
 function drawChart(){
  const cv=$('cv');if(!cv)return;
  zbSync();
@@ -1859,13 +1861,13 @@ function drawChart(){
   g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font=fpre('Ch')+'12px '+fCh();g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
  $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);cv.classList.toggle('free',!AUTO);
- const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth,chh=cv.clientHeight;
+ const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth/CZ,chh=cv.clientHeight/CZ;
  if(!cw)return;
- if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(chh*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr)}
+ if(cv.width!==Math.round(cv.clientWidth*dpr)||cv.height!==Math.round(cv.clientHeight*dpr)){cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr)}
  const cl=$('cvL');                                          /* lớp động: cùng kích thước và vị trí với biểu đồ */
  if(cl){
   if(cl.width!==cv.width||cl.height!==cv.height){cl.width=cv.width;cl.height=cv.height}
-  const sx=cv.offsetLeft+'px',sy=cv.offsetTop+'px',sw=cw+'px',sh=chh+'px';
+  const sx=cv.offsetLeft+'px',sy=cv.offsetTop+'px',sw=cv.clientWidth+'px',sh=cv.clientHeight+'px';
   if(cl.style.left!==sx)cl.style.left=sx;if(cl.style.top!==sy)cl.style.top=sy;
   if(cl.style.width!==sw)cl.style.width=sw;if(cl.style.height!==sh)cl.style.height=sh;
  }
@@ -2055,7 +2057,7 @@ function zoomTo(n,x,idx0){
  const PT=new Map();let PZ=null;
  const pts=()=>[...PT.values()],pdist=()=>{const a=pts();return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
  const left=()=>cv.getBoundingClientRect().left;
- const xy=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+ const xy=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/CZ,y:(e.clientY-r.top)/CZ}};
  cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&XH){XH=null;reqLive()}});
  const bX=$('bX');
  const xSync=()=>{bX.classList.toggle('on',XON);let c=false;try{c=matchMedia('(pointer:coarse)').matches}catch(_){}cv.classList.toggle('xh',XON&&c)};
@@ -2066,35 +2068,35 @@ function zoomTo(n,x,idx0){
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   const tch=XON&&e.pointerType!=='mouse';
   if(tch&&PT.size===1){XH=xy(e);reqLive()}
-  if(PT.size===2){const a=pts(),mx=(a[0].x+a[1].x)/2-left();DR=null;PZ={d:pdist(),n:N,idx:CH.start+mx/CH.step}}
+  if(PT.size===2){const a=pts(),mx=((a[0].x+a[1].x)/2-left())/CZ;DR=null;PZ={d:pdist(),n:N,idx:CH.start+mx/CH.step}}
   else if(PT.size===1&&!tch)DR={x:e.clientX,y:e.clientY,off:OFF,lo:manLo,hi:manHi,mv:false};
  });
  cv.addEventListener('pointermove',e=>{
   if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(XON&&(e.pointerType==='mouse'||(PT.has(e.pointerId)&&PT.size===1))){XH=xy(e);if(!DR)reqLive()}
-  if(PZ&&PT.size>=2){const a=pts();zoomTo(PZ.n*PZ.d/pdist(),(a[0].x+a[1].x)/2-left(),PZ.idx);return}
+  if(PZ&&PT.size>=2){const a=pts();zoomTo(PZ.n*PZ.d/pdist(),((a[0].x+a[1].x)/2-left())/CZ,PZ.idx);return}
   if(!DR||!CH)return;
   const ddx=e.clientX-DR.x,ddy=e.clientY-DR.y;
   if(!DR.mv&&Math.abs(ddx)<6&&Math.abs(ddy)<6)return;
   DR.mv=true;
-  OFF=Math.max(-CH.RB,Math.min(Math.round(DR.off+ddx/CH.step),ALL.length-CH.V));
-  if(!AUTO&&DR.lo!=null){const per=(DR.hi-DR.lo)/CH.H;manLo=DR.lo+ddy*per;manHi=DR.hi+ddy*per}
+  OFF=Math.max(-CH.RB,Math.min(Math.round(DR.off+ddx/CZ/CH.step),ALL.length-CH.V));
+  if(!AUTO&&DR.lo!=null){const per=(DR.hi-DR.lo)/CH.H;manLo=DR.lo+ddy/CZ*per;manHi=DR.hi+ddy/CZ*per}
   drawChart();
  });
  cv.addEventListener('pointerup',e=>{
   PT.delete(e.pointerId);if(PT.size<2)PZ=null;
   const d=DR;DR=null;
   if(!d||d.mv||!CH)return;
-  const x=e.clientX-cv.getBoundingClientRect().left;
+  const x=(e.clientX-cv.getBoundingClientRect().left)/CZ;
   if(x>=CH.W)return;
   const i=Math.floor(x/CH.step),k=ALL[CH.start+i];
   if(i<0||i>=CH.n||!k)return;
   selT=(selT===k.t)?0:k.t;
-  if(selT){const y=e.clientY-cv.getBoundingClientRect().top;XS={t:k.t,p:CH.U(CH.thi-(y-CH.TP)/CH.H*(CH.thi-CH.tlo))}}else XS=null;
+  if(selT){const y=(e.clientY-cv.getBoundingClientRect().top)/CZ;XS={t:k.t,p:CH.U(CH.thi-(y-CH.TP)/CH.H*(CH.thi-CH.tlo))}}else XS=null;
   drawKl();
  });
  cv.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);PZ=null;DR=null});
- cv.addEventListener('wheel',e=>{if(!CH)return;e.preventDefault();zoomTo(N*(e.deltaY>0?1.15:1/1.15),e.clientX-left())},{passive:false});
+ cv.addEventListener('wheel',e=>{if(!CH)return;e.preventDefault();zoomTo(N*(e.deltaY>0?1.15:1/1.15),(e.clientX-left())/CZ)},{passive:false});
  $('bZi').onclick=()=>{if(CH)zoomTo(N/1.25,CH.W/2)};
  $('bZo').onclick=()=>{if(CH)zoomTo(N*1.25,CH.W/2)};
 /* thanh thu phóng: 100 % = ZB_N nến; số % lớn hơn = nến to hơn (ít nến hơn). Chỉ đổi số nến, không đổi cỡ chữ. */
@@ -3381,5 +3383,23 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)poll
 })();
 </script>
 <script src="caidat.js?v=1"></script>
+<script>
+/* thu phóng kiểu Chrome cho riêng biểu đồ nến: chữ, nến, đường kẻ cùng to/nhỏ */
+(()=>{
+ const L=[.5,.67,.75,.8,.9,1,1.1,1.25,1.5,1.75,2];
+ const $=id=>document.getElementById(id);
+ const set=z=>{
+  CZ=z;try{localStorage.setItem('coinCZ',z)}catch(e){}
+  $('czV').textContent=Math.round(z*100)+'%';
+  $('czM').disabled=z<=L[0];$('czP').disabled=z>=L[L.length-1];
+  for(const id of ['chHead','bF']){const el=$(id);if(el)el.style.zoom=z}
+  drawChart();
+ };
+ $('czM').onclick=()=>set([...L].reverse().find(v=>v<CZ)||L[0]);
+ $('czP').onclick=()=>set(L.find(v=>v>CZ)||L[L.length-1]);
+ $('czV').onclick=()=>set(1);
+ set(L.includes(CZ)?CZ:1);
+})();
+</script>
 </body>
 </html>
