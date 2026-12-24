@@ -2538,7 +2538,7 @@ function drawRun(){
  $('rtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('run').scrollTop;
  $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
-   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'" data-k="'+o.k+'"><span class="gc">'+logo(o.c,'s')+'<b class="gn">'+o.c+'</b> <small class="gs '+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="roi '+cls(q)+'">ROI '+pc(q)+'</b>'+coinInfo(o.c)+'</div>'}).join('')
+   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'" data-k="'+o.k+'"><span class="gc">'+logo(o.c,'s')+'<b class="gn">'+o.c+'</b> <small class="gs '+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="roi '+cls(q)+'">ROI '+pc(q)+'</b><span class="gw">24h: <b style="color:var(--amber)">'+(TK[o.c]&&+TK[o.c].quoteVolume?vol(TK[o.c].quoteVolume)+' USDT':'chưa có')+'</b></span></div>'}).join('')
    :'<div class="pr dim">Chưa có lệnh đang khớp ở khung '+iv+'</div>';
  $('run').scrollTop=st;
  try{wsSyncSubs()}catch(e){}   /* drawRun chạy từ lúc nạp trang, trước khi khai báo WS */
@@ -3247,12 +3247,7 @@ function renderTrend(){
   return '<div class="al-item"><span><b>'+r.f+'</b> <b class="'+a[1]+'">'+a[0]+'</b> · Phụ <b class="'+b[1]+'">'+b[0]+'</b><br><small class="dim">'+
    (r.ev?r.ev.tag+' '+(r.ev.up?'tăng':'giảm')+' · '+trAgo(r.ev.t):'chưa có phá cấu trúc')+(r.pos!=null?' · '+(r.pos>=50?'Premium ':'Discount ')+r.pos.toFixed(0)+'%':'')+'</small></span></div>';
  }).join('');
- let ap='';
- if(ALL.length>60&&KLK===sym+'|'+iv){
-  const s0=smcStruct(ALL,15).trend,h0=smcStruct(smcAgg(ALL,4),3).trend;
-  ap='<div class="al-foot">App ở khung '+iv+': swing '+trLab(s0)[0]+', khung lớn (gộp 4 nến) '+trLab(h0)[0]+' → '+(s0===1&&h0===1?'chỉ xét kịch bản LONG':s0===-1&&h0===-1?'chỉ xét kịch bản SHORT':'chưa cho phép LONG hay SHORT')+'.</div>';
- }
- el.innerHTML='<div class="al-sub">'+v+'</div><div class="al-list">'+rows+'</div>'+ap+'<div class="al-foot">Trend tính bằng cấu trúc giá (phá đỉnh/đáy theo swing 15 nến và nội bộ 5 nến) trên 300 nến đã đóng mỗi khung. Chỉ mô tả hiện trạng, không dự báo.</div>';
+ el.innerHTML='<div class="al-sub">'+v+'</div><div class="al-list">'+rows+'</div>';
 }
 
 /* ---- toàn màn hình cho biểu đồ (Fullscreen API nếu có, không thì phủ kín khung nhìn) ---- */
