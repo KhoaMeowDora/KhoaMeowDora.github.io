@@ -2622,7 +2622,7 @@ let SCAN_TOP=1e5;   /* quét mọi coin sàn trả về */
 const scanKey=()=>SCAN_TOP+'|'+UNI.length;
 let SCAN_DONE_KEY='';
 const SCAN_CONC=8;                                        /* số coin tải cùng lúc; tốc độ do okSlot giới hạn */
-const RUNS={a:null,m:null};const AUTO_IV='15m';let AUTO_AT=0;const T0=Date.now();   /* a: tự quét 15m, m: quét tay khung khác */
+const RUNS={a:null,m:null};let AUTO_IV=null;let AUTO_AT=0;const T0=Date.now();   /* a: tự quét 15m, m: quét tay khung khác */
 let SCAN_LAST=0,SCAN_INFO="",SCAN_N=0;
 let ROUNDS={};                                             /* tiến độ vòng quét theo khung, giữ cả khi tải lại trang */
 try{ROUNDS=JSON.parse(localStorage.getItem('okx_coinRound')||'{}')||{}}catch(e){ROUNDS={}}
@@ -2736,17 +2736,21 @@ function scanTick(){
   if(s>0)$('gprog').textContent='· OKX đang giới hạn, thử lại sau '+s+'s';
   else{SCAN_COOL=0;gStatus()}
  }
- if(!RUNS.a&&Date.now()>=AUTO_AT&&Date.now()>=SCAN_COOL&&(UNI.length||Date.now()-T0>30000))scanGoodTrades(AUTO_IV);
- if(QA_IV&&!RUNS.m&&Date.now()>=SCAN_COOL){
-  const s=Math.ceil((QA_AT-Date.now())/1000);
-  if(s>0)$('gprog').textContent='· tự quét '+QA_IV+' sau '+s+'s';
-  else{QA_AT=Date.now()+10000;scanGoodTrades(QA_IV)}
+ /* quét theo khung đang xem; đổi khung thì dừng vòng cũ, chờ 30 giây rồi mới quét */
+ if(AUTO_IV!==iv){
+  if(AUTO_IV!==null){RUNS.a=null;RUNS.m=null;QA_IV=null;roundSave();AUTO_AT=Date.now()+30000;drawGood()}
+  AUTO_IV=iv;
+ }
+ if(!RUNS.a&&Date.now()>=SCAN_COOL){
+  const w=Math.ceil((AUTO_AT-Date.now())/1000);
+  if(w>0)$('gprog').textContent='· quét khung '+iv+' sau '+w+'s';
+  else if(UNI.length||Date.now()-T0>30000)scanGoodTrades(iv);
  }
 }
 /* nút Quét / Dừng và trạng thái theo khung */
-function gScanBtn(){const b=$('gScan'),t=QA_IV?'■ Dừng '+QA_IV:iv===AUTO_IV?'⟳ 15m tự quét':'▶ Quét';if(b&&b.textContent!==t)b.textContent=t}
+function gScanBtn(){const b=$('gScan'),t='⟳ '+iv+' tự quét';if(b&&b.textContent!==t)b.textContent=t}
 function stopScan(){if(QA_IV||RUNS.m){QA_IV=null;RUNS.m=null;roundSave();$('gprog').textContent='· đã dừng';gScanBtn()}}
-function gStatus(){const r=ROUNDS[iv];$('gprog').textContent=iv===AUTO_IV?'· khung 15m được quét tự động':(r&&r.list.some(c=>!r.done.includes(c)))?'· khung '+iv+' quét dở '+r.done.length+'/'+r.list.length+', bấm Quét để tiếp':'· bấm Quét để quét khung '+iv}
+function gStatus(){$('gprog').textContent='· tự quét khung '+iv}
 setInterval(scanTick,1000);
 (async()=>{for(;;){await sleep(1000);scanTick()}})();   /* nhịp từ Worker để vẫn chạy khi tab ẩn */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)scanTick()});
@@ -2765,7 +2769,7 @@ $('symq').onchange=e=>{                                      /* nhấn Enter/r�
 };
 $('sym').onchange=e=>{sym=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;drawLive();drawList();markSel();drawFollow();pullKl()};
 $('iv').onchange=e=>{iv=e.target.value;selIdx=-1,selT=0,OFF=0,AUTO=true;gStatus();gScanBtn();drawGood();pullKl()};
-$('gScan').onclick=()=>{if(QA_IV)stopScan();else if(iv===AUTO_IV)toast('Khung 15m đang được quét tự động');else{QA_IV=iv;scanGoodTrades(QA_IV);gScanBtn()}};
+$('gScan').onclick=()=>toast('Đang tự quét theo khung '+iv);
 function setN(v){N=Math.max(10,Math.min(300,v||120));$('n').value=N;selIdx=-1,selT=0,OFF=0,AUTO=true;pullKl()}
 $('m').onclick=()=>setN(N-5);$('p').onclick=()=>setN(N+5);$('n').onchange=e=>setN(parseInt(e.target.value,10));
 $('pat').onclick=e=>{const r=e.target.closest('.pt');if(!r||r.dataset.i==null)return;selT=KL[+r.dataset.i].t;drawKl()};
