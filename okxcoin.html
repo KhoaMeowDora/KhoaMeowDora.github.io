@@ -460,10 +460,10 @@ details.ind summary::-webkit-details-marker{display:none}
      </div>
    </div>
    <div class="mpane" id="pNoti" style="display:none">
-    <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp (quét top coin OKX theo khối lượng, mặc định 300)</b></label>
+    <label class="ck2"><input type="checkbox" id="n_on"><b>Báo khi có lệnh đẹp (quét top coin OKX theo khối lượng, tất cả coin)</b></label>
     <label class="ck2"><input type="checkbox" id="n_br"><b>Thông báo trên trình duyệt</b></label>
     <div class="mrow"><span>Quyền thông báo trình duyệt</span><button type="button" class="btn" id="n_perm">Cho phép</button></div>
-     <div class="mrow"><span>Số coin quét (khối lượng 24h cao nhất, tối đa 2000)<br><small class="dim" id="n_avail"></small></span><input type="number" id="n_top" min="12" max="2000" step="1"></div>
+     <div class="mrow"><span>Số coin quét (khối lượng 24h cao nhất, tối đa 2000)<br><small class="dim" id="n_avail"></small></span></div>
      <div class="mrow"><span>Quét lại mỗi 3 phút theo khung đang chọn (vòng trước chưa xong thì chờ). Chỉ báo lệnh mới, không lặp lại.</span></div>
    </div>
   </div>
@@ -587,16 +587,16 @@ function tlab(t){return new Date(t).toLocaleTimeString('en-GB',{...TZ,hour:'2-di
 function drawLive(){
  const k=TK[sym];if(!k){$('live').textContent='Chưa có dữ liệu';return}
  const last=+k.lastPrice,ch=(last/+k.openPrice-1)*100;
- $('live').innerHTML='<div class="num '+cls(ch)+'">'+fp(last)+' <small class="dim">USDT</small></div>'+
+ $('live').innerHTML='<div class="num '+cls(ch)+'">'+fp(last)+' <small style="color:var(--amber)">USDT</small></div>'+
   '<div class="sub"><span class="coin">'+sym+'</span> · 24 giờ: <b class="'+cls(ch)+'">'+pc(ch)+'</b></div>'+
-  '<div class="chips"><span class="chip">cao <b>'+fp(k.highPrice)+'</b></span><span class="chip">thấp <b>'+fp(k.lowPrice)+'</b></span><span class="chip">khối lượng <b>'+vol(k.quoteVolume)+' USDT</b></span></div>';
+  '<div class="chips"><span class="chip">cao <b>'+fp(k.highPrice)+'</b></span><span class="chip">thấp <b>'+fp(k.lowPrice)+'</b></span><span class="chip">khối lượng <b style="color:var(--amber)">'+vol(k.quoteVolume)+' USDT</b></span></div>';
 }
 /* dựng danh sách coin từ dữ liệu giá: xếp theo khối lượng 24h, 12 coin đầu là danh sách theo dõi */
 function fillSym(q){
  q=String(q||'').trim().toUpperCase();
  let a=UNI.length?UNI:COINS_DEF;
  if(q)a=a.filter(c=>c.includes(q));
- a=a.slice(0,300);
+ 
  if(!a.includes(sym))a=[sym,...a];                          /* luôn giữ coin đang chọn trong ô chọn */
  $('sym').innerHTML=a.map(c=>'<option>'+c+'</option>').join('');
  $('sym').value=sym;
@@ -605,7 +605,7 @@ function buildUni(){
  const a=Object.keys(TK).filter(c=>+TK[c].quoteVolume>0).sort((x,y)=>+TK[y].quoteVolume-+TK[x].quoteVolume);
  if(a.length<5)return;
  const changed=a.length!==UNI.length||a[0]!==UNI[0];
- UNI=a;COINS=a.slice(0,12);if($('n_avail'))$('n_avail').textContent='OKX hiện có '+a.length+' coin USDT perpetual'+(SCAN_TOP>a.length?' · ít hơn số đã nhập, sẽ quét hết':'');
+ UNI=a;COINS=a.slice(0,12);if($('n_avail'))$('n_avail').textContent='OKX hiện có '+a.length+' coin USDT perpetual'+' · quét tất cả';
  if(EX[0]._all&&!UNI.includes(sym)&&UNI.includes('BTC')){sym='BTC';selIdx=-1,selT=0,OFF=0,AUTO=true;fillSym('');markSel();pullKl();return}   /* coin đã lưu không còn niêm yết */
  if(changed)fillSym($('symq')?$('symq').value:'');
 }
@@ -722,7 +722,7 @@ const levOf=(e,sl)=>levR(Math.abs(e-sl)/e*100);
 function levRow(e,sl,tp){
  const x=levOf(e,sl),v=SIM.cap*x,f=v*0.0011,L=v*Math.abs(e-sl)/e+f;
  const W=tp==null?null:v*Math.abs(tp-e)/e-f;
- return '<div class="al-row"><span>All-in '+SIM.cap+'$</span><b>x'+x+'</b><small>lỗ ~'+L.toFixed(1)+'$'+(W==null?'':' · lời ~'+W.toFixed(1)+'$')+'</small></div>';
+ return '<div class="al-row"><span>All '+SIM.cap+'$</span><b style="color:var(--amber)">x'+x+'</b><small><b style="color:var(--red)">Lỗ '+L.toFixed(1)+'$</b>'+(W==null?'':'&nbsp;&nbsp;<b style="color:var(--gbright)">Lãi '+W.toFixed(1)+'$</b>')+'</small></div>';
 }   /* giả lập: vốn gốc (USDT) và đòn bẩy */
 const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10,fUi:'auto',fCh:'auto',fIn:'auto',uiSz:14,sUi:'n',sCh:'n',sIn:'n',
  u_bg:'#000000',u_fg:'#e4e4e4',u_dim:'#7d7d7d',u_line:'#2e2e2e',u_green:'#00d24a',u_gb:'#4dff7a',u_red:'#ff5c5c',u_cyan:'#3fb8d8',u_amber:'#e5c07b',u_row:'#0d1a10',
@@ -1738,7 +1738,7 @@ function renderAlerts(){
   return '<div class="al-card" style="border-color:'+c+'">'+
    '<div class="al-h"><span class="al-badge" style="background:'+c+'">'+name+'</span><span class="al-st" style="color:'+sc+';border-color:'+sc+'">'+st+'</span></div>'+
    (s.hit?'':wait)+'<div class="al-row"><span>'+(s.hit?'Vào':'Chờ vào')+'</span><b>'+fp(s.entry)+'</b><small>'+(s.hit?'giá hiện tại':'mép OB')+'</small></div>'+
-   '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(s.sl)+'</b><small style="color:'+DNC+'">−'+s.risk.toFixed(2)+'%</small></div>'+
+   '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(s.sl)+'</b><small style="color:'+DNC+'">'+s.risk.toFixed(2)+'%</small></div>'+
    rowTP+
    '<div class="al-row"><span>RR</span><b>'+(s.rr==null?'—':'1:'+s.rr.toFixed(2))+'</b><small></small></div>'+levRow(s.entry,s.sl,s.tp)+
    '<div class="al-zone">OB '+(s.isL?'tăng':'giảm')+' '+(s.src||'SMC')+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+(s.notes&&s.notes.length?'<div class="al-zone" style="color:#7d7d7d">Đã bỏ OB gần giá hơn: '+s.notes.join(' · ')+'</div>':'')+ck+
@@ -1812,15 +1812,19 @@ async function loadMcap(){
 }
 const mcRank=c=>MC.r[c]||MC.r[c.replace(/^(1000000|10000|1000)|1000$/,'')]||1e9;
 const mcBase=c=>c.replace(/^(1000000|10000|1000)|1000$/,'');
+function coinInfo(c){
+ const q=TK[c]&&+TK[c].quoteVolume;
+ return '<span class="gw" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>24h: '+(q?'<b style="color:var(--amber)">'+vol(q)+' USDT</b>':'chưa có')+'</span><span>'+mcText(c)+'</span></span>';
+}
 function mcText(c){                                          /* tổng vốn hóa (USD) để hiện trên thẻ tên coin */
  const x=MC.v&&(MC.v[c]||MC.v[mcBase(c)]);if(!x)return 'Vốn hóa: chưa có';
  const [d,u]=x>=1e9?[1e9,' tỷ']:x>=1e6?[1e6,' triệu']:[1,''];
- return 'Vốn hóa: '+(x/d).toLocaleString('en-US',{maximumFractionDigits:2})+u+' USD';
+ return 'Vốn hóa: <b style="color:var(--amber)">'+(x/d).toLocaleString('en-US',{maximumFractionDigits:2})+u+' USDT</b>';
 }
 const mcSort=a=>a.slice().sort((x,y)=>mcRank(x)-mcRank(y));   /* không có vốn hóa: xuống cuối, giữ thứ tự khối lượng */
 function chHead(){
  const el=$('chHead');if(!el)return;const mc=mcText(sym),key=sym+'|'+iv+'|'+mc;
- if(el._k!==key){el._k=key;el.innerHTML=logo(sym)+'<span><b>'+sym+'</b><br><small>USDT · '+iv+'</small><br><small>'+mc+'</small></span>'}
+ if(el._k!==key){el._k=key;el.innerHTML=logo(sym)+'<span><b>'+sym+'</b><br><small><span style="color:var(--amber)">USDT</span> · '+iv+'</small><br><small>'+mc+'</small></span>'}
 }
 function drawChart(){
  const cv=$('cv');if(!cv)return;
@@ -2240,7 +2244,7 @@ $('planReset').onclick=()=>{IND.plan=cloneInd(IND_DEF.plan);syncInd();drawChart(
 syncInd();
 function snapState(){return JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,pos:POS})}
 function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);PLAN=d.plan;Object.assign(CHART,d.chart);applyUiFont();Object.assign(NOTI,d.noti);if(d.sim)Object.assign(SIM,d.sim);IND=mergeInd(d.ind);Object.assign(POS,d.pos)}
-function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev;$('p_auto').checked=SIM.auto;$('n_top').value=SCAN_TOP;posSync()}
+function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev;$('p_auto').checked=SIM.auto;posSync()}
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
@@ -2511,7 +2515,7 @@ function drawRun(){
  $('rtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('run').scrollTop;
  $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
-   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'" data-k="'+o.k+'"><span class="gc">'+logo(o.c,'s')+'<b class="gn">'+o.c+'</b> <small class="gs '+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="roi '+cls(q)+'">ROI '+pc(q)+'</b><span class="gw c3"><span>vào '+fp(o.entry)+'</span><span>SL '+fp(o.sl)+'</span><span>TP '+fp(o.tp)+'</span></span></div>'}).join('')
+   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'" data-k="'+o.k+'"><span class="gc">'+logo(o.c,'s')+'<b class="gn">'+o.c+'</b> <small class="gs '+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="roi '+cls(q)+'">ROI '+pc(q)+'</b>'+coinInfo(o.c)+'</div>'}).join('')
    :'<div class="pr dim">Chưa có lệnh đang khớp ở khung '+iv+'</div>';
  $('run').scrollTop=st;
  try{wsSyncSubs()}catch(e){}   /* drawRun chạy từ lúc nạp trang, trước khi khai báo WS */
@@ -2544,7 +2548,7 @@ function drawGood(){
  $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr gr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'" data-k="'+g.k+'">'+
   '<span class="gc">'+logo(g.c,'s')+'<b class="gn">'+g.c+'</b> <small class="gs '+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+'</span>'+
   '<small class="up">1:'+g.rr.toFixed(1)+'</small>'+
-  '<span class="gw c3"><span>vào '+fp(g.entry)+'</span><span>SL '+fp(g.sl)+'</span><span>TP '+fp(g.tp)+'</span></span></div>').join('')
+  ''+coinInfo(g.c)+'</div>').join('')
   :'<div class="pr dim">Chưa có lệnh đẹp còn hiệu lực ở khung '+iv+'</div>';
  $('good').scrollTop=st;
  $('goodMore').style.display='none';
@@ -2568,7 +2572,7 @@ function goodWhy(g){
     :'<div class="al-zone">Lệnh này quét trước khi app lưu tiêu chí. Quét lại khung '+g.v+' để xem đầy đủ.</div>')+
   '<div class="al-sub">Vì sao là lệnh đẹp</div><div class="al-zone" style="font-size:12px;color:var(--fg)">'+sum+'</div>'+
   '<div class="al-row"><span>Vào</span><b>'+fp(g.entry)+'</b><small>'+(g.hit?'đã chạm':'chờ giá về')+(!g.hit&&g.dist!=null?' · cách '+Math.abs(g.dist).toFixed(2)+'%':'')+'</small></div>'+
-  '<div class="al-row"><span>Cắt lỗ</span><b style="color:var(--red)">'+fp(g.sl)+'</b><small style="color:var(--red)">−'+(g.risk||0).toFixed(2)+'%</small></div>'+
+  '<div class="al-row"><span>Cắt lỗ</span><b style="color:var(--red)">'+fp(g.sl)+'</b><small style="color:var(--red)">'+(g.risk||0).toFixed(2)+'%</small></div>'+
   '<div class="al-row"><span>Chốt lời</span><b style="color:var(--gbright)">'+fp(g.tp)+'</b><small style="color:var(--gbright)">+'+(g.reward||0).toFixed(2)+'%</small></div>'+
   '<div class="al-row"><span>RR</span><b>1:'+(+g.rr||0).toFixed(2)+'</b><small></small></div>'+levRow(g.entry,g.sl,g.tp)+
   (zone?'<div class="al-zone">'+zone+'</div>':'')+
@@ -2583,15 +2587,9 @@ $('good').onclick=e=>{
  pickCoin(r.dataset.c);
 };
 /* ---- QUÉT NHIỀU COIN: chạy song song vừa phải, tự thử lại khi bị giới hạn tốc độ, không chồng vòng ---- */
-let SCAN_TOP=300;
+let SCAN_TOP=1e5;   /* quét mọi coin sàn trả về */
 const scanKey=()=>SCAN_TOP+'|'+UNI.length;
 let SCAN_DONE_KEY='';
-try{const v=+localStorage.getItem('coinScanTop');if(v>=12&&v<=2000)SCAN_TOP=Math.round(v)}catch(e){}
-$('n_top').onchange=e=>{
- SCAN_TOP=Math.min(2000,Math.max(12,Math.round(+e.target.value)||2000));
- e.target.value=SCAN_TOP;
- try{localStorage.setItem('coinScanTop',String(SCAN_TOP))}catch(_){}
-};
 const SCAN_CONC=8;                                        /* số coin tải cùng lúc; tốc độ do okSlot giới hạn */
 const RUNS={a:null,m:null};const AUTO_IV='15m';let AUTO_AT=0;const T0=Date.now();   /* a: tự quét 15m, m: quét tay khung khác */
 let SCAN_LAST=0,SCAN_INFO="",SCAN_N=0;
@@ -2785,7 +2783,7 @@ function paperTick(q){
    for(let j=ALL.length-1;j>=0&&ALL[j].t>=o.ct;j--){if(sh?ALL[j].h>=o.e:ALL[j].l<=o.e)fi=j}   /* nến đầu tiên chạm điểm vào */
    if(fi<0)continue;
    o.st='open';o.fc=ALL[fi].t;o.hi=o.lo=o.e;ch=true;
-   toast('💰 <b>'+o.sym+' '+o.side+'</b> khớp tại '+fp(o.e)+' · vốn '+o.cap+' USDT x'+o.lev);
+   toast('💰 <b>'+o.sym+' '+o.side+'</b> khớp tại '+fp(o.e)+' · vốn <b style="color:var(--amber)">'+o.cap+' USDT</b> x'+o.lev);
   }
   if(o.st==='open'){
    let hi=Math.max(o.hi,q>0?q:o.hi),lo=Math.min(o.lo,q>0?q:o.lo);
@@ -2807,7 +2805,7 @@ function paperTick(q){
 function paperVis(on){const a=$('paperSec'),b=$('paper');if(a)a.style.display=on?'':'none';if(b)b.style.display=on?'':'none'}
 function renderPaper(){
  const el=$('paper');if(!el)return;
- $('pptl').textContent='vốn '+SIM.cap+' USDT · đòn bẩy '+(SIM.auto?'tự tính':SIM.lev+'x');
+ $('pptl').innerHTML='vốn <b style="color:var(--amber)">'+SIM.cap+' USDT</b> · đòn bẩy '+(SIM.auto?'tự tính':SIM.lev+'x');
  if(!SIM.on){el.innerHTML='<div class="al-foot">Giả lập đang tắt. Bật trong ⚙ Cài đặt → Kế hoạch.</div>';return}
  const L=ALL.length&&KLK===sym+'|'+iv?ALL[ALL.length-1]:null,px=L?L.c:0;
  const mine=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv&&(LIVE_SIG||o.st==='open'));
@@ -3103,7 +3101,7 @@ function btReport(T,head,extra,fee){
  return head+row('Lệnh đã khớp',String(n))+
   row('Tỷ lệ thắng',(p*100).toFixed(0)+'% ± '+se.toFixed(0)+'%  (hòa vốn cần ~'+be.toFixed(0)+'% với RR TB 1:'+avgRR.toFixed(2)+', chưa tính phí)')+
   row('Lãi kỳ vọng sau phí',sgR(avgR)+'R mỗi lệnh',cls(avgR))+
-  row('Tổng',sgR(sumR)+'R · '+fm(usd)+' với vốn '+SIM.cap+' USDT, đòn bẩy '+(SIM.auto?'tự tính':'x'+SIM.lev),cls(sumR))+
+  row('Tổng',sgR(sumR)+'R · '+fm(usd)+' với vốn <b style="color:var(--amber)">'+SIM.cap+' USDT</b>, đòn bẩy '+(SIM.auto?'tự tính':'x'+SIM.lev),cls(sumR))+
   row('Profit factor',gl>0?(gw/gl).toFixed(2):'∞')+row('Sụt vốn tối đa',dd.toFixed(1)+'R · chuỗi thua dài nhất '+mls)+
   '<div class="al-sub">TÁCH NHÓM</div>'+
   row('',bLine('LONG',T.filter(t=>!t.sh)))+row('',bLine('SHORT',T.filter(t=>t.sh)))+
