@@ -348,6 +348,7 @@ details.ind summary::-webkit-details-marker{display:none}
 #good .pr.gr .gw{font-size:clamp(10.5px,1.5vw,13px)!important}
 </style>
 <style>#paperSec,#paper,#stSec,#stats{display:none!important}</style>
+<style>.top .hbtc{flex-wrap:wrap;row-gap:2px}</style>
 </head>
 <body>
 <script src="khoa-admin.js?v=1"></script>
@@ -355,7 +356,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="nv2"><a href="index.html">TRANG CHỦ</a><a href="xsmn.html">XSMN</a><a href="xsmt.html">XSMT</a><a href="xsmb.html#loto">XSMB</a><a href="sieutoc.html">SIEU TOC</a><a href="BCR.html">BCR</a></div>
  <nav class="xtabs"><img class="xlogo" alt="Logo" src="logo-wed-coin.png"><a href="okxcoin.html">OKX</a><a href="bybitcoin.html" class="on" aria-current="page">BYBIT</a></nav>
  <div class="top">
- <div class="hbtc"><span id="hbLogo"></span><span class="hbp" id="hbp">--</span></div>
+ <div class="hbtc"><span id="hbLogo"></span><span class="hbp" id="hbp">--</span><div id="hbi" style="flex-basis:100%;font-size:11px;line-height:1.45;white-space:nowrap"></div></div>
  <div class="pickC">
   <input id="symq" placeholder="Tìm coin" autocomplete="off" autocapitalize="characters" aria-label="Tìm coin">
   <select id="sym" aria-label="Coin"></select>
@@ -3454,6 +3455,15 @@ function jrOpen(e){
 }
 $('jr').onclick=ev=>{const r=ev.target.closest('[data-i]');if(r)jrOpen(jrList[r.dataset.i])};
 jrDraw();
+</script>
+<script>
+/* BTC đầu trang: % 24 giờ, vốn hóa, khối lượng 24h */
+function hbInfo(){
+ const k=TK.BTC,el=document.getElementById('hbi');if(!k||!el)return;
+ const ch=(+k.lastPrice/+k.openPrice-1)*100,q=+k.quoteVolume;
+ el.innerHTML='<b class="'+cls(ch)+'">'+pc(ch)+'</b><br>'+mcText('BTC')+'<br>24h: '+(q?'<b style="color:var(--amber)">'+vol(q)+' USDT</b>':'chưa có');
+}
+setInterval(hbInfo,1000);hbInfo();
 </script>
 </body>
 </html>
