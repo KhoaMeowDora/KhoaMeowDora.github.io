@@ -445,7 +445,8 @@ details.ind summary::-webkit-details-marker{display:none}
     <div class="mrow"><span></span><button type="button" class="btn" id="planReset">Mặc định LONG / SHORT</button></div>
     <label class="ck2"><input type="checkbox" id="s_sim"><b>Giả lập lãi/lỗ khi giá chạm lệnh chờ</b></label>
     <div class="mrow"><span>Vốn gốc (USDT)</span><input type="number" id="p_cap" min="1" step="1"></div>
-    <div class="mrow"><span>Đòn bẩy (x)</span><input type="number" id="p_lev" min="1" max="125" step="1"></div>
+    <label class="ck2"><input type="checkbox" id="p_auto"><b>Tự tính đòn bẩy theo SL (all-in)</b></label>
+    <div class="mrow"><span>Đòn bẩy (x) khi tắt tự tính</span><input type="number" id="p_lev" min="1" max="125" step="1"></div>
     <div class="mrow"><span>Lịch sử giả lập</span><button type="button" class="btn" id="p_clear">Xóa</button></div>
    </div>
   <div class="mpane" id="pBt" style="display:none">
@@ -714,7 +715,15 @@ const SIG_ROWS=10;
 const CH_BARS=60,RETEST_BARS=30,ZONE_ATR=0.5,REQ_SWEEP=true;               /* số dòng tín hiệu cố định trên biểu đồ */
 let LAST_ROWS=[],LAST_MARKS={};   /* các dòng tín hiệu trên biểu đồ + đánh dấu nến/OB */
 let NOTI={on:true,br:false};
-let SIM={on:true,cap:10,lev:5};   /* giả lập: vốn gốc (USDT) và đòn bẩy */
+let SIM={on:true,cap:20,auto:true,lev:5};
+/* đòn bẩy all-in: chừa 0.6% cho ký quỹ duy trì + phí để SL chạm trước giá thanh lý; r = khoảng cách SL (%) */
+const levR=r=>SIM.auto?Math.max(1,Math.min(125,Math.floor(100/(r+0.6)))):SIM.lev;
+const levOf=(e,sl)=>levR(Math.abs(e-sl)/e*100);
+function levRow(e,sl,tp){
+ const x=levOf(e,sl),v=SIM.cap*x,f=v*0.0011,L=v*Math.abs(e-sl)/e+f;
+ const W=tp==null?null:v*Math.abs(tp-e)/e-f;
+ return '<div class="al-row"><span>All-in '+SIM.cap+'$</span><b>x'+x+'</b><small>lỗ ~'+L.toFixed(1)+'$'+(W==null?'':' · lời ~'+W.toFixed(1)+'$')+'</small></div>';
+}   /* giả lập: vốn gốc (USDT) và đòn bẩy */
 const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10,fUi:'auto',fCh:'auto',fIn:'auto',uiSz:14,sUi:'n',sCh:'n',sIn:'n',
  u_bg:'#000000',u_fg:'#e4e4e4',u_dim:'#7d7d7d',u_line:'#2e2e2e',u_green:'#00d24a',u_gb:'#4dff7a',u_red:'#ff5c5c',u_cyan:'#3fb8d8',u_amber:'#e5c07b',u_row:'#0d1a10',
  pb_chw:'',pl_chw:'#8a7f66',pb_inp:'',pl_inp:'',pb_btn:'',pl_btn:'',pb_cb:'',pl_cb:'',
@@ -775,7 +784,7 @@ function loadSettings(){
   if(d.candle)Object.assign(CANDLE,d.candle);
   if(d.chart)Object.assign(CHART,d.chart);
   if(d.noti)Object.assign(NOTI,d.noti);
-  if(d.sim)Object.assign(SIM,d.sim);if(d.pos)Object.assign(POS,d.pos);
+  if(d.sim){Object.assign(SIM,d.sim);if(d.sim.auto===undefined)SIM.cap=20}if(d.pos)Object.assign(POS,d.pos);
   if(d.ind)IND=mergeInd(d.ind);
   if(typeof d.plan==='boolean')PLAN=d.plan;
  }catch(e){}
@@ -1731,7 +1740,7 @@ function renderAlerts(){
    (s.hit?'':wait)+'<div class="al-row"><span>'+(s.hit?'Vào':'Chờ vào')+'</span><b>'+fp(s.entry)+'</b><small>'+(s.hit?'giá hiện tại':'mép OB')+'</small></div>'+
    '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(s.sl)+'</b><small style="color:'+DNC+'">−'+s.risk.toFixed(2)+'%</small></div>'+
    rowTP+
-   '<div class="al-row"><span>RR</span><b>'+(s.rr==null?'—':'1:'+s.rr.toFixed(2))+'</b><small></small></div>'+
+   '<div class="al-row"><span>RR</span><b>'+(s.rr==null?'—':'1:'+s.rr.toFixed(2))+'</b><small></small></div>'+levRow(s.entry,s.sl,s.tp)+
    '<div class="al-zone">OB '+(s.isL?'tăng':'giảm')+' '+(s.src||'SMC')+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+(s.notes&&s.notes.length?'<div class="al-zone" style="color:#7d7d7d">Đã bỏ OB gần giá hơn: '+s.notes.join(' · ')+'</div>':'')+ck+
    '</div>';
  };
@@ -2231,7 +2240,7 @@ $('planReset').onclick=()=>{IND.plan=cloneInd(IND_DEF.plan);syncInd();drawChart(
 syncInd();
 function snapState(){return JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,pos:POS})}
 function restoreState(j){const d=JSON.parse(j);Object.assign(CANDLE,d.candle);PLAN=d.plan;Object.assign(CHART,d.chart);applyUiFont();Object.assign(NOTI,d.noti);if(d.sim)Object.assign(SIM,d.sim);IND=mergeInd(d.ind);Object.assign(POS,d.pos)}
-function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev;$('n_top').value=SCAN_TOP;posSync()}
+function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked=NOTI.on;$('n_br').checked=NOTI.br;$('p_cap').value=SIM.cap;$('p_lev').value=SIM.lev;$('p_auto').checked=SIM.auto;$('n_top').value=SCAN_TOP;posSync()}
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
@@ -2254,7 +2263,7 @@ $('appReset').onclick=()=>{
  try{Storage.prototype.setItem=function(){};Storage.prototype.removeItem=function(){}}catch(e){}
  location.reload();
 };
-$('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);PLAN=true;SMC=smcMerge(null);ICT=ictMerge(null);SV++;IV++;saveSettings();Object.assign(CHART,CHART_DEF);applyUiFont();Object.assign(NOTI,{on:true,br:false});Object.assign(SIM,{on:true,cap:10,lev:5});IND=cloneInd(IND_DEF);Object.assign(POS,POS_DEF);syncModal();drawChart();renderAlerts()};
+$('mReset').onclick=()=>{Object.assign(CANDLE,CDEF);PLAN=true;SMC=smcMerge(null);ICT=ictMerge(null);SV++;IV++;saveSettings();Object.assign(CHART,CHART_DEF);applyUiFont();Object.assign(NOTI,{on:true,br:false});Object.assign(SIM,{on:true,cap:20,auto:true,lev:5});IND=cloneInd(IND_DEF);Object.assign(POS,POS_DEF);syncModal();drawChart();renderAlerts()};
 document.querySelectorAll('.mtab').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.mtab').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.mpane').forEach(pn=>pn.style.display=pn.id===b.dataset.pane?'':'none');
@@ -2410,7 +2419,7 @@ function ordFromView(R){
   if(st.none||st.hit||!st.ready||st.tp==null||!st.dt||st.dt>=last||!srcOn(st))return;   /* chỉ báo đang tắt: không tạo lệnh, không đụng lệnh chờ giả lập */
   const k=[sym,iv,st.isL?'L':'S',a[st.z.i].t].join('|');
   if(inHist(k)||ORD.some(o=>o.k===k))return;
-  const o={k,src:st.src,c:sym,v:iv,side:st.isL?'LONG':'SHORT',t:a[st.z.i].t,dt:st.dt,ft:0,at:seenMark(k),lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px:a[a.length-1].c,v7:1};
+  const o={k,src:st.src,c:sym,v:iv,side:st.isL?'LONG':'SHORT',t:a[st.z.i].t,dt:st.dt,ft:0,at:seenMark(k),lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:levOf(st.entry,st.sl),px:a[a.length-1].c,v7:1};
   ORD.push(o);ordStep(o,a);
   if(ORD.includes(o))ch=true;
  });
@@ -2561,7 +2570,7 @@ function goodWhy(g){
   '<div class="al-row"><span>Vào</span><b>'+fp(g.entry)+'</b><small>'+(g.hit?'đã chạm':'chờ giá về')+(!g.hit&&g.dist!=null?' · cách '+Math.abs(g.dist).toFixed(2)+'%':'')+'</small></div>'+
   '<div class="al-row"><span>Cắt lỗ</span><b style="color:var(--red)">'+fp(g.sl)+'</b><small style="color:var(--red)">−'+(g.risk||0).toFixed(2)+'%</small></div>'+
   '<div class="al-row"><span>Chốt lời</span><b style="color:var(--gbright)">'+fp(g.tp)+'</b><small style="color:var(--gbright)">+'+(g.reward||0).toFixed(2)+'%</small></div>'+
-  '<div class="al-row"><span>RR</span><b>1:'+(+g.rr||0).toFixed(2)+'</b><small></small></div>'+
+  '<div class="al-row"><span>RR</span><b>1:'+(+g.rr||0).toFixed(2)+'</b><small></small></div>'+levRow(g.entry,g.sl,g.tp)+
   (zone?'<div class="al-zone">'+zone+'</div>':'')+
   (g.notes&&g.notes.length?'<div class="al-zone">Đã bỏ OB gần giá hơn: '+g.notes.join(' · ')+'</div>':'')+
   '<div class="al-foot">Tóm tắt từ cấu trúc giá, không phải khuyến nghị giao dịch. Bấm lại dòng đó để đóng.</div></div>';
@@ -2653,7 +2662,7 @@ async function scanGoodTrades(ivx=iv){
     if(!st.ready||st.tp==null)return;
     const t=closed[st.z.i].t,k=[c,iv0,st.isL?'L':'S',t].join('|');
     if(inHist(k))return;
-    const row={k,src:st.src,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:SIM.lev,px,
+    const row={k,src:st.src,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:levOf(st.entry,st.sl),px,
   why:(st.checks||[]).map(x=>[String(x[0]),!!x[1]]),zone:st.z?{bot:st.z.bot,top:st.z.top}:null,risk:st.risk,reward:st.reward,hit:!!st.hit,dist:st.dist,notes:st.notes||[]};
     row.at=seenMark(k);GOOD.push(row);
     if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v7:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
@@ -2754,12 +2763,12 @@ function paperSync(R){
   PAPER.hist.push({id:o.id,sym:o.sym,iv:o.iv,side:o.side,e:o.e,x:null,why:'HỦY',pnl:0,cap:o.cap,t:Date.now(),c:1});   /* lệnh chờ chưa khớp đã hết hiệu lực: vẫn lưu lại */
   ch=true;return false;
  });
- if(SIM.cap>0&&SIM.lev>0)R.sets.forEach(s=>{
+ if(SIM.cap>0)R.sets.forEach(s=>{
   if(s.none||!s.dt||s.hit||s.tp==null||s.z.i>=a.length-1)return;
   const ot=a[s.z.i].t,id=[sym,iv,s.isL?'L':'S',ot].join('|');
   const w=PAPER.orders.find(o=>o.id===id&&o.st==='pending');if(w&&w.tp!==s.tp){w.tp=s.tp;ch=true}
   if(PAPER.orders.some(o=>o.id===id)||PAPER.hist.some(h=>h.id===id))return;
-  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,lvl:s.lvl,v7:1,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:SIM.lev,q:SIM.cap*SIM.lev/s.entry});
+  PAPER.orders.push({id,sym,iv,side:s.isL?'LONG':'SHORT',e:s.entry,sl:s.sl,tp:s.tp,lvl:s.lvl,v7:1,ot,ct:a[a.length-1].t,st:'pending',cap:SIM.cap,lev:levOf(s.entry,s.sl),q:SIM.cap*levOf(s.entry,s.sl)/s.entry});
   ch=true;
  });
  if(ch)paperSave();
@@ -2798,7 +2807,7 @@ function paperTick(q){
 function paperVis(on){const a=$('paperSec'),b=$('paper');if(a)a.style.display=on?'':'none';if(b)b.style.display=on?'':'none'}
 function renderPaper(){
  const el=$('paper');if(!el)return;
- $('pptl').textContent='vốn '+SIM.cap+' USDT · đòn bẩy '+SIM.lev+'x';
+ $('pptl').textContent='vốn '+SIM.cap+' USDT · đòn bẩy '+(SIM.auto?'tự tính':SIM.lev+'x');
  if(!SIM.on){el.innerHTML='<div class="al-foot">Giả lập đang tắt. Bật trong ⚙ Cài đặt → Kế hoạch.</div>';return}
  const L=ALL.length&&KLK===sym+'|'+iv?ALL[ALL.length-1]:null,px=L?L.c:0;
  const mine=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv&&(LIVE_SIG||o.st==='open'));
@@ -2836,6 +2845,7 @@ function paperDraw(g,start,step,W,Y){
   pill(g,W-4,Y(o.e)-15,o.side+' ĐANG CHẠY '+fm(pnl)+' ('+pc(pnl/o.cap*100)+')',col,undefined,undefined,1);
  });
 }
+$('p_auto').onchange=e=>{SIM.auto=e.target.checked;saveSettings();renderPaper()};
 $('p_cap').oninput=e=>{SIM.cap=Math.max(0,+e.target.value||0)};
 $('p_lev').oninput=e=>{SIM.lev=Math.max(1,Math.min(125,+e.target.value||1))};
 $('p_clear').onclick=()=>{PAPER={orders:[],hist:[]};paperSave();renderPaper();drawChart()};
@@ -3081,7 +3091,7 @@ function btReport(T,head,extra,fee){
  const TS=T.slice().sort((x,y)=>x.t-y.t);
  let cum=0,peak=0,dd=0,ls=0,mls=0;const pts=[0];
  TS.forEach(t=>{cum+=t.R;pts.push(cum);peak=Math.max(peak,cum);dd=Math.max(dd,peak-cum);if(t.R<=0){ls++;mls=Math.max(mls,ls)}else ls=0});
- const avgRR=T.reduce((s,t)=>s+t.rr,0)/n,be=100/(1+avgRR),usd=T.reduce((s,t)=>s+t.ret/100*SIM.cap*SIM.lev,0);
+ const avgRR=T.reduce((s,t)=>s+t.rr,0)/n,be=100/(1+avgRR),usd=T.reduce((s,t)=>s+t.ret/100*SIM.cap*levR(t.risk),0);
  const h0=T.filter(t=>t.h===0),h1=T.filter(t=>t.h===1),a0=bStat(h0),a1=bStat(h1);
  const mn=Math.min(...pts),mx=Math.max(...pts),sy=v=>56-(v-mn)/(mx-mn||1)*52,sx=i=>i/(pts.length-1||1)*300;
  const svg='<svg viewBox="0 0 300 60" style="width:100%;height:60px"><polyline fill="none" stroke="'+(cum>=0?'#4dff7a':'#ff5c5c')+'" stroke-width="1.5" points="'+pts.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')+'"/></svg>';
@@ -3093,7 +3103,7 @@ function btReport(T,head,extra,fee){
  return head+row('Lệnh đã khớp',String(n))+
   row('Tỷ lệ thắng',(p*100).toFixed(0)+'% ± '+se.toFixed(0)+'%  (hòa vốn cần ~'+be.toFixed(0)+'% với RR TB 1:'+avgRR.toFixed(2)+', chưa tính phí)')+
   row('Lãi kỳ vọng sau phí',sgR(avgR)+'R mỗi lệnh',cls(avgR))+
-  row('Tổng',sgR(sumR)+'R · '+fm(usd)+' với vốn '+SIM.cap+' USDT x'+SIM.lev,cls(sumR))+
+  row('Tổng',sgR(sumR)+'R · '+fm(usd)+' với vốn '+SIM.cap+' USDT, đòn bẩy '+(SIM.auto?'tự tính':'x'+SIM.lev),cls(sumR))+
   row('Profit factor',gl>0?(gw/gl).toFixed(2):'∞')+row('Sụt vốn tối đa',dd.toFixed(1)+'R · chuỗi thua dài nhất '+mls)+
   '<div class="al-sub">TÁCH NHÓM</div>'+
   row('',bLine('LONG',T.filter(t=>!t.sh)))+row('',bLine('SHORT',T.filter(t=>t.sh)))+
