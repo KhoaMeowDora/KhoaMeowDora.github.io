@@ -634,7 +634,7 @@ function tlab(t){return new Date(t).toLocaleTimeString('en-GB',{...TZ,hour:'2-di
 function drawLive(){
  const k=TK[sym];if(!k){$('live').textContent='Chưa có dữ liệu';return}
  const last=+k.lastPrice,ch=(last/+k.openPrice-1)*100;
- $('live').innerHTML='<div class="num '+cls(ch)+'">'+fp(last)+' <small style="color:var(--amber)">USDT</small></div>'+
+ $('live').innerHTML='<div class="num '+cls(ch)+'">'+logo(sym)+' '+fp(last)+' <small style="color:var(--amber)">USDT</small></div>'+
   '<div class="sub"><span class="coin">'+sym+'</span> · 24 giờ: <b class="'+cls(ch)+'">'+pc(ch)+'</b></div>'+
   '<div class="chips"><span class="chip">cao <b>'+fp(k.highPrice)+'</b></span><span class="chip">thấp <b>'+fp(k.lowPrice)+'</b></span><span class="chip">khối lượng <b style="color:var(--amber)">'+vol(k.quoteVolume)+' USDT</b></span></div>';
 }
