@@ -371,7 +371,6 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">LỆNH ĐẸP <span id="gtl"></span> <small class="dim" id="gprog"></small> <button type="button" class="btn" id="gScan">▶ Quét</button></div>
  <div class="tb" id="good"></div>
  <div class="ctl"><button type="button" class="btn" id="goodMore" style="display:none">Xem thêm</button></div>
-<div id="goodWhy" style="display:none"></div>
  </div>
  <div class="pickR">
   <div class="sec">BIẾN ĐỘNG MẠNH 24H <span>top 10 · chạm để chọn</span></div>
@@ -381,17 +380,6 @@ details.ind summary::-webkit-details-marker{display:none}
 
  <div class="sec">COIN ĐANG THEO DÕI <span>bấm ☆ Theo dõi để thêm · chạm để xem</span></div>
  <div class="tb" id="follow" style="max-height:260px;overflow:auto"></div>
-
- <div class="duo">
- <div>
- <div class="sec">LỆNH ĐANG KHỚP <span id="rtl"></span></div>
- <div class="tb" id="run" style="max-height:300px;overflow:auto"></div>
- </div>
- <div>
-  <div class="sec">TREND HIỆN TẠI 📊 <span id="trTl"></span></div>
- <div class="tb" id="trend"></div>
- </div>
- </div>
 
  <div class="sec">GIÁ HIỆN TẠI <span>cập nhật mỗi 10 giây</span></div>
  <div id="live" class="t">…</div>
@@ -412,7 +400,20 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="sec">CẢNH BÁO <span>nến đang chạy · OB · đảo chiều · kịch bản lệnh</span></div>
  <div class="tb" id="alerts"></div>
 
- <div class="sec" id="paperSec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
+  <div class="duo">
+  <div>
+  <div class="sec">LỆNH ĐANG KHỚP <span id="rtl"></span></div>
+ <div class="tb" id="run" style="max-height:300px;overflow:auto"></div>
+  </div>
+  <div>
+  <div class="sec">TREND HIỆN TẠI 📊 <span id="trTl"></span></div>
+ <div class="tb" id="trend"></div>
+  </div>
+  </div>
+
+  <div class="sec">NHẬT KÝ CHART <span id="jrSum"></span></div>
+  <div class="tb" id="jr" style="max-height:300px;overflow:auto"></div>
+  <div class="sec" id="paperSec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
  <div class="tb" id="paper"></div>
 
  <div class="sec">THỐNG KÊ <span id="stl"></span></div>
@@ -2343,7 +2344,7 @@ function closeOrd(g,r){
  if(!inHist(g.k)){
   const roi=roiOf(g,r.x),pnl=g.cap*roi/100;
   PAPER.hist.push({id:g.k,sym:g.c,iv:g.v,side:g.side,e:g.entry,x:r.x,why:r.why,pnl,roi,cap:g.cap,t:Date.now()});
-  paperSave();renderPaper();
+  paperSave();renderPaper();if(window.jrAdd)jrAdd(g,r,roi,pnl);
   toast((r.why==='TP'?'✅ Lệnh hoàn thành ':r.why==='SL'?'🛑 Chạm SL ':'⚠️ Hủy do phá cấu trúc ')+'<b>'+g.c+' '+g.side+'</b> · ROI '+pc(roi));
  }
  ORD=ORD.filter(x=>x.k!==g.k);ordSave();
@@ -3393,6 +3394,68 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)poll
  $('czV').onclick=()=>set(1);
  set(L.includes(CZ)?CZ:1);
 })();
+</script>
+<script>
+/* NHẬT KÝ CHART: lưu nến của lệnh đẹp đã khớp lúc đóng, xem lại điểm đặt lệnh và lời/lỗ */
+var JRKEY='okx_coinJr',jrList=[];try{jrList=JSON.parse(localStorage.getItem(JRKEY))||[]}catch(e){}
+const jrEsc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const jrTime=t=>new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function jrSave(){while(jrList.length){try{localStorage.setItem(JRKEY,JSON.stringify(jrList));return}catch(e){jrList.pop()}}try{localStorage.removeItem(JRKEY)}catch(e){}}
+async function jrAdd(g,r,roi,pnl){
+ if(!g.ft||jrList.some(x=>x.k===g.k))return;
+ const e={k:g.k,c:g.c,v:g.v,side:g.side,entry:g.entry,sl:g.sl,tp:g.tp,ft:g.ft,at:g.fat||g.ft,x:r.x,why:r.why,roi,pnl,src:g.src||'',ck:g.why||[],zone:g.zone||null,end:Date.now(),a:[]};
+ jrList.unshift(e);jrList=jrList.slice(0,60);jrSave();jrDraw();
+ try{
+  const a=g.v==='10m'?agg10(await viaEx('klines',g.c,'5m',600)):await viaEx('klines',g.c,g.v,300);
+  const sh=g.side==='SHORT';
+  const f=a.findIndex(b=>b.t>=g.ft);if(f<0||a[0].t>g.ft)return;
+  let q=a.findIndex((b,i)=>i>=f&&(r.why==='SL'?(sh?b.h>=r.x:b.l<=r.x):r.why==='TP'?i>f&&(sh?b.l<=r.x:b.h>=r.x):b.c===r.x));
+  if(q<0)q=a.length-1;
+  e.end=a[q].t;
+  e.a=a.slice(Math.max(0,f-50),q+15).slice(-240).map(b=>[b.t,b.o,b.h,b.l,b.c]);
+  jrSave();jrDraw();
+ }catch(err){}
+}
+function jrNote(e){
+ const sh=e.side==='SHORT',R=Math.abs(e.entry-e.sl)||1,n=[];
+ const seg=e.a.filter(b=>b[0]>=e.ft&&b[0]<=e.end);
+ if(seg.length){
+  const hi=Math.max(...seg.map(b=>b[2])),lo=Math.min(...seg.map(b=>b[3]));
+  const good=Math.max(0,sh?e.entry-lo:hi-e.entry)/R,bad=Math.max(0,sh?hi-e.entry:e.entry-lo)/R;
+  n.push('Giữ '+seg.length+' nến. Đi đúng hướng tối đa '+good.toFixed(1)+'R, đi ngược tối đa '+bad.toFixed(1)+'R (tính theo râu nến).');
+  if(e.why==='SL')n.push(good<0.3?'Giá gần như đi ngược ngay sau khi khớp: xem lại hướng và vùng vào.':good>=1?'Lệnh từng lãi từ 1R rồi mới quay về SL: cân nhắc chốt một phần hoặc dời SL.':'Giá đi đúng hướng một đoạn ngắn rồi quay đầu chạm SL.');
+  if(e.why==='TP')n.push(bad<0.3?'Vào đúng vùng, giá ít đi ngược.':'Giá có lúc đi ngược nhưng chưa chạm SL, sau đó tới TP.');
+ }else n.push('Không đủ dữ liệu nến để phân tích.');
+ if(e.why==='HỦY')n.push('Lệnh đóng vì nến đóng cửa phá mức cấu trúc.');
+ const miss=e.ck.filter(c=>!c[1]).map(c=>c[0]),ok=e.ck.filter(c=>c[1]).map(c=>c[0]);
+ if(miss.length)n.push('Tiêu chí chưa đạt lúc vào: '+miss.join('; '));
+ if(ok.length)n.push('Tiêu chí đã đạt: '+ok.join('; '));
+ return n;
+}
+function jrDraw(){
+ const el=$('jr');if(!el)return;
+ const win=jrList.filter(e=>e.pnl>0).length,sum=jrList.reduce((s,e)=>s+e.pnl,0);
+ $('jrSum').textContent=jrList.length?win+' lời · '+(jrList.length-win)+' lỗ · tổng '+(sum>=0?'+':'')+sum.toFixed(2):'';
+ el.innerHTML=jrList.length?jrList.map((e,i)=>'<div class="pr" data-i="'+i+'" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><span><b>'+jrEsc(e.c)+'</b> '+e.side+' '+e.v+' <small class="dim">'+jrTime(e.at)+'</small></span><b class="'+(e.pnl>0?'up':'dn')+'">'+e.why+' '+(e.roi>=0?'+':'')+e.roi.toFixed(1)+'%</b></div>').join(''):'<div class="pr dim">Chưa có lệnh đã khớp nào đóng</div>';
+}
+function jrOpen(e){
+ const o=document.createElement('div');
+ o.style.cssText='position:fixed;inset:0;z-index:60;background:#131722;color:#eee;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 20px';
+ o.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+jrEsc(e.c)+' '+e.side+' '+e.v+' · '+e.why+'</b><button type="button" class="btn">Đóng</button></div><p>Lãi/lỗ: <b style="color:'+(e.pnl>0?'#26a69a':'#ef5350')+'">'+e.pnl.toFixed(2)+' ('+e.roi.toFixed(1)+'%)</b><br>Vào '+fp(e.entry)+' · SL '+fp(e.sl)+' · TP '+fp(e.tp)+' · Ra '+fp(e.x)+'</p><canvas style="width:100%;height:360px;display:block"></canvas>'+jrNote(e).map(t=>'<p>'+jrEsc(t)+'</p>').join('');
+ o.querySelector('button').onclick=()=>o.remove();
+ document.body.appendChild(o);
+ if(!e.a.length)return;
+ const cv=o.querySelector('canvas'),W=cv.clientWidth,H=360,d=window.devicePixelRatio||1;cv.width=W*d;cv.height=H*d;
+ const g=cv.getContext('2d');g.scale(d,d);g.font='11px sans-serif';
+ const P=W-70,st=P/e.a.length,all=[e.entry,e.sl,e.tp,...e.a.flatMap(b=>[b[2],b[3]])],hi=Math.max(...all),lo=Math.min(...all);
+ const Y=p=>15+(hi-p)/(hi-lo||1)*(H-30),X=i=>i*st+st/2;
+ if(e.zone){g.fillStyle='rgba(120,130,255,.18)';g.fillRect(0,Y(e.zone.top),P,Y(e.zone.bot)-Y(e.zone.top))}
+ e.a.forEach((b,i)=>{g.fillStyle=g.strokeStyle=b[4]>=b[1]?'#26a69a':'#ef5350';g.beginPath();g.moveTo(X(i),Y(b[2]));g.lineTo(X(i),Y(b[3]));g.stroke();g.fillRect(X(i)-st*.35,Math.min(Y(b[1]),Y(b[4])),st*.7,Math.max(1,Math.abs(Y(b[1])-Y(b[4]))))});
+ [['Vào',e.entry,'#ffd54f'],['SL',e.sl,'#ef5350'],['TP',e.tp,'#26a69a']].forEach(([n,p,c])=>{g.strokeStyle=g.fillStyle=c;g.setLineDash([5,3]);g.beginPath();g.moveTo(0,Y(p));g.lineTo(P,Y(p));g.stroke();g.setLineDash([]);g.fillText(n+' '+fp(p),P+2,Y(p)+4)});
+ [[e.ft,e.entry,'KHỚP','#ffd54f'],[e.end,e.x,'RA','#fff']].forEach(([t,p,n,c])=>{const i=e.a.findIndex(b=>b[0]>=t);if(i<0)return;g.fillStyle=c;g.beginPath();g.arc(X(i),Y(p),5,0,7);g.fill();g.textAlign='center';g.fillText(n,X(i),Y(p)-9);g.textAlign='left'});
+}
+$('jr').onclick=ev=>{const r=ev.target.closest('[data-i]');if(r)jrOpen(jrList[r.dataset.i])};
+jrDraw();
 </script>
 </body>
 </html>
