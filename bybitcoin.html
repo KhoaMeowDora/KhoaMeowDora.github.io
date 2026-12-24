@@ -327,6 +327,26 @@ details.ind summary::-webkit-details-marker{display:none}
 .duo #run .pr.gr .gw{grid-template-columns:minmax(0,1fr)!important;white-space:normal!important}.duo #run .pr.gr .gw>span{text-align:left!important}
 .duo #trend .al-item{font-size:12px;line-height:1.35}.duo #trend small{font-size:10px}
 </style>
+<style>
+.duo #run .pr.gr{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:5px;min-height:0}
+.duo #run .pr.gr>.gc{order:1;flex:0 0 auto}
+.duo #run .pr.gr>.gw{order:2;flex:0 0 auto;font-size:10px}
+.duo #run .pr.gr>.roi{order:3;margin-left:auto;text-align:right}
+.duo #trend{display:flex;flex-direction:column;overflow:auto}
+.duo #trend .al-list{flex:1;display:flex;flex-direction:column;max-height:none}
+.duo #trend .al-item{flex:1 0 auto;align-items:center;font-size:clamp(12px,2vw,17px)}
+.duo #trend .al-item small{font-size:.82em}
+.duo #trend .al-sub{font-size:clamp(12px,1.9vw,16px)}
+</style>
+<style>
+/* mọi ô danh sách: các dòng giãn đều cho đầy ô */
+#good,.duo #run{display:flex;flex-direction:column}
+#good>.pr,.duo #run>.pr{flex:1 0 auto!important;height:auto;align-content:center;justify-content:center}
+.duo #run>.pr[data-k]{justify-content:space-between;align-content:center}
+#good>.pr.dim,.duo #run>.pr.dim{display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
+#good .pr.gr{row-gap:6px;font-size:clamp(11px,1.8vw,15px)}
+#good .pr.gr .gw{font-size:clamp(10.5px,1.5vw,13px)!important}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2516,7 +2536,7 @@ function drawRun(){
  $('rtl').textContent=iv+' · '+rows.length+' lệnh';
  const st=$('run').scrollTop;
  $('run').innerHTML=rows.length?rows.map(o=>{const q=roiOf(o,+(TK[o.c]&&TK[o.c].lastPrice)||o.px||o.entry);
-   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'" data-k="'+o.k+'"><span class="gc">'+logo(o.c,'s')+'<b class="gn">'+o.c+'</b> <small class="gs '+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="roi '+cls(q)+'">ROI '+pc(q)+'</b><span class="gw">24h: <b style="color:var(--amber)">'+(TK[o.c]&&+TK[o.c].quoteVolume?vol(TK[o.c].quoteVolume)+' USDT':'chưa có')+'</b></span></div>'}).join('')
+   return '<div class="pr gr'+(o.c===sym?' on':'')+'" data-c="'+o.c+'" data-k="'+o.k+'"><span class="gc">'+logo(o.c,'s')+'<b class="gn">'+o.c+'</b> <small class="gs '+(o.side==='LONG'?'up':'dn')+'">'+o.side+'</small> '+agoTag(o.fat||SEEN[o.k]||o.ft)+'</span><b class="roi '+cls(q)+'">'+pc(q)+'</b><span class="gw">24h: <b style="color:var(--amber)">'+(TK[o.c]&&+TK[o.c].quoteVolume?vol(TK[o.c].quoteVolume).replace(' triệu','tr')+' USDT':'chưa có')+'</b></span></div>'}).join('')
    :'<div class="pr dim">Chưa có lệnh đang khớp ở khung '+iv+'</div>';
  $('run').scrollTop=st;
  try{wsSyncSubs()}catch(e){}   /* drawRun chạy từ lúc nạp trang, trước khi khai báo WS */
@@ -2975,7 +2995,7 @@ function liveRows(){
  });
  document.querySelectorAll('#run .pr[data-k]').forEach(r=>{
   const o=ORD.find(x=>x.k===r.dataset.k),be=r.querySelector('.roi');if(!o||!be)return;
-  const k=TK[o.c],q=roiOf(o,+(k&&k.lastPrice)||o.px||o.entry),t='ROI '+pc(q);
+  const k=TK[o.c],q=roiOf(o,+(k&&k.lastPrice)||o.px||o.entry),t=pc(q);
   if(be.textContent!==t){be.textContent=t;be.className='roi '+cls(q)}
  });
  const b=TK.BTC,he=$('hbp');                       /* tiêu đề: giá BTC chạy, xanh khi vừa tăng, đỏ khi vừa giảm */
