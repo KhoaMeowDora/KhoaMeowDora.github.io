@@ -708,6 +708,7 @@ let PRI=0;   /* số request nến của biểu đồ đang chờ: các tải n�
 const priWait=async()=>{while(PRI>0)await new Promise(r=>setTimeout(r,40))};
 const KC=new Map();   /* lưu tạm nến 8 coin/khung gần nhất, dùng lại trong 60 giây */
 async function pullKl(){
+ if(window.jrDraw)jrDraw();
  if(window.jrRep){if(jrRep.sym===sym&&jrRep.iv===iv)return;jrExit(false)}
  if(document.hidden)return;
  viewSave();
@@ -3403,11 +3404,11 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)poll
 var JRKEY='okx_coinJr',jrList=[];try{jrList=JSON.parse(localStorage.getItem(JRKEY))||[]}catch(e){}
 const jrEsc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const jrTime=t=>new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-function jrSave(){while(jrList.length){try{localStorage.setItem(JRKEY,JSON.stringify(jrList));return}catch(e){jrList.pop()}}try{localStorage.removeItem(JRKEY)}catch(e){}}
+function jrSave(){while(jrList.length>1&&JSON.stringify(jrList).length>1500000)jrList.pop();while(jrList.length){try{localStorage.setItem(JRKEY,JSON.stringify(jrList));return}catch(e){jrList.pop()}}try{localStorage.removeItem(JRKEY)}catch(e){}}
 async function jrAdd(g,r,roi,pnl){
  if(!g.ft||jrList.some(x=>x.k===g.k))return;
  const e={k:g.k,c:g.c,v:g.v,side:g.side,entry:g.entry,sl:g.sl,tp:g.tp,ft:g.ft,at:g.fat||g.ft,x:r.x,why:r.why,roi,pnl,src:g.src||'',ck:g.why||[],zone:g.zone||null,end:Date.now(),a:[]};
- jrList.unshift(e);jrList=jrList.slice(0,30);jrSave();jrDraw();
+ jrList.unshift(e);{const n={};jrList=jrList.filter(x=>(n[x.v]=(n[x.v]||0)+1)<=15)};jrSave();jrDraw();
  try{
   const a=g.v==='10m'?agg10(await viaEx('klines',g.c,'5m',600)):await viaEx('klines',g.c,g.v,300);
   const sh=g.side==='SHORT';
@@ -3415,7 +3416,7 @@ async function jrAdd(g,r,roi,pnl){
   let q=a.findIndex((b,i)=>i>=f&&(r.why==='SL'?(sh?b.h>=r.x:b.l<=r.x):r.why==='TP'?i>f&&(sh?b.l<=r.x:b.h>=r.x):b.c===r.x));
   if(q<0)q=a.length-1;
   e.end=a[q].t;
-  e.a=a.slice(0,q+15).slice(-400).map(b=>[b.t,b.o,b.h,b.l,b.c,b.v]);
+  e.a=a.slice(0,q+15).slice(-300).map(b=>[b.t,b.o,b.h,b.l,b.c,b.v]);
   jrSave();jrDraw();
  }catch(err){}
 }
@@ -3437,9 +3438,9 @@ function jrNote(e){
 }
 function jrDraw(){
  const el=$('jr');if(!el)return;
- const win=jrList.filter(e=>e.pnl>0).length,sum=jrList.reduce((s,e)=>s+e.pnl,0);
- $('jrSum').textContent=jrList.length?win+' lời · '+(jrList.length-win)+' lỗ · tổng '+(sum>=0?'+':'')+sum.toFixed(2):'';
- el.innerHTML=jrList.length?jrList.map((e,i)=>'<div class="pr" data-i="'+i+'" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><span>'+logo(e.c,'s')+' <b>'+jrEsc(e.c)+'</b> '+e.side+' '+e.v+' <small class="dim">'+jrTime(e.at)+'</small></span><b class="'+(e.pnl>0?'up':'dn')+'">'+e.why+' '+(e.roi>=0?'+':'')+e.roi.toFixed(1)+'%</b></div>').join(''):'<div class="pr dim">Chưa có lệnh đã khớp nào đóng</div>';
+ const L=jrList.filter(e=>e.v===iv),win=L.filter(e=>e.pnl>0).length,sum=L.reduce((s,e)=>s+e.pnl,0);
+ $('jrSum').textContent=iv+(L.length?' · '+win+' lời · '+(L.length-win)+' lỗ · tổng '+(sum>=0?'+':'')+sum.toFixed(2):'');
+ el.innerHTML=L.length?L.map(e=>'<div class="pr" data-i="'+jrList.indexOf(e)+'" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><span>'+logo(e.c,'s')+' <b>'+jrEsc(e.c)+'</b> '+e.side+' '+e.v+' <small class="dim">'+jrTime(e.at)+'</small></span><b class="'+(e.pnl>0?'up':'dn')+'">'+e.why+' '+(e.roi>=0?'+':'')+e.roi.toFixed(1)+'%</b></div>').join(''):'<div class="pr dim">Chưa có lệnh đã khớp nào đóng ở khung này</div>';
 }
 var jrRep=null;
 function jrExit(reload){
