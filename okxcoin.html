@@ -3531,7 +3531,7 @@ async function jrFlush(){var s=jrSess();if(!s||!jrPend.length)return;
   batch.forEach(function(k){var e=jrList.find(function(x){return x.k===k});if(e)items.push({k:k,v:JSON.stringify(jrTrim(e))})});
   try{var r=await s.T.api('/jr/sync',{token:s.t,items:items});if(!r||r.error)return}catch(err){return}
   jrPend=jrPend.filter(function(k){return batch.indexOf(k)<0});jrPendSave();
-  if(jrPend.length)jrFlush();
+  if(jrPend.length)jrFlush();else jrCount();
 }
 function jrMerge(items){var have={};jrList.forEach(function(e){have[e.k]=1});
   items.forEach(function(it){if(it&&it.k&&!have[it.k]){delete it._seq;jrList.push(it);have[it.k]=1}});
@@ -3540,8 +3540,10 @@ function jrMerge(items){var have={};jrList.forEach(function(e){have[e.k]=1});
 async function jrPull(first){var s=jrSess();if(!s)return;
   if(first)jrList.forEach(function(e){jrMark(e.k)});
   try{var r=await s.T.api('/jr/list',{token:s.t,limit:50});if(!r||r.error)return;jrMerge(r.items||[]);jrCursor=r.next||null}catch(err){return}
-  jrDraw();jrFlush();
+  jrDraw();jrFlush();jrCount();
 }
+var jrSrvN=null;
+async function jrCount(){var s=jrSess();if(!s)return;try{var r=await s.T.api('/jr/count',{token:s.t});if(r&&typeof r.n==='number'){jrSrvN=r.n;jrDraw()}}catch(err){}}
 async function jrPullMore(){var s=jrSess();if(!s||!jrCursor)return;
   try{var r=await s.T.api('/jr/list',{token:s.t,limit:50,before:jrCursor});if(!r||r.error)return;jrMerge(r.items||[]);jrCursor=r.next||null}catch(err){return}
   jrDraw();
@@ -3552,7 +3554,7 @@ function jrSwitch(u){try{jrSave()}catch(e){}
   JRKEY=u?JRBASE+'_u_'+u:JRBASE;
   try{jrList=JSON.parse(localStorage.getItem(JRKEY))||[]}catch(e){jrList=[]}
   try{jrPend=JSON.parse(localStorage.getItem(JRKEY+'Pend'))||[]}catch(e){jrPend=[]}
-  jrCursor=null;jrDraw();
+  jrCursor=null;jrSrvN=null;jrDraw();
 }
 setInterval(function(){var s=jrSess(),m=window.TT?window.TT.me():null;
   if(s&&!m)return;                      /* có token nhưng chưa biết tên tài khoản: chờ, không gửi dữ liệu nào */
@@ -3582,6 +3584,7 @@ function jrDraw(){
  $('jrSum').textContent=iv+(L.length?' · '+win+' lời · '+(L.length-win)+' lỗ · tổng '+(sum>=0?'+':'')+sum.toFixed(2):'');
  el.innerHTML=L.length?L.map(e=>'<div class="pr" data-i="'+jrList.indexOf(e)+'" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><span>'+logo(e.c,'s')+' <b>'+jrEsc(e.c)+'</b> '+e.side+' '+e.v+' <small class="dim">'+jrTime(e.at)+'</small>'+repTag(e.c,e.v,e.side,e.ck)+'</span><b class="'+(e.pnl>0?'up':'dn')+'">'+e.why+' '+(e.roi>=0?'+':'')+e.roi.toFixed(1)+'%</b></div>').join(''):'<div class="pr dim">Chưa có lệnh đã khớp nào đóng ở khung này</div>';
  if(jrCursor&&L.length)el.insertAdjacentHTML('beforeend','<div class="pr"><button type="button" id="jrMore" class="btn">Xem thêm</button></div>');
+ if(jrSrvN!=null)el.insertAdjacentHTML('afterbegin','<div class="pr dim">Server đã lưu: '+jrSrvN+' lệnh · máy: '+jrList.length+' lệnh</div>');
 }
 var jrRep=null;
 function jrExit(reload){
