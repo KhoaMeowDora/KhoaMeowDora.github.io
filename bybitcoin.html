@@ -855,7 +855,7 @@ showSw:true,swBull:'All',swBullC:'#089981',swBear:'All',swBearC:'#F23645',swSize
 iob:true,iobN:2,sob:false,sobN:2,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,obLbl:true,obLblPos:'center',obLblSize:'tiny',obLblF:'auto',iobTxt:'OB nội bộ',sobTxt:'OB swing',iobLblC:'#ffffff',sobLblC:'#ffffff',
 eq:true,eqLen:3,eqThr:0.1,eqSize:'tiny',fvg:false,fvgAuto:true,fvgTf:'',fvgBullC:'#00ff68',fvgBearC:'#ff0008',fvgT:70,fvgExt:1,
 dOn:false,dSt:'solid',dC:'#2157f3',wOn:false,wSt:'solid',wC:'#2157f3',mOn:false,mSt:'solid',mC:'#2157f3',
-zones:true,zPC:'#F23645',zEC:'#878b94',zDC:'#089981',candlePlot:true,lw:1,
+zones:true,zPC:'#F23645',zEC:'#878b94',zDC:'#089981',zPremTxt:'Premium',zEqTxt:'Equilibrium',zDiscTxt:'Discount',zLblSize:'small',zLblF:'auto',zPLblC:'#F23645',zELblC:'#878b94',zDLblC:'#089981',candlePlot:true,lw:1,
 vis:{min:{on:true,lo:1,hi:59},hour:{on:true,lo:1,hi:24},day:{on:true,lo:1,hi:366}}};
 const smcClone=o=>JSON.parse(JSON.stringify(o));
 function smcMerge(d){const o=smcClone(SMC_DEF);if(d){for(const k in d){if(k==='vis'&&d.vis){for(const u in o.vis)Object.assign(o.vis[u],d.vis[u]||{})}else if(k in o)o[k]=d[k]}}return o}
@@ -989,14 +989,14 @@ function smcDraw(g,c){
  const SZ={tiny:9,small:11,normal:13,big:17,superbig:22},FF='px '+fIn(FNUN),last=n-1,xr=X(last+20);
  const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
  const ln=(x1,y1,x2,y2,col,dash)=>{g.strokeStyle=col;g.lineWidth=P.lw;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
- const tx=(s,x,y,col,sz,up,a)=>{const fs=SZ[sz];g.font=fpre('In')+fs+FF;g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
+ const tx=(s,x,y,col,sz,up,a,ff)=>{const fs=SZ[sz];g.font=fpre('In')+fs+(ff?'px '+ff:FF);g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
  const bx=(x1,y1,x2,y2,fill,stk)=>{const x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);g.fillStyle=fill;g.fillRect(x,y,w,h);if(stk){g.strokeStyle=stk;g.lineWidth=1;g.strokeRect(x,y,w,h)}};
  const bull=mono?MB:P.swBullC,bear=mono?MR:P.swBearC;
  const t=R.tr;
  if(P.zones&&t.top!=null&&t.bot!=null){
   const tp=t.top,bt=t.bot,x0=X(t.idx),pc=mono?MR:P.zPC,dc=mono?MB:P.zDC,mid=X(Math.round(.5*(t.idx+last)));
   bx(x0,Y(tp),W,Y(.95*tp+.05*bt),al(pc,.2));bx(x0,Y(.525*tp+.475*bt),W,Y(.525*bt+.475*tp),al(P.zEC,.2));bx(x0,Y(.95*bt+.05*tp),W,Y(bt),al(dc,.2));
-  tx('Premium',mid,Y(tp),pc,'small',true);tx('Equilibrium',W-4,Y((tp+bt)/2),P.zEC,'small',true,'right');tx('Discount',mid,Y(bt),dc,'small',false);
+  const zlS=P.zLblSize,zlF=P.zLblF==='mono'?FMONO:P.zLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':null;tx(P.zPremTxt,mid,Y(tp),mono?MR:P.zPLblC,zlS,true,undefined,zlF);tx(P.zEqTxt,W-4,Y((tp+bt)/2),mono?MR:P.zELblC,zlS,true,'right',zlF);tx(P.zDiscTxt,mid,Y(bt),mono?MB:P.zDLblC,zlS,false,undefined,zlF);
  }
  if(P.fvg)R.fvg.forEach(f=>{if(!f.alive)return;const cc=mono?(f.bias===1?MB:MR):(f.bias===1?P.fvgBullC:P.fvgBearC);bx(X(f.l),Y(f.top),X(f.r),Y(f.bot),al(cc,1-P.fvgT/100))});
  ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
@@ -1029,7 +1029,7 @@ const SR=[
 ['h','EQH/EQL'],['k','eq','Equal High/Low'],['n','eqLen','Bars Confirmation',1,50],['n','eqThr','Threshold',0,0.5,0.1],['s','eqSize','Label Size',SZS],
 ['h','FAIR VALUE GAPS'],['k','fvg','Fair Value Gaps'],['k','fvgAuto','Auto Threshold'],['s','fvgTf','Timeframe',[['','Chart'],['5m','5 phút'],['15m','15 phút'],['1h','1 giờ'],['4h','4 giờ'],['1d','1 ngày']]],['o','fvgBullC','Bullish FVG'],['o','fvgBearC','Bearish FVG'],['n','fvgT','FVG Transparency (%)',0,100],['n','fvgExt','Extend FVG',0,50],
 ['h','HIGHS & LOWS MTF'],['L','dOn','Daily','dSt','dC'],['L','wOn','Weekly','wSt','wC'],['L','mOn','Monthly','mSt','mC'],
-['h','PREMIUM & DISCOUNT ZONES'],['k','zones','Premium/Discount Zones'],['o','zPC','Premium Zone'],['o','zEC','Equilibrium Zone'],['o','zDC','Discount Zone']];
+['h','PREMIUM & DISCOUNT ZONES'],['k','zones','Premium/Discount Zones'],['o','zPC','Premium Zone'],['o','zEC','Equilibrium Zone'],['o','zDC','Discount Zone'],['t','zPremTxt','Chữ nhãn Premium'],['t','zEqTxt','Chữ nhãn Equilibrium'],['t','zDiscTxt','Chữ nhãn Discount'],['s','zLblSize','Cỡ chữ nhãn vùng',SZS],['s','zLblF','Font nhãn vùng',[['auto','Theo Font chỉ báo'],['round','Tròn (Fredoka)'],['mono','Đơn cách']]],['o','zPLblC','Màu nhãn Premium'],['o','zELblC','Màu nhãn Equilibrium'],['o','zDLblC','Màu nhãn Discount']];
 const SR2=[['h','NẾN (Candle)'],['k','candlePlot','Candle (tô nến theo xu hướng, cần bật Color Candles)'],['h','ĐƯỜNG & NHÃN'],['n','lw','Độ dày đường',1,4]];
 function smcRows(rows){
  const sel=(k,o)=>'<select data-k="'+k+'">'+o.map(x=>{const a=Array.isArray(x);return '<option value="'+(a?x[0]:x)+'">'+(a?x[1]:x)+'</option>'}).join('')+'</select>';
