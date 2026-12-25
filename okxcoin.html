@@ -2341,8 +2341,11 @@ function syncModal(){syncInd();cInit();syncChartUI();syncSet();$('n_on').checked
 let SNAP=null;
 function openSettings(){SNAP=snapState();syncModal();$('setModal').style.display='flex'}
 function closeSettings(keep){
- if(keep)saveSettings();else if(SNAP){restoreState(SNAP);saveSettings()}
- SNAP=null;syncModal();$('setModal').style.display='none';drawChart();renderAlerts();
+ try{if(keep)saveSettings();else if(SNAP){restoreState(SNAP);saveSettings()}}catch(e){alert('Lỗi lưu cài đặt: '+e.message)}
+ SNAP=null;
+ try{syncModal()}catch(e){alert('Lỗi đồng bộ cài đặt: '+e.message)}
+ $('setModal').style.display='none';
+ try{drawChart();renderAlerts()}catch(e){alert('Lỗi vẽ biểu đồ: '+e.message)}
 }
 $('openSet').onclick=openSettings;
 $('setModal').addEventListener('input',saveSettings);      /* lưu ngay mỗi lần đổi: tải lại trang giữa chừng vẫn không mất */
