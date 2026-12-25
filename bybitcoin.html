@@ -823,7 +823,24 @@ function ldash(){return CHART.gridStyle==='solid'?[]:CHART.gridStyle==='dashed'?
 /* vị thế Mua/Bán trên biểu đồ */
 const POS_DEF={on:true,line:'#6b6a66',lw:1,ls:'solid',stop:'#e5484d',sa:18,target:'#12a594',ta:18,tc:'#ffffff',ts:11,labels:true,diff:false,pct:false,roi:true,rr:false,compact:true,always:true,bs:'solid',bw:1.5,bsl:'#e5484d',btp:'#12a594',bo:100,el:true};
 const POS={...POS_DEF};
-function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,smc:SMC,ict:ICT,pos:POS}))}catch(e){}}
+function saveSettings(){try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,smc:SMC,ict:ICT,pos:POS}))}catch(e){}csSchedule()}
+/* Cài đặt biểu đồ dùng chung qua Worker: ai cũng đọc được; chỉ tài khoản MeowThienDe lưu được (Worker tự kiểm tra). */
+var CS_TIMER=null;
+function csCfg(){return{candle:CANDLE,plan:PLAN,chart:CHART,ind:IND,smc:SMC,ict:ICT}}
+function csSchedule(){if(!tok||!me||String(me.name).toLowerCase()!=='meowthiende')return;clearTimeout(CS_TIMER);CS_TIMER=setTimeout(function(){api('/caidat',{token:tok,slot:'coin',cfg:csCfg()}).catch(function(){})},1500)}
+function csApply(d){if(!d||!d.smc)return;try{
+  if(d.candle)Object.assign(CANDLE,d.candle);
+  if(d.plan!=null)PLAN=d.plan;
+  if(d.chart)Object.assign(CHART,d.chart);
+  if(d.ind)IND=mergeInd(d.ind);
+  SMC=smcMerge(d.smc);
+  if(d.ict)ICT=ictMerge(d.ict);
+  applyUiFont();SV++;IV++;
+  try{localStorage.setItem('coinSettings',JSON.stringify({candle:CANDLE,plan:PLAN,chart:CHART,noti:NOTI,sim:SIM,ind:IND,smc:SMC,ict:ICT,pos:POS}))}catch(e){}
+  if(typeof syncInd==='function')syncInd();
+  drawChart();
+}catch(e){}}
+setTimeout(function(){fetch(API+'/caidat?k=coin',{cache:'no-store'}).then(function(r){return r.json()}).then(csApply).catch(function(){})},0);
 function loadSettings(){
  try{
   const d=JSON.parse(localStorage.getItem('coinSettings')||'null');
@@ -3363,8 +3380,7 @@ if(!API)return;
 var K='tt_token',tok='',me=null,cur='',F={};
 try{tok=localStorage.getItem(K)||''}catch(e){}
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var ALIAS={kingtobis:{n:'HoangThieuGia',t:'SátThủMàngTrinh'},HoangThieuGia:{n:'HoangThieuGia',t:'SátThủMàngTrinh'}};   /* ten hien thi + danh hieu tim (khong nhap nhay) */
-var nm=function(n){var a=ALIAS[n],dn=a?a.n:n;return '<b class="tt-nm">'+esc(dn)+'</b>'+(n==='MeowThienDe'?' <span class="tt-adm">Admin</span>':'')+(a?' <span class="tt-title">'+esc(a.t)+'</span>':'')};
+var nm=function(n,t){return '<b class="tt-nm">'+esc(n)+'</b>'+(n==='MeowThienDe'?' <span class="tt-adm">Admin</span>':'')+(t?' <span class="tt-title">'+esc(t)+'</span>':'')};
 var box=document.createElement('div');box.id='tt-box';
 var an=document.querySelector('.xtabs');
 if(an)an.after(box);else(document.querySelector('.app')||document.body).prepend(box);
@@ -3378,19 +3394,19 @@ function api(p,b){return fetch(API+p,b?{method:'POST',headers:{'content-type':'a
 function offTxt(sec){var m=Math.max(1,Math.floor(sec/60));if(m<60)return m+' phút';var h=Math.floor(m/60);return h<24?h+' giờ':Math.floor(h/24)+' ngày'}
 function lists(d){
  if(!d.board)return;
- document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li>'+nm(u.name)+' · '+esc(u.label)+'</li>'}).join('')||'<li>Chưa có ai</li>';
+ document.getElementById('tt-bl').innerHTML=d.board.map(function(u){return'<li>'+nm(u.name,u.title)+' · '+esc(u.label)+'</li>'}).join('')||'<li>Chưa có ai</li>';
  document.getElementById('tt-os').textContent='Đạo hữu ('+d.count+' online)';
  var P=d.players||d.online||[];
  document.getElementById('tt-ol').innerHTML=P.map(function(u){var on=d.players?u.ago<90:true;
-  return'<li>'+nm(u.name)+' <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
+  return'<li>'+nm(u.name,u.title)+' <small>'+esc(u.label)+'</small> '+(on?'<span class="tt-on">● online</span>':'<span class="tt-off">off '+offTxt(u.ago)+'</span>')+'</li>'}).join('')||'<li>Chưa có ai</li>';
 }
 function drawHead(){
  var key=me?me.name+'|'+me.label+'|'+me.pct:'out';if(key===cur)return;cur=key;
  if(me){
-  head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button>'+(me.name.toLowerCase()==='meowthiende'?' <button type="button" class="tt-x" id="tt-rn">Đổi tên</button>':'')+'</div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
+  head.innerHTML='<div class="tt-c"><div class="tt-top"><div>Xin chào, '+nm(me.name,me.title)+' <button type="button" class="tt-x" id="tt-out">Đăng xuất</button>'+(me.name.toLowerCase()==='meowthiende'?' <button type="button" class="tt-x" id="tt-rn">Đổi tên</button>':'')+'</div><div class="tt-lvl">Cấp tu vi: <b>'+esc(me.label)+'</b></div></div><div class="tt-bar"><i style="width:'+me.pct+'%"></i></div>'+
    '<div class="tt-d">Đã tu luyện '+me.days+' ngày'+(me.next?' · còn '+me.next+' ngày nữa để đột phá':' · đã đạt đỉnh')+'</div></div>';
   document.getElementById('tt-out').onclick=function(){var t=tok;setTok('');me=null;api('/logout',{token:t}).catch(function(){});drawHead()};
-  var rn=document.getElementById('tt-rn');if(rn)rn.onclick=function(){var from=prompt('Tên cũ cần đổi:','kingtobis');if(!from)return;var to=prompt('Tên mới:','HoangThieuGia');if(!to)return;api('/admin/rename',{token:tok,from:from,to:to}).then(function(d){alert(d.error?d.error:'Đã đổi tên thành '+d.name)}).catch(function(){alert('Không kết nối được máy chủ')})};
+  var rn=document.getElementById('tt-rn');if(rn)rn.onclick=function(){var from=prompt('Tên cũ cần đổi:','');if(!from)return;var to=prompt('Tên mới:','');if(!to)return;api('/admin/rename',{token:tok,from:from,to:to}).then(function(d){alert(d.error?d.error:'Đã đổi tên thành '+d.name)}).catch(function(){alert('Không kết nối được máy chủ')})};
  }else{
   head.innerHTML='<div class="tt-c"><div class="tt-t">Đăng nhập tu tiên</div><input id="tt-n" placeholder="Tên đạo hữu" maxlength="16" autocomplete="username">'+
    '<div class="tt-pw"><input id="tt-p" type="password" placeholder="Mật khẩu (từ 6 ký tự)" autocomplete="current-password"><button type="button" class="tt-eye" id="tt-eye" aria-label="Hiện mật khẩu">'+EYE+'</button></div><div class="tt-m" id="tt-m"></div>'+
