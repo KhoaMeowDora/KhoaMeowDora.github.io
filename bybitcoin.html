@@ -852,7 +852,7 @@ function lblFit(g,s,x,y,up,a,fs){
 /* ===== LuxAlgo Smart Money Concepts (chuyển từ Pine v5) ===== */
 const SMC_DEF={on:true,mode:'Historical',style:'Colored',trend:false,showInt:true,intBull:'All',intBullC:'#089981',intBear:'All',intBearC:'#F23645',conf:false,intSize:'tiny',
 showSw:true,swBull:'All',swBullC:'#089981',swBear:'All',swBearC:'#F23645',swSize:'small',showPts:false,ptsLen:50,showHL:false,
-iob:true,iobN:2,sob:false,sobN:2,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,
+iob:true,iobN:2,sob:false,sobN:2,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,obLbl:true,obLblPos:'center',obLblSize:'tiny',obLblF:'auto',iobTxt:'OB nội bộ',sobTxt:'OB swing',iobLblC:'#ffffff',sobLblC:'#ffffff',
 eq:true,eqLen:3,eqThr:0.1,eqSize:'tiny',fvg:false,fvgAuto:true,fvgTf:'',fvgBullC:'#00ff68',fvgBearC:'#ff0008',fvgT:70,fvgExt:1,
 dOn:false,dSt:'solid',dC:'#2157f3',wOn:false,wSt:'solid',wC:'#2157f3',mOn:false,mSt:'solid',mC:'#2157f3',
 zones:true,zPC:'#F23645',zEC:'#878b94',zDC:'#089981',candlePlot:true,lw:1,
@@ -1002,7 +1002,8 @@ function smcDraw(g,c){
  ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
   R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>{
    const cc=mono?(o.bias===-1?MR:MB):inl?(o.bias===-1?P.iobBearC:P.iobBullC):(o.bias===-1?P.sobBearC:P.sobBullC),f=al(cc,1-P.obT/100);
-   bx(X(o.i),Y(o.hi),W,Y(o.lo),f,inl?null:f)})});
+   bx(X(o.i),Y(o.hi),W,Y(o.lo),f,inl?null:f);
+    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';g.fillText(inl?P.iobTxt:P.sobTxt,ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,(Y(o.hi)+Y(o.lo))/2);g.textBaseline='alphabetic'}})});
  R.lv.forEach(v=>[[v.top,v.ti,'H'],[v.bot,v.bi,'L']].forEach(([p,ix,s])=>{const y=Y(p);ln(X(ix),y,xr,y,v.c,v.dash);tx(v.lb+s,Math.min(xr,W-4),y,v.c,'small',true,'right')}));
  R.st.forEach(s=>{
   if(X(s.b)<0||X(s.a)>W)return;
@@ -1023,7 +1024,8 @@ const SR=[
 ['h','REAL TIME INTERNAL STRUCTURE'],['k','showInt','Show Internal Structure'],['s','intBull','Bullish Structure',FSS,'intBullC'],['s','intBear','Bearish Structure',FSS,'intBearC'],['k','conf','Confluence Filter'],['s','intSize','Internal Label Size',SZS],
 ['h','REAL TIME SWING STRUCTURE'],['k','showSw','Show Swing Structure'],['s','swBull','Bullish Structure',FSS,'swBullC'],['s','swBear','Bearish Structure',FSS,'swBearC'],['s','swSize','Swing Label Size',SZS],['k','showPts','Show Swings Points','ptsLen',10,500],['k','showHL','Show Strong/Weak High/Low'],
 ['h','ORDER BLOCKS'],['k','iob','Internal Order Blocks','iobN',1,20],['k','sob','Swing Order Blocks','sobN',1,20],['s','obFilter','Order Block Filter',[['Atr','Atr'],['Cumulative Mean Range','Cumulative Mean Range']]],['s','obMit','Order Block Mitigation',['Close','High/Low']],
-['o','iobBullC','Internal Bullish OB'],['o','iobBearC','Internal Bearish OB'],['o','sobBullC','Bullish OB'],['o','sobBearC','Bearish OB'],['n','obT','OB Transparency (%)',0,100],
+['k','obLbl','Nhãn chữ trên OB'],['t','iobTxt','Chữ nhãn OB nội bộ'],['t','sobTxt','Chữ nhãn OB swing'],['s','obLblPos','Vị trí nhãn OB',[['center','Giữa đường vẽ'],['start','Trước (đầu) đường vẽ'],['end','Cuối đường vẽ']]],['s','obLblSize','Cỡ chữ nhãn OB',SZS],['s','obLblF','Font nhãn OB',[['auto','Theo Font chỉ báo'],['round','Tròn (Fredoka)'],['mono','Đơn cách']]],['o','iobLblC','Màu nhãn OB nội bộ'],['o','sobLblC','Màu nhãn OB swing'],
+ ['o','iobBullC','Internal Bullish OB'],['o','iobBearC','Internal Bearish OB'],['o','sobBullC','Bullish OB'],['o','sobBearC','Bearish OB'],['n','obT','OB Transparency (%)',0,100],
 ['h','EQH/EQL'],['k','eq','Equal High/Low'],['n','eqLen','Bars Confirmation',1,50],['n','eqThr','Threshold',0,0.5,0.1],['s','eqSize','Label Size',SZS],
 ['h','FAIR VALUE GAPS'],['k','fvg','Fair Value Gaps'],['k','fvgAuto','Auto Threshold'],['s','fvgTf','Timeframe',[['','Chart'],['5m','5 phút'],['15m','15 phút'],['1h','1 giờ'],['4h','4 giờ'],['1d','1 ngày']]],['o','fvgBullC','Bullish FVG'],['o','fvgBearC','Bearish FVG'],['n','fvgT','FVG Transparency (%)',0,100],['n','fvgExt','Extend FVG',0,50],
 ['h','HIGHS & LOWS MTF'],['L','dOn','Daily','dSt','dC'],['L','wOn','Weekly','wSt','wC'],['L','mOn','Monthly','mSt','mC'],
@@ -1038,6 +1040,7 @@ function smcRows(rows){
   let L,Rt='';
   if(t==='s'){L=r[2];Rt=sel(r[1],r[3])+(r[4]?' '+col(r[4]):'')}
   else if(t==='k'){L=chk(r[1],r[2]);Rt=r[3]?num(r[3],r[4],r[5]):''}
+  else if(t==='t'){L=r[2];Rt='<input type="text" data-k="'+r[1]+'" maxlength="20" style="width:130px">'}
   else if(t==='o'){L=r[2];Rt=col(r[1])}
   else if(t==='n'){L=r[2];Rt=num(r[1],r[3],r[4],r[5])}
   else{L=chk(r[1],r[2]);Rt=sel(r[3],LST)+' '+col(r[4])}
@@ -3417,7 +3420,6 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)poll
  sel.addEventListener('change',paint);paint();
 })();
 </script>
-<script src="caidat.js?v=1"></script>
 <script>
 /* thu phóng kiểu Chrome cho riêng biểu đồ nến: chữ, nến, đường kẻ cùng to/nhỏ */
 (()=>{
