@@ -13,7 +13,7 @@ Yêu cầu của chủ dự án:
    Không thêm dropdown hay bảng trùng lặp.
 2. Biểu đồ chỉ hiện lớp cần thiết cho từng khung giờ (xem smcEff, ictEff).
    Mặc định không vẽ mọi thứ. Trên biểu đồ chỉ có: BOS/CHoCH, OB còn hiệu lực,
-   LQ gần nhất, EQH/EQL gần nhất, killzone (khung ≤1h), một kế hoạch lệnh.
+   LQ gần nhất, EQH/EQL gần nhất, killzone (khung ≤15m), một kế hoạch lệnh.
 3. Mọi lựa chọn (màu nến, bật/tắt chỉ báo và từng lớp con, kế hoạch lệnh)
    phải được LƯU trên máy (localStorage key 'coinSettings') và đọc lại khi mở trang.
 4. Số nến hiển thị mặc định: 120 (thu phóng được 10–300 bằng chụm 2 ngón, lăn chuột hoặc nút +/−). App tải tải 500–1000 nến/khung từ OKX (giới hạn API). Chỉ dùng MỘT nguồn dữ liệu: OKX (USDT perpetual swap). Danh sách coin lấy trực tiếp từ OKX (hàm buildUni/fillSym): toàn bộ coin USDT perpetual xếp theo khối lượng 24h, có ô tìm; bảng giá dùng 12 coin đầu (COINS); quét Lệnh Đẹp dùng top SCAN_TOP coin (chỉnh trong tab Thông báo); "Chạy tất cả coin" của backtest dùng top N (ô bt_top, mặc định 20, tối đa 50).
@@ -58,6 +58,22 @@ Nguyên tắc khi sửa:
   (s_plan, s_sim, smcOn, ictOn, smcSet, ictSet, c_bu…c_kd, cReset, bS).
 - Sau khi sửa, kiểm tra cú pháp JS và cân bằng thẻ HTML.
 - Chưa được kiểm chứng trên trình duyệt thật; các ngưỡng (RR, ATR, 20 nến, 12%...) là lựa chọn ban đầu.
+=====================================================================
+=====================================================================
+PHÂN LOẠI KHI SỬA (quy định của chủ dự án, bắt buộc đọc)
+=====================================================================
+Code chia làm 2 phần. Mỗi hàm được đánh dấu bằng một dòng chú thích ngay phía trên:
+  [LOGIC APP]  = logic tín hiệu, phân tích, backtest, giả lập lệnh.
+                 KHÔNG SỬA khi chưa có cho phép của chủ dự án.
+                 Nếu cần sửa, phải HỎI CHỦ DỰ ÁN TRƯỚC, nêu rõ sửa gì và vì sao.
+  [HIỂN THỊ]   = vẽ biểu đồ, công tắc, màu, nhãn, bố cục.
+                 Được sửa thoải mái khi lỗi hiển thị, không cần hỏi trước.
+Lưu ý cho AI: đừng suy ra phần nào là logic từ tên biến. Hãy đọc dòng đánh dấu.
+Nếu một thay đổi hiển thị lại chạm vào biến logic (ví dụ điểm, ngưỡng, RR, trạng thái
+LỆNH ĐẸP/CHỜ, kết quả backtest), coi là LOGIC và hỏi trước.
+Chính sách killzone (đã chốt): điểm và tiêu chí Lệnh đẹp chỉ áp dụng khung ≤15m;
+khung 1H chỉ VẼ killzone, không cộng điểm và không thêm tiêu chí.
+Trong danh sách tín hiệu, dòng killzone trên 1H giữ mức điểm cũ (50 trong killzone, 8 ngoài).
 =====================================================================
 -->
 
@@ -876,7 +892,8 @@ function smcOk(){
  if(!m)return true;const v=SMC.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
 }
 /* lớp hiển thị theo khung (quy tắc của app): khung thấp chỉ cấu trúc + OB nội bộ; 1h–4h cấu trúc + OB swing; khung ngày thêm Premium/Discount */
-function smcEff(){const low=['1m','5m','10m','15m','30m'].includes(iv),day=iv==='1d';return Object.assign({},SMC,{showInt:SMC.showInt,iob:low&&SMC.iob,showSw:!low&&SMC.showSw,sob:!low&&SMC.sob,zones:day&&SMC.zones})}
+/* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
+function smcEff(){const low=['1m','5m','10m','15m','30m'].includes(iv),day=iv==='1d';return Object.assign({},SMC,{showInt:SMC.showInt,iob:low&&SMC.iob,showSw:!low&&SMC.showSw,sob:!low&&SMC.sob,zones:SMC.zones||(ICT.on&&ICT.pd)})}
 function smcCompute(){
  const P=smcEff(),n=ALL.length;if(n<12)return null;
  const O=[],H=[],L=[],C=[],T=[];ALL.forEach(k=>{O.push(k.o);H.push(k.h);L.push(k.l);C.push(k.c);T.push(k.t)});
@@ -1078,7 +1095,7 @@ function smcUI(){
 }
 if(typeof document!=='undefined')smcUI();
 /* ===== LuxAlgo ICT Concepts (chuyển từ Pine v5) ===== */
-const ICT_DEF={on:true,mode:'Present',lblSize:'tiny',showMS:false,len:5,iMSS:false,cMSSbl:'#00e6a1',cMSSbr:'#e60400',iBOS:false,cBOSbl:'#00e6a1',cBOSbr:'#e60400',
+const ICT_DEF={on:true,pd:false,mode:'Present',lblSize:'tiny',showMS:false,len:5,iMSS:false,cMSSbl:'#00e6a1',cMSSbr:'#e60400',iBOS:false,cBOSbl:'#00e6a1',cBOSbr:'#e60400',
 sDispl:false,sVimbl:false,visVim:2,cVimbl:'#06b2d0',
 showOB:false,length:10,showBull:1,showBear:1,useBody:true,bullCss:'#3e89fa',bullBrkCss:'#4785f9',bearCss:'#FF3131',bearBrkCss:'#f9ff57',showLabels:false,
 showLq:false,margin:4,visLiq:2,cLIQ_B:'#fa451c',cLIQ_S:'#1ce4fa',
@@ -1100,7 +1117,9 @@ function tzMin(t,tz){const f=_tzf[tz]||(_tzf[tz]=new Intl.DateTimeFormat('en-GB'
 function inSes(m,ses){const r=/^(\d\d)(\d\d)-(\d\d)(\d\d)$/.exec(ses||'');if(!r)return false;const a=+r[1]*60+ +r[2],b=+r[3]*60+ +r[4];return a<=b?(m>=a&&m<b):(m>=a||m<b)}
 
 /* killzone chỉ hiện khung 15m trở xuống (quy tắc của app) */
+/* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
 function ictEff(){return Object.assign({},ICT)}
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function ictCompute(){
  const P=ictEff(),n=ALL.length;if(n<30)return null;
  const O=[],H=[],L=[],C=[],T=[],mx=[],mn=[],bd=[];
@@ -1136,7 +1155,7 @@ function ictCompute(){
  const swapOB={os:0,top:{y:null,x:null,crossed:false},btm:{y:null,x:null,crossed:false}};
  const bullOB=[],bearOB=[];let pBl=0,pBr=0;
  const imU=[],imD=[];let friCp=null,friCi=null,prevDow=null;
- const kzOn=P.showKZ&&KZ_TF.includes(iv);
+ const kzOn=P.showKZ&&KZ_DRAW.includes(iv);
  for(let i=0;i<n;i++){
   /* --- zigzag + liquidity + MSS/BOS --- */
   const m=atr[i]!=null?atr[i]/a:null;
@@ -1290,6 +1309,7 @@ function ictGet(){
  if(k!==IK||(L.c!==IKC&&Date.now()-IKT>1500)){IK=k;IKC=L.c;IKT=Date.now();try{IM=ictCompute()}catch(e){IM=null;console.error(e)}}
  return IM;
 }
+/* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
 function ictDraw(g,c){
  if(!ictOk())return;const R=ictGet();if(!R)return;
  const P=ictEff(),n=ALL.length,{start,step,W,H,TP,Y}=c,X=i=>(i-start)*step+step/2,last=n-1;
@@ -1363,7 +1383,7 @@ const IR=[
 ['P','cFVGbl','Bullish FVG / Break','cFVGblBR'],['P','cFVGbr','Bearish FVG / Break','cFVGbrBR'],
 ['h','NWOG/NDOG'],['W','iNWOG','NWOG','cNWOG1','cNWOG2','maxNWOG'],['W','iNDOG','NDOG','cNDOG1','cNDOG2','maxNDOG'],
 ['h','FIBONACCI'],['s','iFib','Fibonacci between last',['FVG','BPR','OB','Liq','VI','NWOG','NONE']],['k','iExt','Extend lines'],
-['h','KILLZONES'],['k','showKZ','Show Killzones'],['T','showNy','New York','nySes','nyCss'],['T','showLdno','London Open','loSes','loCss'],['T','showLdnc','London Close','lcSes','lcCss'],['T','showAsia','Asian','asSes','asCss']];
+['h','PREMIUM & DISCOUNT'],['k','pd','Show Premium/Discount Zones'],['h','KILLZONES'],['k','showKZ','Show Killzones'],['T','showNy','New York','nySes','nyCss'],['T','showLdno','London Open','loSes','loCss'],['T','showLdnc','London Close','lcSes','lcCss'],['T','showAsia','Asian','asSes','asCss']];
 const IR2=[['h','ĐƯỜNG'],['n','lw','Độ dày đường',1,4]];
 function ictUI(){
  const M=$('ictModal'),VU=[['min','Phút','59'],['hour','Giờ','24'],['day','Ngày','366']];
@@ -1410,6 +1430,7 @@ function ictUI(){
 }
 if(typeof document!=='undefined')ictUI();
 /* tìm đỉnh/đáy: nến là đỉnh (đáy) khi cao (thấp) hơn L nến hai bên; chỉ xác nhận sau khi đủ L nến */
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function _smcStruct(a,L){
  const piv=smcPivList(a,L);
  const ev=[],obs=[];
@@ -1437,6 +1458,7 @@ function _smcStruct(a,L){
  return {ev,obs,trend,lastH,lastL};
 }
 /* quét thanh khoản: râu xuyên qua đỉnh/đáy pivot gần nhất rồi đóng cửa quay lại bên trong (lấy hết thanh khoản phía đó) */
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function _smcSweeps(a,L){
  const piv=smcPivList(a,L);
  const out=[];
@@ -1466,6 +1488,7 @@ function smcATR(a,p){
  return k>0?s/k:0;
 }
 /* EQH/EQL: hai đỉnh (đáy) gần bằng nhau trong biên 0.1 ATR tạo vùng thanh khoản; chỉ giữ vùng chưa bị phá */
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function _smcEQ(a){
  const thr=0.1*smcATR(a,14),piv=smcPivList(a,3),out=[];
  for(const H of [true,false]){
@@ -1488,12 +1511,15 @@ const KZ_ZONES=[
  {name:'New York',tz:'America/New_York',s:7,e:9,k:'ny',f:1,col:'rgba(255,93,0,.10)'},
  {name:'London Close',tz:'Europe/London',s:15,e:17,k:'lc',f:.8,col:'rgba(33,87,243,.08)'}];
 const KZ_FMT=KZ_ZONES.map(z=>new Intl.DateTimeFormat('en-GB',{timeZone:z.tz,hour:'2-digit',hour12:false}));
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function kzAt(t){
  const d=new Date(t);
  return KZ_ZONES.filter((z,i)=>{const h=+KZ_FMT[i].formatToParts(d).find(q=>q.type==='hour').value%24;return h>=z.s&&h<z.e});
 }
-/* KillZone chỉ là tiêu chí của khung ≤ 1h; trả về trạng thái tại thời điểm t (mặc định: bây giờ), null nếu khung lớn hơn */
-const KZ_TF=['1m','5m','10m','15m','30m','1h'];
+/* KillZone chỉ là tiêu chí của khung ≤ 15m; trả về trạng thái tại thời điểm t (mặc định: bây giờ), null nếu khung lớn hơn */
+const KZ_TF=['1m','5m','10m','15m','30m'];
+const KZ_DRAW=['1m','5m','10m','15m','30m','1h'];
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function kzStatus(f,t){
  if(!KZ_TF.includes(f))return null;
  const z=kzAt(t==null?Date.now():t);
@@ -1518,6 +1544,7 @@ function smcVI(a,i){
  return 0;
 }
 /* tính toán tín hiệu và kế hoạch giao dịch từ dữ liệu nến (dùng chung cho biểu đồ và bảng cảnh báo) */
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function _smcSetups(a){
  const n=a.length,L=a[n-1],px=L.c;
  const I=smcStruct(a,5),S=smcStruct(a,15);
@@ -1554,7 +1581,7 @@ function _smcSetups(a){
 
  }
  /* ---- logic pro trade ---- */
- const lowTF=KZ_TF.includes(iv);
+ const lowTF=['1m','5m','10m','15m','30m'].includes(iv);
  const HS=smcStruct(smcAgg(a,4),3).trend;               /* xu hướng khung lớn (gộp 4 nến) */
  let rHi=S.lastH?S.lastH.p:0,rLo=S.lastL?S.lastL.p:0;
  if(S.lastH&&S.lastL){
@@ -1656,7 +1683,7 @@ function _smcSetups(a){
   /* 9) killzone */
   const kz=kzAt(L.t);
   if(kz.length)push(50,'neu','Đang trong killzone '+kz.map(z=>z.name).join(', ')+' (giờ VN)');
-  else push(lowTF?18:8,'neu',lowTF?'Ngoài killzone (giờ VN)':'Killzone chỉ áp dụng cho khung 1h trở xuống');
+  else push(lowTF?18:8,'neu',lowTF?'Ngoài killzone (giờ VN)':'Killzone chỉ áp dụng cho khung 15m trở xuống');
   /* 10) Premium / Discount của biên swing hiện tại */
   if(hasRange){
    const pz=(px-rLo)/(rHi-rLo)*100;
@@ -1676,9 +1703,13 @@ function mcGet(a){
  let m=_MC.get(a);if(!m||m.sig!==sig){m={sig,v:{}};_MC.set(a,m)}
  return m.v;
 }
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function smcStruct(a,L){const v=mcGet(a),k='S'+L;return v[k]||(v[k]=_smcStruct(a,L))}
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function smcSweeps(a,L){const v=mcGet(a),k='W'+L;return v[k]||(v[k]=_smcSweeps(a,L))}
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function smcEQ(a){const v=mcGet(a);return v.Q||(v.Q=_smcEQ(a))}
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function smcSetups(a){const v=mcGet(a),k='T';return v[k]||(v[k]=_smcSetups(a))}
 /* nhãn gọn: nền màu, chữ trắng, nằm sát mép phải, không chồng lên nến */
 /* gộp f nến thành 1 nến khung lớn hơn (dùng để đọc xu hướng khung lớn) */
@@ -1752,6 +1783,7 @@ function lqDraw(g,start,end,step,W,Y){
 }
 /* ---- bảng cảnh báo: thẻ LONG/SHORT và danh sách tín hiệu ---- */
 /* thêm dòng "trend nhiều khung" (lấy từ bảng TREND HIỆN TẠI) vào danh sách ứng viên rồi cắt còn SIG_ROWS dòng */
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function sigWithTrend(rows){
  let all=rows.slice();
  try{
@@ -1768,6 +1800,7 @@ function sigWithTrend(rows){
  }catch(e){}
  return all.sort((x,y)=>y.pr-x.pr||x.k-y.k).slice(0,SIG_ROWS);
 }
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function renderAlerts(){
  const el=$('alerts');if(!el)return;
  if(ALL.length<40){LAST_ROWS=[];LAST_MARKS={};el.innerHTML='<div class="al-foot">Chờ đủ dữ liệu nến để tính cảnh báo…</div>';const b1=$('paperSec'),b2=$('paper');if(b1)b1.style.display='none';if(b2)b2.style.display='none';return}
@@ -1862,6 +1895,7 @@ function chHead(){
  if(el._k!==key){el._k=key;el.innerHTML=logo(sym)+'<span><b>'+sym+'</b><br><small><span style="color:var(--amber)">USDT</span> · '+iv+'</small><br><small>'+mc+'</small></span>'}
 }
 var CZ=1;try{CZ=+localStorage.getItem('coinCZ')||1}catch(e){}
+/* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
 function drawChart(){
  const cv=$('cv');if(!cv)return;
  zbSync();
@@ -1972,6 +2006,7 @@ function patMark(g,k,i,start,step,X,Y){
  else if(f.t==='dn'){const y=Y(k.h)-4;g.fillStyle='#ff6d00';g.moveTo(x,y);g.lineTo(x-r,y-r*1.6);g.lineTo(x+r,y-r*1.6);g.closePath();g.fill()}
  else{g.fillStyle='#8a8a8a';g.arc(x,Y(k.h)-6,r*.7,0,7);g.fill()}
 }
+/* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
 function liveDraw(){
  const V=LV,cl=$('cvL');
  if(!V||!cl||!ALL.length||V.all!==ALL||V.len!==ALL.length)return;       /* dữ liệu vừa đổi: chờ lớp tĩnh dựng lại */
@@ -2035,6 +2070,7 @@ function rangeMoved(){
  const tol=(V.thi-V.tlo)/V.H;   // lệch từ 1px trở lên mới dựng lại lớp tĩnh
  return Math.abs(lo-V.tlo)>tol||Math.abs(hi-V.thi)>tol;
 }
+/* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
 function chartFrame(){
  const V=LV;
  if(!V||V.all!==ALL||V.len!==ALL.length||V.lt!==ALL[ALL.length-1].t||Date.now()-V.at>1000||rangeMoved()){drawChart();return}
@@ -2442,6 +2478,7 @@ function ordStep(o,a){
 }
 /* Coin đang xem: đưa lệnh trên biểu đồ vào ORD ngay, không chờ vòng quét tới coin đó.
    Nhờ vậy giá chạm điểm vào là có thông báo khớp, bảng LỆNH ĐANG KHỚP và hộp vị thế. */
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function ordFromView(R){
  if(!ALL.length||KLK!==sym+'|'+iv)return;
  const a=ALL,last=a[a.length-1].t;let ch=false;
@@ -2787,8 +2824,10 @@ let PAPER={orders:[],hist:[]};
 try{const d=JSON.parse(localStorage.getItem('okx_coinPaper')||'null');if(d&&Array.isArray(d.orders)&&Array.isArray(d.hist))PAPER=d}catch(e){}
 function paperSave(){try{localStorage.setItem('okx_coinPaper',JSON.stringify({orders:PAPER.orders.slice(-30),hist:PAPER.hist.slice(-500)}))}catch(e){}}
 function fm(x){return (x>=0?'+':'−')+'$'+Math.abs(x).toFixed(Math.abs(x)<1?3:2)}
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function paperOpen(){return PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open')}
 /* đăng ký lệnh chờ mới từ kịch bản đang hiện, hủy lệnh chờ hết hiệu lực (OB bị phá, quá 40 nến hoặc giá đã chạm TP khi chưa khớp) */
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function paperSync(R){
  if(!SIM.on||!ALL.length||KLK!==sym+'|'+iv)return;
  const a=ALL;let ch=false;
@@ -3032,6 +3071,7 @@ requestAnimationFrame(animStep);
 /* Giả định: chỉ 1 lệnh tại một thời điểm; lệnh chờ khớp đúng giá vào; nến khớp lệnh chỉ tính SL (thận trọng);
    nến chạm cả SL và TP thì tính SL; không tính trượt giá và funding; mỗi bước chỉ nhìn WIN nến gần nhất như khi chạy trực tiếp. */
 const BT={run:false,stop:false};
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 async function btFetch(c,ivx,total,onp){
  const a=await okKl(c,ivx==='10m'?'5m':ivx,total*(ivx==='10m'?2:1),onp,()=>BT.stop);
  return ivx==='10m'?agg10(a):a;
@@ -3227,6 +3267,7 @@ const TRF=['5m','15m','1h','4h','1d'];
 let TRD={sym:'',t:0,busy:false,rows:null,err:''};
 function trLab(t){return t===1?['▲ Tăng','up']:t===-1?['▼ Giảm','dn']:['▬ Chưa rõ','dim']}
 function trAgo(t){const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?m+' phút trước':m<2880?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước'}
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 async function trendRefresh(){
  if(TRD.busy||document.hidden)return;
  if(TRD.sym===sym&&Date.now()-TRD.t<60000)return;
@@ -3248,6 +3289,7 @@ async function trendRefresh(){
  finally{TRD.busy=false}
  renderTrend();
 }
+/* [LOGIC APP] KHÔNG SỬA khi chưa được phép; hỏi trước */
 function renderTrend(){
  const el=$('trend');if(!el)return;
  $('trTl').innerHTML='<span class="coin">'+sym+'</span>';
