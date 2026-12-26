@@ -2333,7 +2333,7 @@ $('mCancel').onclick=()=>closeSettings(false);
 $('mClose').onclick=()=>closeSettings(false);
 /* Reset app: xóa mọi dữ liệu lưu trên máy (cài đặt, lệnh đang theo dõi, lệnh đẹp, lịch sử giả lập, backtest, cache vốn hóa...)
    rồi tải lại trang để app chạy lại từ đầu như bản mới. Chặn ghi localStorage để không có gì ghi lại trước khi tải lại. */
-const APP_KEYS=['coinReload','coinBT','coinCandle','coinFollow','coinGood','coinMcap','coinNotified','coinOrd','coinPaper','coinPat','coinRound','coinScanAll','coinScanTop','coinSeen','coinSettings','coinView'];
+const APP_KEYS=['bybit_coinRep','coinReload','coinBT','coinCandle','coinFollow','coinGood','coinMcap','coinNotified','coinOrd','coinPaper','coinPat','coinRound','coinScanAll','coinScanTop','coinSeen','coinSettings','coinView'];
 $('appReset').onclick=()=>{
  if(!confirm('Reset app? Sẽ xóa toàn bộ cài đặt, lệnh đang khớp/theo dõi, lịch sử lãi lỗ giả lập, kết quả backtest và cache trên máy này, rồi tải lại app như mới. Không thể hoàn tác.'))return;
  try{APP_KEYS.forEach(k=>localStorage.removeItem(k))}catch(e){}
@@ -2616,8 +2616,17 @@ $('follow').onclick=e=>{const x=e.target.closest('[data-x]');if(x){followToggle(
 setInterval(drawFollow,2000);
 /* Độ uy tín (chỉ hiển thị): đếm trong Nhật ký các lệnh đã đóng TP/SL cùng coin, khung, chiều và trạng thái Premium/Discount */
 function pdOf(ck){if(!Array.isArray(ck))return '';for(const x of ck){const t=Array.isArray(x)?String(x[0]):String(x||'');if(/^Premium/.test(t))return 'P';if(/^Discount/.test(t))return 'D'}return ''}
-function repStat(c,v,side,ck){const pd=pdOf(ck),L=(typeof jrList!=='undefined'&&Array.isArray(jrList))?jrList:[];let tp=0,sl=0;for(const e of L){if(e.c!==c||e.v!==v||e.side!==side||pdOf(e.ck)!==pd)continue;if(e.why==='TP')tp++;else if(e.why==='SL')sl++}return {n:tp+sl,tp}}
-function repTag(c,v,side,ck){try{const s=repStat(c,v,side,ck);if(s.n<10)return ' <small class="dim">Độ uy tín: chưa đủ dữ liệu ('+s.n+' mẫu)</small>';const r=s.tp/s.n,lab=r>=.6?'cao':r<.4?'thấp':'trung bình',col=r>=.6?'up':r<.4?'dn':'dim';return ' <small class="'+col+'">Độ uy tín: '+lab+' (TP '+s.tp+'/'+s.n+')</small>'}catch(e){return ''}}
+/* Lịch sử độ uy tín DÙNG CHUNG cho mọi coin: cùng khung, cùng chiều, cùng vùng Premium/Discount (không vùng = nhóm riêng).
+   Chỉ tính lệnh có khối lượng 24h từ REP_VOL trở lên. Lưu riêng, không bị giới hạn 15 lệnh của Nhật ký. */
+/* XÓA 1 LẦN lịch sử chart cũ trên máy này */
+try{if(!localStorage.getItem('bybit_coinWipe2m')){['bybit_coinJr','bybit_coinJrPend','bybit_coinRep'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('bybit_coinWipe2m','1')}}catch(e){}
+document.head.insertAdjacentHTML('beforeend','<style>.rstar{display:inline-block;vertical-align:middle;width:19px;height:19px;margin-left:4px}.rstar svg{width:100%;height:100%;display:block}.rstar text{font:700 9px sans-serif;fill:#000}.rstar.hot{animation:rblink .8s ease-in-out infinite}@keyframes rblink{50%{opacity:.2;filter:drop-shadow(0 0 4px #ffc107)}}</style>');
+const REP_VOL=2e6,REP_KEY='bybit_coinRep';
+let REP=[];try{const d=JSON.parse(localStorage.getItem(REP_KEY)||'[]');if(Array.isArray(d))REP=d}catch(e){}
+function repAdd(e){try{if(!e||!(e.vq>=REP_VOL)||(e.why!=='TP'&&e.why!=='SL')||REP.some(x=>x.k===e.k))return;REP.push({k:e.k,v:e.v,side:e.side,pd:pdOf(e.ck),why:e.why,at:e.at||Date.now()});REP.sort((a,b)=>a.at-b.at);REP=REP.slice(-3000);localStorage.setItem(REP_KEY,JSON.stringify(REP))}catch(err){}}
+function repStat(c,v,side,ck){const pd=pdOf(ck);let tp=0,sl=0;for(const e of REP){if(e.v!==v||e.side!==side||e.pd!==pd)continue;if(e.why==='TP')tp++;else sl++}return {n:tp+sl,tp}}
+function repTag(c,v,side,ck){try{const s=repStat(c,v,side,ck),ok=s.n>=10,d=ok?Math.max(1,Math.round(s.tp/s.n*10)):0;
+ return ' <span class="rstar'+(d>=9?' hot':'')+'" title="'+(ok?'TP '+s.tp+'/'+s.n:'Chưa đủ mẫu: '+s.n+'/10')+'"><svg viewBox="0 0 24 24"><path fill="'+(ok?'#ffc107':'#8a8f98')+'" d="M12 .8l3.4 7.3 7.8.9-5.8 5.4 1.6 7.9-7-4-7 4 1.6-7.9L.8 9l7.8-.9z"/><text x="12" y="16" text-anchor="middle">'+(ok?d:'–')+'</text></svg></span>'}catch(e){return ''}}
 function drawGood(){
  drawRun();
  const rows=GOOD.filter(g=>g.v===iv&&srcOn(g)&&!ORD.some(o=>o.k===g.k&&o.ft)).sort((x,y)=>(+(TK[y.c]&&TK[y.c].quoteVolume)||0)-(+(TK[x.c]&&TK[x.c].quoteVolume)||0));     /* lệnh của khung đang chọn, khối lượng 24h lớn nhất trước; khung cố định 10 dòng, cuộn để xem thêm */
@@ -3492,9 +3501,9 @@ const jrEsc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const jrTime=t=>new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function jrSave(){while(jrList.length>1&&JSON.stringify(jrList).length>1500000)jrList.pop();while(jrList.length){try{localStorage.setItem(JRKEY,JSON.stringify(jrList));return}catch(e){jrList.pop()}}try{localStorage.removeItem(JRKEY)}catch(e){}}
 async function jrAdd(g,r,roi,pnl){
- if(!g.ft||jrList.some(x=>x.k===g.k))return;
- const e={k:g.k,c:g.c,v:g.v,side:g.side,entry:g.entry,sl:g.sl,tp:g.tp,ft:g.ft,at:g.fat||g.ft,x:r.x,why:r.why,roi,pnl,src:g.src||'',ck:g.why||[],zone:g.zone||null,end:Date.now(),a:[]};
- jrList.unshift(e);jrMark(e.k);{const n={};jrList=jrList.filter(x=>(n[x.v]=(n[x.v]||0)+1)<=15)};jrSave();jrDraw();
+ if(!g.ft||jrList.some(x=>x.k===g.k)||!(+(TK[g.c]&&TK[g.c].quoteVolume)>=REP_VOL))return;
+ const e={k:g.k,c:g.c,v:g.v,side:g.side,entry:g.entry,sl:g.sl,tp:g.tp,ft:g.ft,at:g.fat||g.ft,x:r.x,why:r.why,roi,pnl,src:g.src||'',ck:g.why||[],zone:g.zone||null,end:Date.now(),a:[],vq:+(TK[g.c]&&TK[g.c].quoteVolume)||0};
+ repAdd(e);jrList.unshift(e);jrMark(e.k);{const n={};jrList=jrList.filter(x=>(n[x.v]=(n[x.v]||0)+1)<=15)};jrSave();jrDraw();
  try{
   const a=g.v==='10m'?agg10(await viaEx('klines',g.c,'5m',600)):await viaEx('klines',g.c,g.v,300);
   const sh=g.side==='SHORT';
@@ -3522,7 +3531,7 @@ async function jrFlush(){var s=jrSess();if(!s||!jrPend.length)return;
   if(jrPend.length)jrFlush();else jrCount();
 }
 function jrMerge(items){var have={};jrList.forEach(function(e){have[e.k]=1});
-  items.forEach(function(it){if(it&&it.k&&!have[it.k]){delete it._seq;jrList.push(it);have[it.k]=1}});
+  items.forEach(function(it){if(it&&it.k&&it.vq>=REP_VOL&&!have[it.k]){delete it._seq;repAdd(it);jrList.push(it);have[it.k]=1}});
   jrList.sort(function(a,b){return (b.at||0)-(a.at||0)});
 }
 async function jrPull(first){var s=jrSess();if(!s)return;
