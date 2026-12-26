@@ -64,6 +64,9 @@ try {
   }
   console.log(await page.evaluate("(()=>{const r=ROUNDS['1h']||{list:[],done:[]};return 'Đã quét '+r.done.length+'/'+r.list.length+' coin, lệnh đang theo: '+ORD.filter(o=>o.v==='1h').length+', còn chờ gửi: '+jrPend.length})()"));
 
+  const gui = await page.evaluate(t => window.TT.api('/ord', { token: t, items: ORD.filter(o => o.v === '1h') }), token);
+  console.log('Gửi bảng lệnh:', gui && gui.ok ? 'được' : (gui && gui.error) || 'lỗi');
+
   const moi = await page.evaluate(() => Object.fromEntries(
     Object.keys(localStorage).filter(k => k.startsWith('okx_coin')).map(k => [k, localStorage.getItem(k)])));
   fs.writeFileSync('state.json', JSON.stringify(moi)); // không chứa mật khẩu hay token

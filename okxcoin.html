@@ -3636,5 +3636,20 @@ body #run .pr.gr .gc>small.gs{flex:0 0 3.6em!important}
 body #run .pr.gr .gc>small.ga{flex:0 0 4.2em!important}
 body #run .pr.gr .gc>.rstar{flex:0 0 19px;margin:0}
 </style>
+<script>
+/* Tải bảng lệnh khung 1h mà GitHub đang theo dõi (máy quét tự động thì bỏ qua) */
+(function(){
+ if(navigator.webdriver)return;
+ async function ordPull(){try{
+  const T=window.TT,t=T&&T.tok();if(!t)return;
+  const r=await T.api('/ord',{token:t});if(!r||!Array.isArray(r.ord))return;
+  const have=new Set(ORD.map(o=>o.k));let them=0;
+  r.ord.forEach(o=>{if(o&&o.k&&o.v==='1h'&&!have.has(o.k)&&!inHist(o.k)){ORD.push(o);have.add(o.k);them++}});
+  if(them){ordSave();drawRun();drawGood()}
+ }catch(e){}}
+ setTimeout(ordPull,3000);setInterval(ordPull,60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)ordPull()});
+})();
+</script>
 </body>
 </html>
