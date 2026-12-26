@@ -8,7 +8,11 @@ const state = fs.existsSync('state.json') ? JSON.parse(fs.readFileSync('state.js
 delete state.okx_coinRound; // mỗi lượt quét một vòng mới
 
 const browser = await chromium.launch();
-const page = await (await browser.newContext()).newPage();
+const ua = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+const page = await (await browser.newContext({ userAgent: ua })).newPage();
+const loi = new Set(); // lỗi khi gọi OKX, để in ra nếu không tải được danh sách coin
+page.on('requestfailed', r => { if (r.url().includes('okx')) loi.add(new URL(r.url()).pathname + ' ' + r.failure()?.errorText); });
+page.on('response', r => { if (r.url().includes('okx') && r.status() >= 400) loi.add(new URL(r.url()).pathname + ' HTTP ' + r.status()); });
 await page.addInitScript(s => {
   if (sessionStorage.getItem('nap')) return;
   for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
@@ -24,6 +28,13 @@ try {
   token = r.token;
   await page.evaluate(t => localStorage.setItem('tt_token', t), token);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  // phải có đủ danh sách coin mới quét, không dùng danh sách dự phòng 11 coin
+  await page.waitForFunction('UNI.length>50', null, { timeout: 90000, polling: 1000 }).catch(async () => {
+    console.log('Lỗi OKX:', [...loi].slice(0, 8).join(' | ') || 'không ghi nhận');
+    console.log('Số coin có giá:', await page.evaluate('Object.keys(TK).length'));
+    throw new Error('Không tải được danh sách coin từ OKX');
+  });
+  console.log('Danh sách OKX:', await page.evaluate('UNI.length'), 'coin');
   await page.selectOption('#iv', '1h');
 
   const xong = "(()=>{const r=ROUNDS['1h'];return !!r&&r.list.length>0&&r.list.every(c=>r.done.includes(c))})()";
