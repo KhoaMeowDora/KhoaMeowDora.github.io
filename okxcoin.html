@@ -3625,5 +3625,16 @@ function hbInfo(){
 }
 setInterval(hbInfo,1000);hbInfo();
 </script>
+<style>
+/* Lệnh đang khớp: dòng 1 = coin + chiều + thời gian + sao | %, dòng 2 = 24h nằm dưới coin */
+body #run .pr.gr{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;column-gap:6px;row-gap:3px;height:auto;padding-top:7px;padding-bottom:7px}
+body #run .pr.gr>.gc{grid-column:1;grid-row:1;min-width:0;display:flex;gap:5px}
+body #run .pr.gr>.roi{grid-column:2;grid-row:1;margin:0;text-align:right!important}
+body #run .pr.gr>.gw{grid-column:1/-1;grid-row:2;display:block;text-align:left!important;padding-left:28px;font-size:11px}
+body #run .pr.gr .gc>b.gn{flex:0 1 5.5em!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
+body #run .pr.gr .gc>small.gs{flex:0 0 3.6em!important}
+body #run .pr.gr .gc>small.ga{flex:0 0 4.2em!important}
+body #run .pr.gr .gc>.rstar{flex:0 0 19px;margin:0}
+</style>
 </body>
 </html>
