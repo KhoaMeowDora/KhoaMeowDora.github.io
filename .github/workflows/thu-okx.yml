@@ -1,0 +1,21 @@
+name: Thu OKX
+on:
+  workflow_dispatch:
+
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Lay nen 1h tu OKX
+        run: |
+          ok=0
+          for c in BTC ETH SOL XRP DOGE BTC ETH SOL XRP DOGE; do
+            code=$(curl -s -m 15 -o kq.json -w '%{http_code}' "https://www.okx.com/api/v5/market/candles?instId=$c-USDT-SWAP&bar=1H&limit=300" || true)
+            n=$(jq '.data | length' kq.json 2>/dev/null || echo 0)
+            echo "$c: HTTP $code, so nen ${n:-0}"
+            if [ "$code" = "200" ] && [ "${n:-0}" -gt 0 ]; then ok=$((ok+1)); fi
+            rm -f kq.json
+            sleep 2
+          done
+          echo "KET QUA: duoc $ok/10"
