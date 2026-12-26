@@ -1,0 +1,33 @@
+name: Quet OKX
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+concurrency:
+  group: quet-okx
+
+jobs:
+  quet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.55.0 && npx playwright install --with-deps chromium
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+      - run: node scan.mjs
+        env:
+          PAGE: https://khoameowdora.github.io/okxcoin.html
+          TEN: ${{ secrets.TEN }}
+          MATKHAU: ${{ secrets.MATKHAU }}
+      - uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
