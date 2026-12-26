@@ -19,6 +19,23 @@ await page.addInitScript(s => {
   sessionStorage.setItem('nap', '1');
 }, state);
 
+// Trình duyệt ẩn bị chặn khi gọi OKX, nên Node gọi thay rồi trả dữ liệu cho trang
+await page.route('https://www.okx.com/**', async route => {
+  const url = route.request().url();
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) loi.add(new URL(url).pathname + ' HTTP ' + r.status);
+    await route.fulfill({
+      status: r.status,
+      headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
+      body: Buffer.from(await r.arrayBuffer()),
+    });
+  } catch (e) {
+    loi.add(new URL(url).pathname + ' ' + (e.cause?.code || e.message));
+    await route.abort().catch(() => {});
+  }
+});
+
 let token = '';
 try {
   await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
