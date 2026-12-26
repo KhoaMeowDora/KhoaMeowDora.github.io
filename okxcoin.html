@@ -407,7 +407,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div class="chw" id="chw"><canvas id="cv"></canvas><canvas id="cvL"></canvas><div id="chHead"></div><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
  <div id="czbar" style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0"><span>Thu phóng</span><button type="button" class="btn" id="czM" aria-label="Thu nhỏ" style="min-width:48px;margin:0">−</button><button type="button" class="btn" id="czV" title="Đặt lại 100%" style="min-width:72px;margin:0"></button><button type="button" class="btn" id="czP" aria-label="Phóng to" style="min-width:48px;margin:0">+</button></div>
  <div id="tfbar" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0"><button type="button" class="btn" data-tf="5m" style="width:100%;min-width:0;padding:8px 0;margin:0">5m</button><button type="button" class="btn" data-tf="10m" style="width:100%;min-width:0;padding:8px 0;margin:0">10m</button><button type="button" class="btn" data-tf="15m" style="width:100%;min-width:0;padding:8px 0;margin:0">15m</button><button type="button" class="btn" data-tf="30m" style="width:100%;min-width:0;padding:8px 0;margin:0">30m</button><button type="button" class="btn" data-tf="1h" style="width:100%;min-width:0;padding:8px 0;margin:0">1H</button><button type="button" class="btn" data-tf="4h" style="width:100%;min-width:0;padding:8px 0;margin:0">4H</button><button type="button" class="btn" data-tf="1d" style="width:100%;min-width:0;padding:8px 0;margin:0">1D</button></div>
- <div class="cbar"><span class="dim">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
+ <div class="cbar"><span class="dim gthich">vuốt ngang xem nến cũ · chụm 2 ngón để thu phóng</span>
   <span class="bt"><button type="button" id="bZo" title="Thu nhỏ">−</button><button type="button" id="bZi" title="Phóng to">+</button><button type="button" id="bM" title="M: hiện/ẩn mô hình nến">M</button><button type="button" id="bR" title="Về nến mới nhất">»</button><button type="button" id="bA" class="on" title="A: tự co giãn trục giá">A</button><button type="button" id="bX" title="Con trỏ chữ thập">✛</button><button type="button" id="bL" title="L: thang giá logarit">L</button></span></div>
  <div class="zbar" id="zbar"><button type="button" id="zMi" title="Thu nhỏ biểu đồ">−</button><input id="zSl" type="range" min="50" max="200" step="5" value="100" aria-label="Mức thu phóng biểu đồ"><button type="button" id="zPl" title="Phóng to biểu đồ">+</button><span id="zPct">100 %</span><button type="button" id="zRs" title="Về 100 %">Đặt lại</button></div>
 
@@ -441,7 +441,7 @@ details.ind summary::-webkit-details-marker{display:none}
  <div id="patsec" style="display:none">
  <div class="sec">MÔ HÌNH NẾN <span id="ptl">15 nến gần nhất · chạm để chọn nến</span></div>
  <div class="tb" id="pat"></div>
- <div class="dim" style="margin-top:4px">▲ tăng · ▼ giảm · ◆ trung tính. Chỉ là tín hiệu tham khảo; nến cuối chưa đóng nên có thể đổi.</div>
+ <div class="dim gthich" style="margin-top:4px">▲ tăng · ▼ giảm · ◆ trung tính. Chỉ là tín hiệu tham khảo; nến cuối chưa đóng nên có thể đổi.</div>
  </div>
 
  <div class="sec">TOP COIN <span>chạm để chọn</span></div>
@@ -1856,7 +1856,7 @@ function renderAlerts(){
   '<div class="al-grid">'+(R.sets.some(x=>!x.none)?R.sets.filter(x=>!x.none):R.sets).map(card).join('')+'</div>'+
   '<div class="al-sub">TÍN HIỆU</div>'+
   '<div class="al-list">'+R.sigs.map(x=>'<div class="al-item"><i style="background:'+dot[x.t]+'"></i><span>'+x.msg+'</span></div>').join('')+'</div>'+
-  '<div class="al-foot">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
+  '<div class="al-foot gthich">Chỉ là cảnh báo tham khảo dựa trên cấu trúc giá, không phải lời khuyên đầu tư. % là khoảng cách so với giá vào.</div>';
 }
 /* đánh dấu OB tăng/giảm gần nhất lên biểu đồ (vẽ dưới nến) */
 function markCandleDraw(g,start,end,step,W,Y,TP,H){
@@ -2685,7 +2685,7 @@ function goodWhy(g){
   '<div class="al-row"><span>RR</span><b>1:'+(+g.rr||0).toFixed(2)+'</b><small></small></div>'+levRow(g.entry,g.sl,g.tp)+
   (zone?'<div class="al-zone">'+zone+'</div>':'')+
   (g.notes&&g.notes.length?'<div class="al-zone">Đã bỏ OB gần giá hơn: '+g.notes.join(' · ')+'</div>':'')+
-  '<div class="al-foot">Tóm tắt từ cấu trúc giá, không phải khuyến nghị giao dịch. Bấm lại dòng đó để đóng.</div></div>';
+  '<div class="al-foot gthich">Tóm tắt từ cấu trúc giá, không phải khuyến nghị giao dịch. Bấm lại dòng đó để đóng.</div></div>';
 }
 $('goodMore').onclick=()=>{GOOD_MORE=!GOOD_MORE;drawGood()};
 $('good').onclick=e=>{
@@ -2940,7 +2940,7 @@ function renderPaper(){
  paperVis(LIVE_SIG||H.length>0||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open'));
  el.innerHTML='<div class="al-list">'+(rows.join('')||(LIVE_SIG?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>':''))+'</div>'+
   (H.length?hbox(iv):'')+
-  '<div class="al-foot">Giả lập trên giá thật, không phải lệnh thật. Lệnh chờ tự khớp khi giá chạm điểm vào. Chưa tính phí và funding. Nến chạm cả SL và TP thì tính SL.</div>';
+  '<div class="al-foot gthich">Giả lập trên giá thật, không phải lệnh thật. Lệnh chờ tự khớp khi giá chạm điểm vào. Chưa tính phí và funding. Nến chạm cả SL và TP thì tính SL.</div>';
 }
 /* vẽ lệnh đang chạy trên biểu đồ: đường vào, SL, TP và nhãn lãi/lỗ theo giá hiện tại */
 function paperDraw(g,start,step,W,Y){
@@ -3626,15 +3626,16 @@ function hbInfo(){
 setInterval(hbInfo,1000);hbInfo();
 </script>
 <style>
-/* Lệnh đang khớp: dòng 1 = coin + chiều + thời gian + sao | %, dòng 2 = 24h nằm dưới coin */
-body #run .pr.gr{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;column-gap:6px;row-gap:3px;height:auto;padding-top:7px;padding-bottom:7px}
-body #run .pr.gr>.gc{grid-column:1;grid-row:1;min-width:0;display:flex;gap:5px}
-body #run .pr.gr>.roi{grid-column:2;grid-row:1;margin:0;text-align:right!important}
-body #run .pr.gr>.gw{grid-column:1/-1;grid-row:2;display:block;text-align:left!important;padding-left:28px;font-size:11px}
-body #run .pr.gr .gc>b.gn{flex:0 1 5.5em!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
-body #run .pr.gr .gc>small.gs{flex:0 0 3.6em!important}
-body #run .pr.gr .gc>small.ga{flex:0 0 4.2em!important}
-body #run .pr.gr .gc>.rstar{flex:0 0 19px;margin:0}
+/* Lệnh đang khớp (cột hẹp): dòng 1 = coin + chiều + sao; dòng 2 = 24h; dòng 3 = thời gian + % */
+body .duo #run .pr.gr{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto!important;align-items:center!important;column-gap:5px!important;row-gap:3px!important;height:auto!important;padding-top:7px!important;padding-bottom:7px!important}
+body .duo #run .pr.gr>.gc{display:contents!important}
+body .duo #run .pr.gr>.gc>:first-child{grid-area:1/1!important}
+body .duo #run .pr.gr>.gc>b.gn{grid-area:1/2!important;min-width:0;width:auto!important;text-align:left!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+body .duo #run .pr.gr>.gc>small.gs{grid-area:1/3!important;width:auto!important;margin:0!important}
+body .duo #run .pr.gr>.gc>.rstar{grid-area:1/4!important;margin:0!important}
+body .duo #run .pr.gr>.gw{grid-area:2/1/3/5!important;display:block!important;text-align:left!important;font-size:11px!important;margin:0!important;padding:0!important;white-space:nowrap}
+body .duo #run .pr.gr>.gc>small.ga{grid-area:3/1/4/3!important;width:auto!important;text-align:left!important;margin:0!important;white-space:nowrap}
+body .duo #run .pr.gr>.roi{grid-area:3/3/4/5!important;text-align:right!important;margin:0!important}
 </style>
 <script>
 /* Tải bảng lệnh khung 1h mà GitHub đang theo dõi (máy quét tự động thì bỏ qua) */
@@ -3649,6 +3650,21 @@ body #run .pr.gr .gc>.rstar{flex:0 0 19px;margin:0}
  }catch(e){}}
  setTimeout(ordPull,3000);setInterval(ordPull,60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ordPull()});
+})();
+</script>
+<style>.gthich{display:none!important}
+#btTheme{position:fixed;right:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9999;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px;padding:0;cursor:pointer;box-shadow:0 2px 10px #0008}
+#tenTheme{position:fixed;right:60px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:9999;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}</style>
+<button type="button" id="btTheme" aria-label="Đổi Theme">🎨</button><div id="tenTheme"></div>
+<script>
+/* Theme: mỗi lần nhấn đổi sang bộ màu kế tiếp */
+(function(){
+ const T=[['Đen','#000000','#2e2e2e','#e4e4e4','#0d1a10'],['Xanh đêm','#0b1426','#24365c','#e3ebff','#13233f'],['Tím','#140c24','#3a2860','#efe6ff','#221540'],['Rêu','#081a14','#1f4535','#e2f5ec','#0f2b20'],['Nâu','#1a120b','#46321f','#f6ebdd','#2b1d10'],['Xám','#17191d','#353941','#e8e9ec','#23262c']];
+ let i=0,h;try{i=(+localStorage.getItem('coinTheme')||0)%T.length}catch(e){}
+ function ap(bao){const t=T[i],r=document.documentElement.style;['--bg','--line','--fg','--rowon'].forEach((k,n)=>r.setProperty(k,t[n+1]));
+  if(bao){const el=document.getElementById('tenTheme');el.textContent=t[0];el.style.opacity=1;clearTimeout(h);h=setTimeout(()=>el.style.opacity=0,1200)}}
+ document.getElementById('btTheme').onclick=()=>{i=(i+1)%T.length;try{localStorage.setItem('coinTheme',i)}catch(e){}ap(true)};
+ ap(false);
 })();
 </script>
 </body>
