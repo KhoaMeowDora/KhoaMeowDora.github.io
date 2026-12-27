@@ -2663,9 +2663,9 @@ function drawGood(){
  const st=$('good').scrollTop;
  $('good').className='tb';
  $('good').innerHTML=rows.length?rows.map(g=>'<div class="pr gr'+(g.c===sym?' on':'')+'" data-c="'+g.c+'" data-k="'+g.k+'">'+
-  '<span class="gc">'+logo(g.c,'s')+'<b class="gn">'+g.c+'</b> <small class="gs '+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+'</span>'+
-  '<small class="up">1:'+g.rr.toFixed(1)+'</small>'+repTag(g.c,g.v,g.side,g.why)+
-  ''+coinInfo(g.c)+'</div>').join('')
+  '<span class="gc">'+logo(g.c,'s')+'<b class="gn">'+g.c+'</b> <small class="gs '+(g.side==='LONG'?'up':'dn')+'">'+g.side+'</small> '+agoTag(g.at||SEEN[g.k]||g.t)+repTag(g.c,g.v,g.side,g.why)+'</span>'+
+  '<b class="roi up">1:'+g.rr.toFixed(1)+'</b>'+
+  '<span class="gw">24h: <b style="color:var(--amber)">'+(TK[g.c]&&+TK[g.c].quoteVolume?vol(TK[g.c].quoteVolume).replace(' triệu','tr')+' USDT':'chưa có')+'</b></span></div>').join('')
   :'<div class="pr dim">Chưa có lệnh đẹp còn hiệu lực ở khung '+iv+'</div>';
  $('good').scrollTop=st;
  $('goodMore').style.display='none';
@@ -3592,6 +3592,15 @@ body .duo #run .pr.gr>.gc>.rstar{grid-area:1/4!important;margin:0!important}
 body .duo #run .pr.gr>.gw{grid-area:2/1/3/5!important;display:block!important;text-align:left!important;font-size:11px!important;margin:0!important;padding:0!important;white-space:nowrap}
 body .duo #run .pr.gr>.gc>small.ga{grid-area:3/1/4/3!important;width:auto!important;text-align:left!important;margin:0!important;white-space:nowrap}
 body .duo #run .pr.gr>.roi{grid-area:3/3/4/5!important;text-align:right!important;margin:0!important}
+body .duo #good .pr.gr{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto!important;align-items:center!important;column-gap:5px!important;row-gap:3px!important;height:auto!important;padding-top:7px!important;padding-bottom:7px!important}
+body .duo #good .pr.gr>.gc{display:contents!important}
+body .duo #good .pr.gr>.gc>:first-child{grid-area:1/1!important}
+body .duo #good .pr.gr>.gc>b.gn{grid-area:1/2!important;min-width:0;width:auto!important;text-align:left!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+body .duo #good .pr.gr>.gc>small.gs{grid-area:1/3!important;width:auto!important;margin:0!important}
+body .duo #good .pr.gr>.gc>.rstar{grid-area:1/4!important;margin:0!important}
+body .duo #good .pr.gr>.gw{grid-area:2/1/3/5!important;display:block!important;text-align:left!important;font-size:11px!important;margin:0!important;padding:0!important;white-space:nowrap}
+body .duo #good .pr.gr>.gc>small.ga{grid-area:3/1/4/3!important;width:auto!important;text-align:left!important;margin:0!important;white-space:nowrap}
+body .duo #good .pr.gr>.roi{grid-area:3/3/4/5!important;text-align:right!important;margin:0!important}
 </style>
 <script>
 /* Tải bảng lệnh khung 1h mà GitHub đang theo dõi (máy quét tự động thì bỏ qua) */
@@ -3665,5 +3674,15 @@ body .duo #run .pr.gr>.roi{grid-area:3/3/4/5!important;text-align:right!importan
  draw();
 })();
 </script>
+<style>
+/* Lệnh Đẹp và Lệnh Đang Khớp: hàng có chiều cao tự nhiên, không giãn kín khung khi chỉ có ít lệnh */
+#good>.pr.gr,.duo #run>.pr.gr{flex:0 0 auto!important;min-height:var(--gh)}
+/* Thanh chọn coin: trên màn hình hẹp đưa xuống dưới giá, không bị nén */
+@media(max-width:640px){
+ .top{grid-template-columns:minmax(0,1fr)!important}
+ .top .pickC{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 38px!important}
+}
+.top .pickC select{padding-right:24px!important}
+</style>
 </body>
 </html>
