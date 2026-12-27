@@ -371,7 +371,7 @@ details.ind summary::-webkit-details-marker{display:none}
 <script src="khoa-admin.js?v=1"></script>
 <div class="app">
  <div class="nv2"><a href="index.html">TRANG CHỦ</a><a href="xsmn.html">XSMN</a><a href="xsmt.html">XSMT</a><a href="xsmb.html#loto">XSMB</a><a href="sieutoc.html">SIEU TOC</a><a href="BCR.html">BCR</a></div>
- <nav class="xtabs"><img class="xlogo" alt="Logo" src="logo-wed-coin.png"><a href="okxcoin.html" class="on" aria-current="page">OKX</a><a href="bybitcoin.html">BYBIT</a></nav>
+ <nav class="xtabs"><img class="xlogo" alt="Logo" src="logo-wed-coin.png"><a href="okxcoin.html" class="on" aria-current="page">OKX</a></nav>
  <div class="top">
  <div class="hbtc"><span id="hbLogo"></span><span class="hbp" id="hbp">--</span><div id="hbi" style="flex-basis:100%;font-size:11px;line-height:1.45;white-space:nowrap"></div></div>
  <div class="pickC">
@@ -3655,20 +3655,6 @@ body .duo #run .pr.gr>.roi{grid-area:3/3/4/5!important;text-align:right!importan
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ordPull()});
 })();
 </script>
-<style>.gthich{display:none!important}
-#btTheme{position:fixed;right:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9999;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px;padding:0;cursor:pointer;box-shadow:0 2px 10px #0008}
-#tenTheme{position:fixed;right:60px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:9999;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}</style>
-<button type="button" id="btTheme" aria-label="Đổi Theme">🎨</button><div id="tenTheme"></div>
-<script>
-/* Theme: mỗi lần nhấn đổi sang bộ màu kế tiếp */
-(function(){
- const T=[['Đen','#000000','#2e2e2e','#e4e4e4','#0d1a10'],['Xanh đêm','#0b1426','#24365c','#e3ebff','#13233f'],['Tím','#140c24','#3a2860','#efe6ff','#221540'],['Rêu','#081a14','#1f4535','#e2f5ec','#0f2b20'],['Nâu','#1a120b','#46321f','#f6ebdd','#2b1d10'],['Xám','#17191d','#353941','#e8e9ec','#23262c']];
- let i=0,h;try{i=(+localStorage.getItem('coinTheme')||0)%T.length}catch(e){}
- function ap(bao){const t=T[i],r=document.documentElement.style;['--bg','--line','--fg','--rowon'].forEach((k,n)=>r.setProperty(k,t[n+1]));
-  if(bao){const el=document.getElementById('tenTheme');el.textContent=t[0];el.style.opacity=1;clearTimeout(h);h=setTimeout(()=>el.style.opacity=0,1200)}}
- document.getElementById('btTheme').onclick=()=>{i=(i+1)%T.length;try{localStorage.setItem('coinTheme',i)}catch(e){}ap(true)};
- ap(false);
-})();
-</script>
+<style>.gthich{display:none!important}</style>
 </body>
 </html>
