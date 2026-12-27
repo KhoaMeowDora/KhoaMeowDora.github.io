@@ -17,7 +17,7 @@ Yêu cầu của chủ dự án:
 3. Mọi lựa chọn (màu nến, bật/tắt chỉ báo và từng lớp con, kế hoạch lệnh)
    phải được LƯU trên máy (localStorage key 'coinSettings') và đọc lại khi mở trang.
 4. Số nến hiển thị mặc định: 120 (thu phóng được 10–300 bằng chụm 2 ngón, lăn chuột hoặc nút +/−). App tải tải 500–1000 nến/khung từ OKX (giới hạn API). Chỉ dùng MỘT nguồn dữ liệu: OKX (USDT perpetual swap). Danh sách coin lấy trực tiếp từ OKX (hàm buildUni/fillSym): toàn bộ coin USDT perpetual xếp theo khối lượng 24h, có ô tìm; bảng giá dùng 12 coin đầu (COINS); quét Lệnh Đẹp dùng top SCAN_TOP coin (chỉnh trong tab Thông báo); "Chạy tất cả coin" của backtest dùng top N (ô bt_top, mặc định 20, tối đa 50).
-5. Biểu đồ: nến tăng/giảm có màu chỉnh được; nền kiểu giấy; trục giá không bị cắt;
+5. Biểu đồ: nến tăng/giảm có màu chỉnh được; nền tối kiểu chrome; trục giá không bị cắt;
    người dùng có thể vuốt sang trái để thấy vùng trống bên phải (RB).
 6. Kịch bản LONG/SHORT (logic pro trade) chỉ hiện khi: swing cùng hướng, xu hướng khung lớn (gộp 4 nến) cùng hướng,
    giá ở vùng Discount (LONG) hoặc Premium (SHORT) so với cân bằng swing, và RR ≥ 1:1.
@@ -81,12 +81,12 @@ Trong danh sách tín hiệu, dòng killzone trên 1H giữ mức điểm cũ (5
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000" id="themeColor">
+<meta name="theme-color" content="#05080c" id="themeColor">
 <title>Thống Kê Coin · OKX</title>
 <link rel="icon" type="image/png" href="logo-wed-coin.png">
 <link rel="apple-touch-icon" href="logo-wed-coin.png">
 <style>
-:root{color-scheme:dark;--bg:#000000;--rowon:#0d1a10;--mbg:#ffffff;--mfg:#131722;--mdim:#787b86;--mline:#e0e3eb;--macc:#2962ff;--msub:#f0f3fa;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c}
+:root{color-scheme:dark;--bg:#05080c;--rowon:#0c1a22;--mbg:#0b1016;--mfg:#dde4ee;--mdim:#7f8a98;--mline:#1f2832;--macc:#35d4ff;--msub:#121a23;--fg:#dde4ee;--dim:#7f8a98;--line:#1f2832;--green:#35d4ff;--gbright:#8ee032;--cyan:#35d4ff;--amber:#f5b93a;--red:#ff4d5e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg)}
 body{margin:0;min-height:100vh;color:var(--fg);padding:10px 8px calc(24px + env(safe-area-inset-bottom,0px));
@@ -158,7 +158,7 @@ select option{background:var(--bg)}
 .pr .p{flex:1;text-align:right;font-variant-numeric:tabular-nums}
 .pr .d{width:78px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:var(--red)}
-.chw{position:relative;border:1px solid var(--pl-chw,#8a7f66);background:var(--pb-chw,#f6efdc);border-radius:16px;overflow:hidden}
+.chw{position:relative;border:1px solid var(--pl-chw,#7d8896);background:var(--pb-chw,#0b1016);border-radius:16px;overflow:hidden}
 .fsb{position:absolute;top:6px;right:6px;width:30px;height:24px;border-radius:8px;padding:0;font-size:14px;line-height:1;background:rgba(59,58,54,.85);color:#fff;border:0;cursor:pointer;z-index:2}
 .chw.full{position:fixed;inset:0;z-index:40;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 .chw.full #cv{height:100%}
@@ -194,7 +194,7 @@ select option{background:var(--bg)}
 .pt .d0{width:46px;color:var(--dim);font-size:12px}
 .pt .nm{font-weight:bold}
 .pt .ds{flex-basis:100%;padding-left:54px;color:var(--dim);font-size:12px}
-.pt.sel{background:#0d1a10}
+.pt.sel{background:#0c1a22}
 .tgl{display:inline-block;margin-left:6px;font-size:11px;font-weight:normal;color:var(--dim)}
 .al-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;padding:8px}
 .al-card{border:1.5px solid;border-radius:14px;padding:10px 12px;background:var(--bg)}
@@ -228,7 +228,7 @@ select option{background:var(--bg)}
 input[type=color]{width:34px;height:26px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .ck2{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid var(--line);cursor:pointer;color:var(--fg)}
 .ck2.sub{padding-left:30px;color:var(--dim)}
-input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-color:#3d7a5a;appearance:auto;-webkit-appearance:checkbox;background:none;border:0}
+input[type=checkbox]{width:16px;height:16px;padding:0;margin:0;flex:none;accent-color:#8ee032;appearance:auto;-webkit-appearance:checkbox;background:none;border:0}
 .off{display:none!important}
 details.ind summary{list-style:none;cursor:pointer;display:inline-block}
 details.ind summary::-webkit-details-marker{display:none}
@@ -366,6 +366,68 @@ details.ind summary::-webkit-details-marker{display:none}
 </style>
 <style>#paperSec,#paper,#stSec,#stats{display:none!important}</style>
 <style>.top .hbtc{flex-wrap:wrap;row-gap:2px}</style>
+
+<style id="mechanic-theme">
+/* Mechanic Chrome: đen sâu, viền kim loại chrome, cyan HUD, lime và vàng hổ phách */
+html{background:#05080c}
+body{background:
+  radial-gradient(900px 380px at 50% -140px,rgba(53,212,255,.13),transparent 70%),
+  linear-gradient(rgba(53,212,255,.035) 1px,transparent 1px) 0 0/48px 48px,
+  linear-gradient(90deg,rgba(53,212,255,.035) 1px,transparent 1px) 0 0/48px 48px,
+  #05080c;
+  background-attachment:fixed}
+::selection{background:rgba(53,212,255,.28);color:#fff}
+:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
+
+/* Tiêu đề và số liệu: font condensed kiểu HUD */
+.title,.hbp,.num{font-family:"Bahnschrift","DIN Alternate","Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.02em}
+.title{background:linear-gradient(180deg,#ffffff 0%,#8f9bab 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hbp,.num{text-shadow:0 0 14px rgba(142,224,50,.28)}
+.hbp.dn,.num.dn{text-shadow:0 0 14px rgba(255,77,94,.32)}
+
+/* Tiêu đề mục: thanh chrome phát sáng, không viết hoa thêm */
+.sec{color:var(--cyan);font-weight:600;letter-spacing:.03em}
+.sec::before{width:3px;height:1.1em;border-radius:0;background:linear-gradient(180deg,#35d4ff,rgba(53,212,255,.15));box-shadow:0 0 10px rgba(53,212,255,.55);margin-right:9px}
+.sec span{color:var(--dim)}
+
+/* Khung và viền: kim loại, bo góc sắc hơn */
+.tb,.grid,.mbox{border-color:#243040;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 0 0 1px rgba(0,0,0,.45)}
+.grid{background:#1f2832}
+.chip{border-radius:4px;border-color:#243040;font-size:11px;background:rgba(255,255,255,.02)}
+.c.sel{border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan),0 0 16px rgba(53,212,255,.22)}
+.t.boxed{border-color:#243040}
+
+/* Nút, ô nhập, chọn: chrome nhẹ, focus phát sáng */
+.btn,select,input,.step{border-radius:4px}
+.btn{background:linear-gradient(180deg,#1a222c,#0e141b);border:1px solid #2c3847;color:var(--fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.btn:active{background:linear-gradient(180deg,#0e141b,#1a222c)}
+select:focus,input:focus{border-color:var(--cyan)!important;box-shadow:0 0 0 2px rgba(53,212,255,.16)}
+.step{border-color:#2c3847}
+.step button:active{background:var(--cyan);color:#05080c}
+
+/* Thanh điều hướng: tab đang chọn phát sáng lime */
+.nv2 a{background:linear-gradient(180deg,#121920,#0a0f14);border-color:#243040;border-radius:4px;color:#c9d3df;letter-spacing:.04em}
+.xtabs a{border-radius:4px}
+.xtabs a.on{color:#05080c;background:linear-gradient(180deg,#9be83a,#6fbf1c);border-color:#9be83a;box-shadow:0 0 14px rgba(142,224,50,.3)}
+
+/* Chuyển động lấy cảm hứng từ theme (chỉ chạy một lần, tắt khi bật "giảm chuyển động") */
+@media (prefers-reduced-motion:no-preference){
+ @keyframes mcSheen{from{background-position:-160% 0}to{background-position:160% 0}}
+ @keyframes mcRing{from{transform:rotate(-90deg) scale(.86);opacity:0}to{transform:rotate(0) scale(1);opacity:1}}
+ @keyframes mcSpin{to{transform:rotate(360deg)}}
+ .title{background-size:260% 100%;animation:mcSheen 1.6s cubic-bezier(.4,0,.2,1) .15s 1 both}
+ .hbtc .lg{position:relative}
+ .hbtc .lg::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px dashed rgba(53,212,255,.55);box-shadow:0 0 10px rgba(53,212,255,.25);animation:mcRing .9s cubic-bezier(.2,.7,.2,1) .2s 1 both;pointer-events:none}
+ .hbtc .lg::after{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid rgba(142,224,50,.22);border-top-color:rgba(142,224,50,.8);animation:mcSpin 9s linear infinite;pointer-events:none}
+}
+/* Vuốt ngang mượt, không kéo cả trang theo */
+.tb,#list,.chw,.grid,.hbox{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){.tb,#list,.chw,.grid,.hbox{scroll-behavior:auto}}
+
+/* Cửa sổ cài đặt: nền mờ, tab có vạch sáng */
+.modal{background:rgba(3,6,10,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mtab.on,.stab.on{box-shadow:inset 0 -2px 0 var(--cyan);color:var(--cyan)}
+</style>
 </head>
 <body>
 <script src="khoa-admin.js?v=1"></script>
@@ -554,6 +616,19 @@ details.ind summary::-webkit-details-marker{display:none}
 </div>
 
 <div id="toast" title="Bấm để đóng"></div>
+<script>
+/* theme "Mechanic Chrome": chạy một lần, xóa màu cũ đã lưu trên máy để dùng bảng màu mới */
+(function(){try{
+ if(localStorage.getItem('coinTheme')==='mechanic-1')return;
+ const isHex=v=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v);
+ const strip=o=>{if(!o||typeof o!=='object')return;for(const k in o){if(isHex(o[k]))delete o[k];else if(o[k]&&typeof o[k]==='object')strip(o[k])}};
+ const d=JSON.parse(localStorage.getItem('coinSettings')||'null');
+ if(d){['chart','candle','ind','smc','ict'].forEach(k=>strip(d[k]));localStorage.setItem('coinSettings',JSON.stringify(d))}
+ const c=JSON.parse(localStorage.getItem('coinCandle')||'null');
+ if(c){strip(c);localStorage.setItem('coinCandle',JSON.stringify(c))}
+ localStorage.setItem('coinTheme','mechanic-1');
+}catch(e){}})();
+</script>
 <script>
 const COINS_DEF=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','TRX','TON','LINK','ZEC'];   /* danh sách dự phòng khi chưa tải được toàn bộ coin từ OKX */
 let COINS=COINS_DEF.slice(),UNI=[];   /* UNI: mọi coin USDT perpetual của OKX xếp theo khối lượng 24h; COINS: 12 coin khối lượng cao nhất (chỉ bảng giá); quét Lệnh Đẹp dùng UNI.slice(0,SCAN_TOP) */
@@ -774,7 +849,7 @@ const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5
 function nice(r,cnt){const raw=r/cnt,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function cd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=x=>String(x).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(r)}
 /* ---- Smart Money Concepts: BOS/CHoCH, khối lệnh (OB), khoảng trống giá (FVG), vùng Premium/Discount ---- */
-const CDEF={bu:'#3d7a5a',bd:'#b5462f',wu:'#3d7a5a',wd:'#b5462f',ku:'#3d7a5a',kd:'#b5462f',rd:0};
+const CDEF={bu:'#8ee032',bd:'#ff4d5e',wu:'#8ee032',wd:'#ff4d5e',ku:'#8ee032',kd:'#ff4d5e',rd:0};
 let CANDLE={...CDEF};
 try{Object.assign(CANDLE,JSON.parse(localStorage.getItem('coinCandle')||'{}'))}catch(e){}
 function cSave(){} /* chỉ lưu khi bấm Ok trong bảng Cài đặt */
@@ -794,11 +869,11 @@ function levRow(e,sl,tp){
  const W=tp==null?null:v*Math.abs(tp-e)/e-f;
  return '<div class="al-row"><span>All '+SIM.cap+'$</span><b style="color:var(--amber)">x'+x+'</b><small><b style="color:var(--red)">Lỗ '+L.toFixed(1)+'$</b>'+(W==null?'':'&nbsp;&nbsp;<b style="color:var(--gbright)">Lãi '+W.toFixed(1)+'$</b>')+'</small></div>';
 }   /* giả lập: vốn gốc (USDT) và đòn bẩy */
-const CHART_DEF={bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,pt:10,pb:8,mr:10,fUi:'auto',fCh:'auto',fIn:'auto',uiSz:14,sUi:'n',sCh:'n',sIn:'n',
- u_bg:'#000000',u_fg:'#e4e4e4',u_dim:'#7d7d7d',u_line:'#2e2e2e',u_green:'#00d24a',u_gb:'#4dff7a',u_red:'#ff5c5c',u_cyan:'#3fb8d8',u_amber:'#e5c07b',u_row:'#0d1a10',
- pb_chw:'',pl_chw:'#8a7f66',pb_inp:'',pl_inp:'',pb_btn:'',pl_btn:'',pb_cb:'',pl_cb:'',
+const CHART_DEF={bg:'#0b1016',gridV:true,gridH:true,gridColor:'#1d2732',gridStyle:'dotted',priceColor:'#dfe7f0',textColor:'#dfe7f0',textSize:11,pt:10,pb:8,mr:10,fUi:'auto',fCh:'auto',fIn:'auto',uiSz:14,sUi:'n',sCh:'n',sIn:'n',
+ u_bg:'#05080c',u_fg:'#dde4ee',u_dim:'#7f8a98',u_line:'#1f2832',u_green:'#35d4ff',u_gb:'#8ee032',u_red:'#ff4d5e',u_cyan:'#35d4ff',u_amber:'#f5b93a',u_row:'#0c1a22',
+ pb_chw:'',pl_chw:'#7d8896',pb_inp:'',pl_inp:'',pb_btn:'',pl_btn:'',pb_cb:'',pl_cb:'',
  pb_good:'',pl_good:'',pb_movers:'',pl_movers:'',pb_run:'',pl_run:'',pb_live:'',pl_live:'',pb_trend:'',pl_trend:'',pb_alerts:'',pl_alerts:'',pb_paper:'',pl_paper:'',pb_stats:'',pl_stats:'',pb_pat:'',pl_pat:'',pb_list:'',pl_list:'',
- m_bg:'#ffffff',m_fg:'#131722',m_dim:'#787b86',m_line:'#e0e3eb',m_acc:'#2962ff',m_sub:'#f0f3fa'};
+ m_bg:'#0b1016',m_fg:'#dde4ee',m_dim:'#7f8a98',m_line:'#1f2832',m_acc:'#35d4ff',m_sub:'#121a23'};
 let CHART={...CHART_DEF};
 /* ---- font chữ: giao diện (fUi), biểu đồ (fCh), chỉ báo và nhãn (fIn); 'auto' = giữ như cũ ---- */
 const FAMS={mono:'"DejaVu Sans Mono",Menlo,Consolas,monospace',sans:'"Segoe UI",Roboto,system-ui,"Helvetica Neue",Arial,sans-serif',serif:'Georgia,"Times New Roman",serif',round:'Fredoka,"Segoe UI",system-ui,sans-serif',roundb:'Fredoka,"Arial Rounded MT Bold","Varela Round",ui-rounded,Nunito,"Segoe UI",system-ui,sans-serif',cour:'"Courier New",Courier,monospace'};
@@ -818,10 +893,10 @@ function applyUiFont(){const r=document.documentElement.style;
 applyUiFont();
 /* màu sắc và kiểu nét của chỉ báo (bos, ob, lq, pd, eq, kz) và kế hoạch LONG/SHORT (plan). Lưu trong coinSettings.ind */
 const IND_DEF={
- lq:{show:'on',up:'#3d7a5a',dn:'#b5462f'},
- plan:{long:'#3d7a5a',short:'#b5462f',entry:'#3b3a36',sl:'#b5462f',tp:'#3d7a5a',style:'dashed',w:1,rad:99,zr:0,fam:'auto',sty:'b',sz:0,
+ lq:{show:'on',up:'#8ee032',dn:'#ff4d5e'},
+ plan:{long:'#8ee032',short:'#ff4d5e',entry:'#dfe7f0',sl:'#ff4d5e',tp:'#8ee032',style:'dashed',w:1,rad:99,zr:0,fam:'auto',sty:'b',sz:0,
         frame:'round',ffa:.12,tc:'#ffffff',shTag:'on',shWait:'on',shRR:'on',shEntry:'on',shSL:'on',shTP:'on',shPct:'on'},
- sig:{show:'on',up:'#3d7a5a',dn:'#b5462f',neu:'#8a7f66',tx:'#3b3a36',bg:'#f6efdc'},
+ sig:{show:'on',up:'#8ee032',dn:'#ff4d5e',neu:'#7d8896',tx:'#dfe7f0',bg:'#0b1016'},
  /* khung quanh mô hình nến (Nhấn chìm, Sao mai, Sao hôm…): màu khung, nét, nền tô, nhãn */
  pat:{show:'on',up:'#1f9d55',dn:'#e0480f',style:'dashed',w:1.5,rad:5,pad:5,fa:0,lab:'on',labUp:'#1f9d55',labDn:'#e0480f',labTx:'#ffffff',labSz:9}};
 function cloneInd(o){return JSON.parse(JSON.stringify(o))}
@@ -1829,7 +1904,7 @@ function renderAlerts(){
  LAST_SIGS=R.sigs;LAST_ROWS=sigWithTrend(R.rows6||[]);LAST_MARKS=R.marks||{};
  LIVE_SIG=R.sets.some(x=>!x.none);
  paperSync(R);ordFromView(R);renderPaper();renderTrend();
- const UPC='#4dff7a',DNC='#ff5c5c',NEU='#e5c07b',GRY='#7d7d7d';
+ const UPC='#8ee032',DNC='#ff4d5e',NEU='#f5b93a',GRY='#7f8a98';
  const dot={up:UPC,dn:DNC,neu:NEU};
  const card=s=>{
   const name=s.isL?'LONG':'SHORT',c=s.isL?UPC:DNC;
@@ -1849,7 +1924,7 @@ function renderAlerts(){
    '<div class="al-row"><span>Cắt lỗ</span><b style="color:'+DNC+'">'+fp(s.sl)+'</b><small style="color:'+DNC+'">'+s.risk.toFixed(2)+'%</small></div>'+
    rowTP+
    '<div class="al-row"><span>RR</span><b>'+(s.rr==null?'—':'1:'+s.rr.toFixed(2))+'</b><small></small></div>'+levRow(s.entry,s.sl,s.tp)+
-   '<div class="al-zone">OB '+(s.isL?'tăng':'giảm')+' '+(s.src||'SMC')+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+(s.notes&&s.notes.length?'<div class="al-zone" style="color:#7d7d7d">Đã bỏ OB gần giá hơn: '+s.notes.join(' · ')+'</div>':'')+ck+
+   '<div class="al-zone">OB '+(s.isL?'tăng':'giảm')+' '+(s.src||'SMC')+': '+fp(s.z.bot)+' – '+fp(s.z.top)+'</div>'+(s.notes&&s.notes.length?'<div class="al-zone" style="color:#7f8a98">Đã bỏ OB gần giá hơn: '+s.notes.join(' · ')+'</div>':'')+ck+
    '</div>';
  };
  el.innerHTML=
@@ -1925,7 +2000,7 @@ function drawChart(){
   const d=Math.max(2,window.devicePixelRatio||1);cv.width=Math.round(w*d);cv.height=Math.round(h*d);
   LV=null;const c0=$('cvL');if(c0){c0.width=cv.width;c0.height=cv.height}
   const g0=cv.getContext('2d');g0.setTransform(d,0,0,d,0,0);g0.fillStyle=CHART.bg;g0.fillRect(0,0,w,h);
-  g0.fillStyle=KERR?'#b5462f':'#7d7d7d';g0.font=fpre('Ch')+'12px '+fCh();g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
+  g0.fillStyle=KERR?'#ff4d5e':'#7f8a98';g0.font=fpre('Ch')+'12px '+fCh();g0.textAlign='center';g0.fillText(KERR||'Đang tải nến…',w/2,h/2);return;
  }
  $('bA').classList.toggle('on',AUTO);$('bL').classList.toggle('on',LOG);cv.classList.toggle('free',!AUTO);
  const dpr=Math.max(2,window.devicePixelRatio||1),cw=cv.clientWidth/CZ,chh=cv.clientHeight/CZ;
@@ -2023,7 +2098,7 @@ function patMark(g,k,i,start,step,X,Y){
  const ps=SHOWPAT&&PTA[start+i];if(!ps||!ps.length)return;
  const f=ps.find(x=>x.t!=='neu')||ps[0],x=X(i),r=Math.max(3,Math.min(5,step*.3));
  g.beginPath();
- if(f.t==='up'){const y=Y(k.l)+4;g.fillStyle='#3d7a5a';g.moveTo(x,y);g.lineTo(x-r,y+r*1.6);g.lineTo(x+r,y+r*1.6);g.closePath();g.fill()}
+ if(f.t==='up'){const y=Y(k.l)+4;g.fillStyle='#8ee032';g.moveTo(x,y);g.lineTo(x-r,y+r*1.6);g.lineTo(x+r,y+r*1.6);g.closePath();g.fill()}
  else if(f.t==='dn'){const y=Y(k.h)-4;g.fillStyle='#ff6d00';g.moveTo(x,y);g.lineTo(x-r,y-r*1.6);g.lineTo(x+r,y-r*1.6);g.closePath();g.fill()}
  else{g.fillStyle='#8a8a8a';g.arc(x,Y(k.h)-6,r*.7,0,7);g.fill()}
 }
@@ -2049,7 +2124,7 @@ function liveDraw(){
  markCandleDraw(g,start,end,step,W,Y,TP,H);
  g.restore();
  /* đường giá hiện tại + đếm ngược đóng nến */
- const yl=Y(LK.c),col=L.c>=L.o?'#3d7a5a':'#b5462f',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
+ const yl=Y(LK.c),col=L.c>=L.o?'#8ee032':'#ff4d5e',ly=Math.min(Math.max(yl,TP+17),TP+H-17);
  if(yl>=TP&&yl<=TP+H){g.strokeStyle=CHART.priceColor;g.setLineDash([2,3]);g.beginPath();g.moveTo(0,Math.round(yl)+.5);g.lineTo(W,Math.round(yl)+.5);g.stroke();g.setLineDash([])}
  g.fillStyle=col;rrect(g,W+2,ly-17,AX-4,34,8);
  g.fillStyle='#fff';g.textAlign='left';
@@ -2066,18 +2141,18 @@ function liveDraw(){
  const head='O '+fp(k.o)+'  H '+fp(k.h)+'  L '+fp(k.l)+'  C '+fp(k.c)+'  ';
  if(xi>=0){                                                /* dòng O H L C dưới logo: chỉ hiện khi đang chạm/chọn nến */
  g.fillText(head,10,93);                                   /* nằm dưới nhãn tên coin */
- g.fillStyle=pc2>=0?'#3d7a5a':'#b5462f';
+ g.fillStyle=pc2>=0?'#8ee032':'#ff4d5e';
  g.fillText(pc(pc2),10+g.measureText(head).width,93);
  }
  /* con trỏ chữ thập: đường ngang + dọc (bám giữa nến), nhãn giá ở trục phải, nhãn giờ ở trục dưới */
  if(xi>=0){
   const cxp=Math.round(xi*step+step/2)+.5,cyp=Math.round(xyp)+.5,price=live?U(thi-(xyp-TP)/H*(thi-tlo)):XS.p;
-  g.save();g.strokeStyle='#3b3a36';g.lineWidth=1;g.setLineDash([4,3]);
+  g.save();g.strokeStyle='#dfe7f0';g.lineWidth=1;g.setLineDash([4,3]);
   g.beginPath();g.moveTo(0,cyp);g.lineTo(W,cyp);g.moveTo(cxp,TP);g.lineTo(cxp,TP+H);g.stroke();g.restore();
-  pill(g,cw-2,xyp,fp(price),'#3b3a36');
+  pill(g,cw-2,xyp,fp(price),'#dfe7f0');
   const d=new Date(at(xi).t),z2=q=>(q<10?'0':'')+q,tt=iv==='1d'||iv==='1w'||iv==='1M'?z2(d.getDate())+'/'+z2(d.getMonth()+1)+'/'+d.getFullYear():z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes());
   g.font=fpre('Ch',1)+'9px '+fCh();const tw=g.measureText(tt).width+10,tx=Math.max(0,Math.min(W-tw,cxp-tw/2));
-  g.fillStyle='#3b3a36';rrect(g,tx,TP+H+3,tw,13,6.5);g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(tt,tx+5,TP+H+9.5);
+  g.fillStyle='#dfe7f0';rrect(g,tx,TP+H+3,tw,13,6.5);g.fillStyle='#ffffff';g.textAlign='left';g.textBaseline='middle';g.fillText(tt,tx+5,TP+H+9.5);
  }
 }
 /* con trỏ chữ thập nằm ở lớp động: rê/kéo con trỏ chỉ cần vẽ lại lớp này (nhẹ), không dựng lại cả biểu đồ */
@@ -2272,7 +2347,7 @@ document.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{const i=b.datas
 /* nút Tất cả: chép nền và viền của khung này sang mọi khung */
 document.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>{const s=b.dataset.pa,bg=CHART['pb_'+s],ln=CHART['pl_'+s];UI_PANELS.forEach(([n,i])=>{CHART['pb_'+i]=bg;CHART['pl_'+i]=ln});applyUiFont();syncUiColors()});
 UI_COLORS.forEach(r=>{if(r[0]==='h')return;const k=r[1],el=$('uc_'+k);el.oninput=el.onchange=e=>{CHART[k]=e.target.value;applyUiFont()}});
-function syncUiColors(){UI_PANELS.forEach(([n,i])=>{$('pb_'+i).value=CHART['pb_'+i]||CHART.u_bg||'#000000';$('pl_'+i).value=CHART['pl_'+i]||(i==='chw'?'#8a7f66':CHART.u_line||'#2e2e2e')});UI_COLORS.forEach(r=>{if(r[0]!=='h')$('uc_'+r[1]).value=CHART[r[1]]||CHART_DEF[r[1]]})}
+function syncUiColors(){UI_PANELS.forEach(([n,i])=>{$('pb_'+i).value=CHART['pb_'+i]||CHART.u_bg||'#000000';$('pl_'+i).value=CHART['pl_'+i]||(i==='chw'?'#7d8896':CHART.u_line||'#1f2832')});UI_COLORS.forEach(r=>{if(r[0]!=='h')$('uc_'+r[1]).value=CHART[r[1]]||CHART_DEF[r[1]]})}
 /* nút Dịu mắt: nền tối xám xanh, màu giảm độ gắt; đổi cả nền biểu đồ và nến */
 const SOFT={u_bg:'#12161c',u_fg:'#d1d4dc',u_dim:'#848e9c',u_line:'#2a313c',u_green:'#2ebd85',u_gb:'#2ebd85',u_red:'#e5636f',u_cyan:'#6cb6c9',u_amber:'#e2b866',u_row:'#232b36',
  m_bg:'#1a1f27',m_fg:'#d1d4dc',m_dim:'#848e9c',m_line:'#2a313c',m_acc:'#5b8def',m_sub:'#222833',bg:'#12161c',gridColor:'#222833',textColor:'#848e9c',priceColor:'#848e9c'};
@@ -2671,7 +2746,7 @@ function goodWhy(g){
  const el=$('goodWhy');if(!el)return;
  if(!g){el.style.display='none';el.innerHTML='';el.dataset.k='';return}
  el.dataset.k=g.k;
- const isL=g.side==='LONG',C=isL?'#4dff7a':'#ff5c5c',W=g.why||[];
+ const isL=g.side==='LONG',C=isL?'#8ee032':'#ff4d5e',W=g.why||[];
  const sweep=W.some(x=>/^Quét thanh khoản/.test(x[0])&&x[1]);
  const kz=kzStatus(g.v);
  const zone=g.zone?'OB '+(isL?'tăng':'giảm')+': '+fp(g.zone.bot)+' – '+fp(g.zone.top):'';
@@ -2681,7 +2756,7 @@ function goodWhy(g){
  el.style.display='';
  el.innerHTML='<div class="al-card" style="border-color:'+C+'">'+
   '<div class="al-h"><span class="al-badge" style="background:'+C+'">'+g.side+'</span><span class="al-st" style="color:'+C+';border-color:'+C+'">'+g.c+' · '+g.v+'</span></div>'+
-  '<div class="al-sub">Vì sao là lệnh đẹp</div><div class="al-zone" style="font-size:12px;color:var(--fg)">'+sum+'</div>'+(kz?'<div class="al-zone" style="color:'+(kz.on?'#4dff7a':'#e5c07b')+'">'+(kz.on?'✔ ':'○ ')+kz.txt+' (khung '+g.v+')</div>':'')+
+  '<div class="al-sub">Vì sao là lệnh đẹp</div><div class="al-zone" style="font-size:12px;color:var(--fg)">'+sum+'</div>'+(kz?'<div class="al-zone" style="color:'+(kz.on?'#8ee032':'#f5b93a')+'">'+(kz.on?'✔ ':'○ ')+kz.txt+' (khung '+g.v+')</div>':'')+
   '<div class="al-row"><span>Vào</span><b>'+fp(g.entry)+'</b><small>'+(g.hit?'đã chạm':'chờ giá về')+(!g.hit&&g.dist!=null?' · cách '+Math.abs(g.dist).toFixed(2)+'%':'')+'</small></div>'+
   '<div class="al-row"><span>Cắt lỗ</span><b style="color:var(--red)">'+fp(g.sl)+'</b><small style="color:var(--red)">'+(g.risk||0).toFixed(2)+'%</small></div>'+
   '<div class="al-row"><span>Chốt lời</span><b style="color:var(--gbright)">'+fp(g.tp)+'</b><small style="color:var(--gbright)">+'+(g.reward||0).toFixed(2)+'%</small></div>'+
@@ -2928,20 +3003,20 @@ function renderPaper(){
  const mine=PAPER.orders.filter(o=>o.sym===sym&&o.iv===iv&&(LIVE_SIG||o.st==='open'));
  const dot=c=>'<i style="background:'+c+'"></i>';
  const rows=mine.map(o=>{
-   const sh=o.side==='SHORT',sc=sh?'dn':'up',col=sh?'#ff5c5c':'#4dff7a';
+   const sh=o.side==='SHORT',sc=sh?'dn':'up',col=sh?'#ff4d5e':'#8ee032';
    if(o.st==='open'){
     const pnl=(sh?-1:1)*(px-o.e)*o.q;
     return '<div class="al-item">'+dot(col)+'<span class="l"><b class="'+sc+'">'+o.side+'</b> ĐANG CHẠY · vào '+fp(o.e)+' · giá '+fp(px)+'<small class="dim">khối lượng '+fp(o.q)+' '+o.sym+' · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span><span class="r"><b class="'+cls(pnl)+'">'+fm(pnl)+'</b><br><small class="'+cls(pnl)+'">'+pc(pnl/o.cap*100)+' vốn</small></span></div>';
    }
-   return '<div class="al-item">'+dot('#e5c07b')+'<span class="l"><b class="'+sc+'">'+o.side+'</b> ⏳ CHỜ khớp tại '+fp(o.e)+'<small class="dim">khi chạm sẽ tự tính lãi/lỗ · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span><span class="r">'+(px?'<small class="dim">cách</small><br>'+pc((o.e/px-1)*100):'')+'</span></div>';
+   return '<div class="al-item">'+dot('#f5b93a')+'<span class="l"><b class="'+sc+'">'+o.side+'</b> ⏳ CHỜ khớp tại '+fp(o.e)+'<small class="dim">khi chạm sẽ tự tính lãi/lỗ · SL '+fp(o.sl)+' · TP '+fp(o.tp)+'</small></span><span class="r">'+(px?'<small class="dim">cách</small><br>'+pc((o.e/px-1)*100):'')+'</span></div>';
   });
  const H=PAPER.hist,HC=H.filter(h=>!h.c),tot=HC.reduce((s,h)=>s+h.pnl,0),w=HC.filter(h=>h.pnl>0).length;
  const tm=t=>{const d=new Date(t),z=n=>(n<10?'0':'')+n;return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())};
- const item=h=>h.c?'<div class="al-item">'+dot('#7d7d7d')+'<span class="l dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+'<small class="dim">vào '+fp(h.e)+' · chưa khớp, đã hủy</small></span><span class="r dim">hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#4dff7a':'#ff5c5c')+'<span class="l">'+tm(h.t)+' · '+logo(h.sym,'s')+' <b class="coin">'+h.sym+'</b> <b class="'+(h.side==='SHORT'?'dn':'up')+'">'+h.side+'</b> · '+h.iv+'<small class="dim">vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+'</small></span><span class="r"><b class="'+cls(h.pnl)+'">'+pc(h.pnl/h.cap*100)+'</b><br><small class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</small></span></div>';
- const hbox=iv2=>{const A=H.filter(h=>h.iv===iv2);if(!A.length)return '';const C=A.filter(h=>!h.c),t=C.reduce((x,h)=>x+h.pnl,0),ww=C.filter(h=>h.pnl>0).length,nl=A.filter(h=>h.side==='LONG').length,ns=A.length-nl,col=iv2===iv?'#4dff7a':'#3fb8d8';
+ const item=h=>h.c?'<div class="al-item">'+dot('#7f8a98')+'<span class="l dim">'+tm(h.t)+' · '+h.sym+' '+h.side+' · '+h.iv+'<small class="dim">vào '+fp(h.e)+' · chưa khớp, đã hủy</small></span><span class="r dim">hủy</span></div>':'<div class="al-item">'+dot(h.pnl>=0?'#8ee032':'#ff4d5e')+'<span class="l">'+tm(h.t)+' · '+logo(h.sym,'s')+' <b class="coin">'+h.sym+'</b> <b class="'+(h.side==='SHORT'?'dn':'up')+'">'+h.side+'</b> · '+h.iv+'<small class="dim">vào '+fp(h.e)+' → '+fp(h.x)+' · '+(h.why==='TP'?'✅ hoàn thành (TP)':h.why==='HỦY'?'hủy do phá cấu trúc':'chạm '+h.why)+'</small></span><span class="r"><b class="'+cls(h.pnl)+'">'+pc(h.pnl/h.cap*100)+'</b><br><small class="'+cls(h.pnl)+'">'+fm(h.pnl)+'</small></span></div>';
+ const hbox=iv2=>{const A=H.filter(h=>h.iv===iv2);if(!A.length)return '';const C=A.filter(h=>!h.c),t=C.reduce((x,h)=>x+h.pnl,0),ww=C.filter(h=>h.pnl>0).length,nl=A.filter(h=>h.side==='LONG').length,ns=A.length-nl,col=iv2===iv?'#8ee032':'#35d4ff';
   return '<div class="hbox" style="--hc:'+col+'"><div class="hh"><b style="color:'+col+'">KHUNG '+iv2+(iv2===iv?' · đang xem':'')+'</b><span>tổng <span class="'+cls(t)+'">'+fm(t)+'</span> · thắng '+ww+' · thua '+(C.length-ww)+' · hủy '+(A.length-C.length)+' · LONG '+nl+' · SHORT '+ns+'</span></div><div class="al-list" style="max-height:220px;overflow:auto">'+A.slice(-30).reverse().map(item).join('')+'</div></div>'};
  paperVis(LIVE_SIG||H.length>0||PAPER.orders.some(o=>o.sym===sym&&o.iv===iv&&o.st==='open'));
- el.innerHTML='<div class="al-list">'+(rows.join('')||(LIVE_SIG?'<div class="al-item">'+dot('#7d7d7d')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>':''))+'</div>'+
+ el.innerHTML='<div class="al-list">'+(rows.join('')||(LIVE_SIG?'<div class="al-item">'+dot('#7f8a98')+'<span class="dim">Chưa có lệnh chờ hoặc lệnh đang chạy cho '+sym+' '+iv+'</span></div>':''))+'</div>'+
   (H.length?hbox(iv):'')+
   '<div class="al-foot gthich">Giả lập trên giá thật, không phải lệnh thật. Lệnh chờ tự khớp khi giá chạm điểm vào. Chưa tính phí và funding. Nến chạm cả SL và TP thì tính SL.</div>';
 }
@@ -2951,12 +3026,12 @@ function paperDraw(g,start,step,W,Y){
  const L=ALL[ALL.length-1],px=AN.k===KLK&&AN.t===L.t?AN.c:L.c;
  PAPER.orders.forEach(o=>{
   if(o.sym!==sym||o.iv!==iv||o.st!=='open'||ORD.some(x=>x.k===o.id&&x.ft))return;
-  const sh=o.side==='SHORT',pnl=(sh?-1:1)*(px-o.e)*o.q,col=pnl>=0?'#3d7a5a':'#b5462f';
+  const sh=o.side==='SHORT',pnl=(sh?-1:1)*(px-o.e)*o.q,col=pnl>=0?'#8ee032':'#ff4d5e';
   let fi=-1;for(let j=ALL.length-1;j>=0;j--){if(ALL[j].t===o.fc){fi=j;break}if(ALL[j].t<o.fc)break}
   const x0=Math.max(0,((fi<0?start:fi)-start)*step+step/2);
   const ln=(v,c,d)=>{const y=Math.round(Y(v))+.5;g.strokeStyle=c;g.lineWidth=IND.plan.w;g.setLineDash(d);g.beginPath();g.moveTo(x0,y);g.lineTo(W,y);g.stroke();g.setLineDash([])};
   ln(o.sl,IND.plan.sl,dashOf(IND.plan.style));ln(o.tp,IND.plan.tp,dashOf(IND.plan.style));ln(o.e,col,[]);
-  pill(g,W-4,Y(o.tp),'TP '+fp(o.tp),IND.plan.tp,undefined,undefined,1);pill(g,W-4,Y(o.sl),'SL '+fp(o.sl),IND.plan.sl,undefined,undefined,1);pill(g,W-4,Y(o.e),'VÀO '+fp(o.e),'#3b3a36',undefined,undefined,1);
+  pill(g,W-4,Y(o.tp),'TP '+fp(o.tp),IND.plan.tp,undefined,undefined,1);pill(g,W-4,Y(o.sl),'SL '+fp(o.sl),IND.plan.sl,undefined,undefined,1);pill(g,W-4,Y(o.e),'VÀO '+fp(o.e),'#dfe7f0',undefined,undefined,1);
   pill(g,W-4,Y(o.e)-15,o.side+' ĐANG CHẠY '+fm(pnl)+' ('+pc(pnl/o.cap*100)+')',col,undefined,undefined,1);
  });
 }
@@ -3232,7 +3307,7 @@ function btReport(T,head,extra,fee){
  const avgRR=T.reduce((s,t)=>s+t.rr,0)/n,be=100/(1+avgRR),usd=T.reduce((s,t)=>s+t.ret/100*SIM.cap*levR(t.risk),0);
  const h0=T.filter(t=>t.h===0),h1=T.filter(t=>t.h===1),a0=bStat(h0),a1=bStat(h1);
  const mn=Math.min(...pts),mx=Math.max(...pts),sy=v=>56-(v-mn)/(mx-mn||1)*52,sx=i=>i/(pts.length-1||1)*300;
- const svg='<svg viewBox="0 0 300 60" style="width:100%;height:60px"><polyline fill="none" stroke="'+(cum>=0?'#4dff7a':'#ff5c5c')+'" stroke-width="1.5" points="'+pts.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')+'"/></svg>';
+ const svg='<svg viewBox="0 0 300 60" style="width:100%;height:60px"><polyline fill="none" stroke="'+(cum>=0?'#8ee032':'#ff4d5e')+'" stroke-width="1.5" points="'+pts.map((v,i)=>sx(i).toFixed(1)+','+sy(v).toFixed(1)).join(' ')+'"/></svg>';
  let v;
  if(n<30)v='Mẫu quá ít ('+n+' lệnh) nên chưa kết luận được. Tăng số nến hoặc chọn khung nhỏ hơn.';
  else if(avgR<=0)v='Sau phí, bộ luật này KHÔNG có lãi trên đoạn dữ liệu này.';
@@ -3393,36 +3468,36 @@ setInterval(pullTk,10000);
 setInterval(pullKl,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullTk();pullKl()}else wsClose()});
 </script>
-<style>.nv2{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 8px}.nv2 a{text-align:center;padding:8px 2px;border:1px solid #2e2e2e;background:#000;color:#e4e4e4;text-decoration:none;font-weight:bold;font-size:12px}</style>
+<style>.nv2{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 8px}.nv2 a{text-align:center;padding:8px 2px;border:1px solid #1f2832;background:#000;color:#dde4ee;text-decoration:none;font-weight:bold;font-size:12px}</style>
 <style>
-#tt-box{--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--dim:#7d7d7d;--line:#2e2e2e;--red:#ff5c5c;color:#e4e4e4}
+#tt-box{--green:#00d24a;--gbright:#8ee032;--cyan:#35d4ff;--amber:#f5b93a;--dim:#7f8a98;--line:#1f2832;--red:#ff4d5e;color:#dde4ee}
 #tt-box{margin:8px 0}
 .tt-c{background:#151515;border-radius:22px;padding:14px 18px;margin:6px 0}
-.tt-c b{color:var(--gbright,#4dff7a)}
-.tt-t{color:var(--cyan,#3fb8d8);font-weight:bold;margin-bottom:8px}
-.tt-c input{width:100%;margin:4px 0;padding:8px 10px;border-radius:10px;background:#000;color:var(--gbright,#4dff7a);border:1px solid var(--line,#2e2e2e);font:inherit}
+.tt-c b{color:var(--gbright,#8ee032)}
+.tt-t{color:var(--cyan,#35d4ff);font-weight:bold;margin-bottom:8px}
+.tt-c input{width:100%;margin:4px 0;padding:8px 10px;border-radius:10px;background:#000;color:var(--gbright,#8ee032);border:1px solid var(--line,#1f2832);font:inherit}
 .tt-r{display:flex;gap:8px;margin-top:6px}
-.tt-r button,.tt-x{flex:1;font:inherit;background:#000;color:var(--gbright,#4dff7a);border:1px solid var(--green,#00d24a);border-radius:12px;padding:7px;cursor:pointer}
-.tt-x{flex:none;padding:2px 10px;font-size:12px;color:var(--dim,#7d7d7d);border-color:var(--line,#2e2e2e)}
+.tt-r button,.tt-x{flex:1;font:inherit;background:#000;color:var(--gbright,#8ee032);border:1px solid var(--green,#00d24a);border-radius:12px;padding:7px;cursor:pointer}
+.tt-x{flex:none;padding:2px 10px;font-size:12px;color:var(--dim,#7f8a98);border-color:var(--line,#1f2832)}
 .tt-pw{position:relative}.tt-pw input{padding-right:44px}
-.tt-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--dim,#7d7d7d);cursor:pointer;padding:8px;line-height:0}
-.tt-eye.on{color:var(--gbright,#4dff7a)}.tt-eye svg{width:20px;height:20px}
-.tt-m{color:var(--red,#ff5c5c);font-size:12px;min-height:16px;margin-top:4px}
-.tt-bar{height:8px;border-radius:4px;background:#000;border:1px solid var(--line,#2e2e2e);margin:8px 0 4px;overflow:hidden}
+.tt-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--dim,#7f8a98);cursor:pointer;padding:8px;line-height:0}
+.tt-eye.on{color:var(--gbright,#8ee032)}.tt-eye svg{width:20px;height:20px}
+.tt-m{color:var(--red,#ff4d5e);font-size:12px;min-height:16px;margin-top:4px}
+.tt-bar{height:8px;border-radius:4px;background:#000;border:1px solid var(--line,#1f2832);margin:8px 0 4px;overflow:hidden}
 .tt-bar i{display:block;height:100%;background:var(--green,#00d24a)}
-.tt-d{font-size:12px;color:var(--dim,#7d7d7d)}
-.tt-l summary{cursor:pointer;color:var(--cyan,#3fb8d8);font-weight:bold}
+.tt-d{font-size:12px;color:var(--dim,#7f8a98)}
+.tt-l summary{cursor:pointer;color:var(--cyan,#35d4ff);font-weight:bold}
 .tt-l ol,.tt-l ul{margin:8px 0 0;padding-left:22px;font-size:13px}
-.tt-l li small{color:var(--dim,#7d7d7d)}
+.tt-l li small{color:var(--dim,#7f8a98)}
 .tt-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
 .tt-top>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
 .tt-lvl{margin-left:auto}
-.tt-c b.tt-nm{color:var(--amber,#e5c07b)}
-.tt-l li b.tt-nm{color:var(--amber,#e5c07b)}
+.tt-c b.tt-nm{color:var(--amber,#f5b93a)}
+.tt-l li b.tt-nm{color:var(--amber,#f5b93a)}
 .tt-title{color:var(--purple,#c39bff);font-weight:bold;font-size:12px;margin-left:4px}
 .tt-adm{font-size:11px;font-weight:bold;padding:0 6px;border:1px solid currentColor;margin-left:4px;animation:admblink 1s steps(1,end) infinite}
 @keyframes admblink{0%{color:#ffffff}33%{color:#ffd600}66%{color:#ff3b3b}100%{color:#ffffff}}
-.tt-on{color:var(--green,#00d24a);font-size:12px}.tt-off{color:var(--dim,#7d7d7d);font-size:12px}
+.tt-on{color:var(--green,#00d24a);font-size:12px}.tt-off{color:var(--dim,#7f8a98);font-size:12px}
 
 </style>
 <script>
