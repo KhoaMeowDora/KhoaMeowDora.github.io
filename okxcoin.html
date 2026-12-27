@@ -2777,7 +2777,7 @@ async function scanGoodTrades(ivx=iv){
     if(inHist(k)||!volOk(c))return;
     const row={vq:volOf(c),k,src:st.src,c,v:iv0,side:st.isL?'LONG':'SHORT',t,ft:st.ft,lvl:st.lvl,entry:st.entry,sl:st.sl,tp:st.tp,rr:st.rr,cap:SIM.cap,lev:levOf(st.entry,st.sl),px,
   why:(st.checks||[]).map(x=>[String(x[0]),!!x[1]]),zone:st.z?{bot:st.z.bot,top:st.z.top}:null,risk:st.risk,reward:st.reward,hit:!!st.hit,dist:st.dist,notes:st.notes||[]};
-    row.at=seenMark(k);GOOD.push(row);
+    row.at=seenMark(k);GOOD.push(row);gdSoon();
     if(st.dt&&!ORD.some(o=>o.k===k)){const o={...row,ft:0,dt:st.dt,v7:1};ORD.push(o);ordStep(o,data)}   /* lệnh chờ tính từ nến CHoCH/MSS */
     if(!NOTIFIED.has(k)){NOTIFIED.add(k);fresh.push(row)}
    });
@@ -2812,6 +2812,8 @@ function reloadOnBlock(){
 drawGood();gStatus();gScanBtn();
 /* bộ đếm 1 giây: tự quét lại khi đủ 60 giây kể từ lần quét trước; quay lại trang sau khi bị tạm dừng nền thì quét bù ngay */
 /* không tự quét nữa: chỉ quét khi bấm nút Quét. Bộ đếm 1 giây chỉ làm mới nút và thông báo */
+let GD_T=0,GD_P=0;
+function gdSoon(){const t=Date.now();if(t-GD_T>=1000){GD_T=t;drawGood();return}if(!GD_P)GD_P=setTimeout(()=>{GD_P=0;GD_T=Date.now();drawGood()},1000-(t-GD_T))}
 function scanTick(){
  if(Date.now()-(scanTick.d||0)>5000){scanTick.d=Date.now();drawGood()}
  gScanBtn();
@@ -2820,9 +2822,9 @@ function scanTick(){
   if(s>0)$('gprog').textContent='· OKX đang giới hạn, thử lại sau '+s+'s';
   else{SCAN_COOL=0;gStatus()}
  }
- /* quét theo khung đang xem; đổi khung thì dừng vòng cũ, chờ 30 giây rồi mới quét */
+ /* quét theo khung đang xem; đổi khung thì dừng vòng cũ, chờ 5 giây rồi mới quét */
  if(AUTO_IV!==iv){
-  if(AUTO_IV!==null){RUNS.a=null;RUNS.m=null;QA_IV=null;roundSave();AUTO_AT=Date.now()+30000;drawGood()}
+  if(AUTO_IV!==null){RUNS.a=null;RUNS.m=null;QA_IV=null;roundSave();AUTO_AT=Date.now()+5000;drawGood()}
   AUTO_IV=iv;
  }
  if(!RUNS.a&&Date.now()>=SCAN_COOL){
@@ -3004,7 +3006,7 @@ function applyTrades(arr,ts){
 }
 function liveUi(){                                /* phần chữ/bảng chỉ cập nhật thưa, biểu đồ thì do animStep */
  const t=Date.now();
- if(t-LUI>1000){LUI=t;drawLive();renderPaper();if(t-LAGO>30000){LAGO=t;drawGood()}}
+ if(t-LUI>1000){LUI=t;drawLive();renderPaper();if(t-LAGO>5000){LAGO=t;drawGood()}}
  if(t-LKL>2000){LKL=t;if(KL.length)drawKl()}
 }
 let LSEC=0;
