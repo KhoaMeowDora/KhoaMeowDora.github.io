@@ -77,6 +77,11 @@ main:has(#chart:not([hidden])){max-width:1280px}
 #cv{height:auto;aspect-ratio:16/9;min-height:0}
 @media (orientation:landscape) and (max-width:1000px){#cv{aspect-ratio:auto;height:78vh}}
 @media (min-width:900px){#cv{aspect-ratio:auto;height:min(600px,60vh);min-height:400px}#chart .pills{flex-wrap:wrap;overflow:visible}}
+#list .row,#head{flex-wrap:wrap}
+.meta{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.meta span{color:var(--icon)}.meta span:last-child{text-align:right}.meta b{display:inline;color:var(--text)}
+#chart .meta{font-size:12px}
+.meta b{min-width:0}
 </style>
 </head>
 <body>
@@ -222,12 +227,37 @@ function draw(){
     const ch=(k.lastPrice/k.openPrice-1)*100,p=r.children[1],d=r.children[2];
     p.textContent=(+k.lastPrice).toLocaleString('en-US',{maximumFractionDigits:6});
     d.textContent=(ch>0?'+':'')+ch.toFixed(2)+'%';d.className=ch>=0?'up':'dn';
+    meta(r,c);
     st.hidden=true;
   });
 }
 async function load(){
   try{Object.assign(TK,await okTickers());draw();head()}
   catch(e){st.hidden=false;st.textContent='Không lấy được giá từ OKX: '+e.message}
+}
+/* ===== Vốn hóa (CoinGecko, vì OKX không có) và KL 24h (OKX, hợp đồng USDT vĩnh cửu) ===== */
+let MC={};
+try{MC=JSON.parse(localStorage.getItem('coinMcapV2'))||{}}catch(e){}
+async function loadMcap(){
+  try{
+    const r=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const v={};
+    (await r.json()).forEach(x=>{const k=x.symbol.toUpperCase();if(!v[k])v[k]=x.market_cap}); /* trùng ký hiệu: lấy coin lớn hơn */
+    MC=v;
+    try{localStorage.setItem('coinMcapV2',JSON.stringify(MC))}catch(e){}
+    draw();head();
+  }catch(e){setTimeout(loadMcap,60000)}
+}
+function money(x){
+  x=+x;if(!x)return '—';
+  const [d,u]=x>=1e9?[1e9,' Tỷ']:x>=1e6?[1e6,' Tr']:[1,''];
+  return (x/d).toLocaleString('en-US',{maximumFractionDigits:2})+u+' $';
+}
+function meta(el,c){
+  let m=el.querySelector('.meta');
+  if(!m){m=document.createElement('div');m.className='meta';el.appendChild(m)}
+  m.innerHTML='<span>Vốn Hóa: <b>'+money(MC[c])+'</b></span><span>KL 24h: <b>'+money(TK[c]&&TK[c].quoteVolume)+'</b></span>';
 }
 /* ===== Biểu đồ nến ===== */
 let sym='BTC',tf='15m',KL=[],seq=0;
@@ -245,6 +275,7 @@ function head(){
   const ch=(k.lastPrice/k.openPrice-1)*100;
   h.children[1].textContent=num(k.lastPrice);
   h.children[2].textContent=(ch>0?'+':'')+ch.toFixed(2)+'%';h.children[2].className=ch>=0?'up':'dn';
+  meta(h,sym);
 }
 /* N: số nến đang hiện, OFF: số nến lùi về quá khứ, A: tự co giãn giá, L: thang logarit */
 /* cài đặt nến (giống TradingView) */
@@ -378,6 +409,7 @@ document.querySelector('[data-tab="chart"]').addEventListener('click',()=>setTim
 addEventListener('resize',chart);
 picks();candles(true);setInterval(()=>candles(false),15000);
 load();setInterval(load,10000);
+loadMcap();setInterval(loadMcap,600000);
 okLive(COINS,(c,k)=>{
   TK[c]=k;draw();
   if(c!==sym)return;
