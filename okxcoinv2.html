@@ -22,7 +22,12 @@ Thêm quy tắc mới thì ghi tiếp vào danh sách này, không tự xóa quy
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>OKX Coin V2</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700&family=Comfortaa:wght@400;700&family=Itim&family=M+PLUS+Rounded+1c:wght@800&family=Mali:ital,wght@0,400;0,700;1,400;1,700&family=Nunito:ital,wght@0,600;1,600&family=Pangolin&family=Patrick+Hand&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'Termux';src:url(https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Termux';src:url(https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono-Bold.ttf) format('truetype');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Termux';src:url(https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono-Oblique.ttf) format('truetype');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:'Termux';src:url(https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono-BoldOblique.ttf) format('truetype');font-weight:700;font-style:italic;font-display:swap}
 :root{color-scheme:light;--bg1:#e4ddfd;--bg2:#f1f7d0;--text:#17161c;--card:#ffffffb3;--bar:#17161c;--lime:#d9f46b;--icon:#8d8a99;--ink:#17161c}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg1:#201c33;--bg2:#23280f;--text:#f2f1f6;--card:#ffffff14;--bar:#0e0d12}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -88,6 +93,11 @@ main:has(#chart:not([hidden])){max-width:1280px}
 .zm button{min-width:48px;height:36px;border:0;border-radius:10px;background:var(--card);color:var(--text);font:700 15px Roboto,system-ui,sans-serif}
 .zm #czV{min-width:72px}.zm button:disabled{opacity:.4}
 #cv.tall{aspect-ratio:auto;height:62vh;min-height:400px}
+body.ff *{font-family:var(--ff)!important}
+body.fw *{font-weight:var(--fw)!important}
+body.fs *{font-style:italic!important}
+#me .sr label{min-height:44px}
+.note{font-size:13px;color:var(--icon);padding:4px 0}
 </style>
 </head>
 <body>
@@ -102,7 +112,9 @@ main:has(#chart:not([hidden])){max-width:1280px}
   </section>
   <section id="news" hidden><h1>Tin Tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
   <section id="events" hidden><h1>Sự Kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
-  <section id="me" hidden><h1>Cá Nhân</h1><div class="card">Thông tin tài khoản đặt ở đây.</div></section>
+  <section id="me" hidden><h1>Cá Nhân</h1><div class="grp"><div class="sl">Font</div><div id="fontList"></div></div>
+    <div class="grp"><div class="sl">Kiểu Chữ</div><div id="styleList"></div><div class="note">Hai Kiểu Bo Tròn Dùng Nét Chữ Tròn Riêng, Thay Cho Font Đã Chọn.</div></div>
+    <div class="card">Thông tin tài khoản đặt ở đây.</div></section>
 </main>
 
 <nav role="tablist">
@@ -137,7 +149,7 @@ main:has(#chart:not([hidden])){max-width:1280px}
       <div class="sl">Lề</div>
       <div class="sr"><span>Trên Đầu</span><div class="pc"><input type="number" class="nin" data-lm="top" min="0" max="40"><span class="suf">%</span></div></div>
       <div class="sr"><span>Đáy</span><div class="pc"><input type="number" class="nin" data-lm="bot" min="0" max="40"><span class="suf">%</span></div></div>
-      <div class="sr"><span>Phải</span><div class="pc"><input type="number" class="nin" data-lm="right" min="0" max="40"><span class="suf">nến</span></div></div>
+      <div class="sr"><span>Phải</span><div class="pc"><input type="number" class="nin" data-lm="right" min="0" max="40"><span class="suf">Nến</span></div></div>
       </div>
     </div>
     <div class="sf"><button id="sm-r">Mặc Định Nến</button><span class="sf-sp"></span><button id="sm-c">Hủy Bỏ</button><button id="sm-ok" class="pri">Ok</button></div>
@@ -296,6 +308,38 @@ function head(){
   meta(h,sym);
 }
 /* N: số nến đang hiện, OFF: số nến lùi về quá khứ, A: tự co giãn giá, L: thang logarit */
+/* font chữ (mục Cá Nhân) */
+const FONTS=[['def','Mặc Định','Roboto,system-ui,sans-serif'],['termux','Termux','Termux,"DejaVu Sans Mono",monospace'],
+  ['baloo','Baloo','"Baloo 2",cursive'],['quick','Quicksand','Quicksand,sans-serif'],['comf','Comfortaa','Comfortaa,cursive'],
+  ['mali','Mali','Mali,cursive'],['itim','Itim','Itim,cursive'],['pango','Pangolin','Pangolin,cursive'],['patrick','Patrick Hand','"Patrick Hand",cursive']];
+/* [mã, tên, độ đậm, nghiêng, font riêng] */
+const STYLES=[['n','Thường'],['b','Đậm',700],['r','Bo Tròn Nhẹ',600,0,'Nunito,ui-rounded,sans-serif'],['rb','Bo Tròn Đậm',800,0,'"M PLUS Rounded 1c",ui-rounded,sans-serif'],['i','Nghiêng',0,1],['ib','Nghiêng Đậm',700,1]];
+let FT={f:'def',s:'n'};
+try{Object.assign(FT,JSON.parse(localStorage.getItem('coinFont')||'{}'))}catch(e){}
+const curFont=()=>FONTS.find(x=>x[0]===FT.f)||FONTS[0],curStyle=()=>STYLES.find(x=>x[0]===FT.s)||STYLES[0];
+function canvasFont(px){const t=curStyle();return (t[3]?'italic ':'')+(t[2]?t[2]+' ':'')+px+'px '+(t[4]||curFont()[2])}
+function applyFont(){
+  const t=curStyle(),fam=t[4]||curFont()[2],b=document.body;
+  b.style.setProperty('--ff',fam);b.style.setProperty('--fw',t[2]||400);
+  b.classList.toggle('ff',!!t[4]||FT.f!=='def');b.classList.toggle('fw',!!t[2]);b.classList.toggle('fs',!!t[3]);
+  if(document.fonts)document.fonts.load(canvasFont(10),'Đóng Mở 0123').then(()=>chart(),()=>{});
+  chart();
+}
+function fontUI(){
+  const row=(name,v,label,on)=>'<div class="sr"><label><input type="radio" name="'+name+'" value="'+v+'"'+(on?' checked':'')+'><span>'+label+'</span></label></div>';
+  $('fontList').innerHTML=FONTS.map(x=>row('font',x[0],x[1],x[0]===curFont()[0])).join('');
+  $('styleList').innerHTML=STYLES.map(x=>row('fstyle',x[0],x[1],x[0]===curStyle()[0])).join('');
+  /* mỗi dòng xem trước đúng font/kiểu của nó */
+  const set=(el,k,v)=>el.style.setProperty(k,v,'important');
+  $('fontList').querySelectorAll('span').forEach((el,i)=>set(el,'font-family',FONTS[i][2]));
+  $('styleList').querySelectorAll('span').forEach((el,i)=>{const t=STYLES[i];if(t[4])set(el,'font-family',t[4]);set(el,'font-weight',t[2]||400);set(el,'font-style',t[3]?'italic':'normal')});
+}
+$('me').addEventListener('change',e=>{
+  if(e.target.name==='font')FT.f=e.target.value;else if(e.target.name==='fstyle')FT.s=e.target.value;else return;
+  try{localStorage.setItem('coinFont',JSON.stringify(FT))}catch(x){}
+  applyFont();
+});
+
 /* cài đặt nến (giống TradingView) */
 let CS0=null;
 const CS_DEF={type:'desk',body:true,border:true,wick:true,shape:'square',lm:{top:10,bot:8,right:10},up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
@@ -323,7 +367,7 @@ function chart(){
   OFF=clamp(OFF,0,Math.max(0,KL.length+R-n));
   const s=KL.length+R-n-Math.round(OFF),from=Math.max(0,s),V=KL.slice(from,Math.max(0,s+n));
   if(!V.length)return;
-  g.font='10px Roboto,sans-serif';g.textBaseline='middle';
+  g.font=canvasFont(10);g.textBaseline='middle';
   AXW=Math.max(46,Math.ceil(Math.max(...V.map(k=>g.measureText(num(k.h)).width)))+10);
   const TOP=22,BOT=30,w=W-AXW,h=H-TOP-BOT,step=w/n;
   PH=h;
@@ -440,7 +484,7 @@ SMo.addEventListener('input',e=>{
   syncSet();chart();
 });
 /* thu phóng kiểu Chrome cho riêng biểu đồ (giống v1): chữ, nến, đường kẻ cùng to/nhỏ */
-const ZL=[.5,.67,.75,.8,.9,1,1.1,1.25,1.5,1.75,2];
+const ZL=[.1,.25,.33,.5,.67,.75,.8,.9,1,1.1,1.25,1.5,1.75,2];
 function zoom(z){
   CZ=z;try{localStorage.setItem('coinCZ',z)}catch(e){}
   $('czV').textContent=Math.round(z*100)+'%';
@@ -469,7 +513,7 @@ $('bars').onclick=e=>{const b=e.target.closest('button');if(b){tf=b.dataset.v;pi
 list.onclick=e=>{const r=e.target.closest('.row');if(r){choose(r.id.slice(2));document.querySelector('[data-tab="chart"]').click()}};
 document.querySelector('[data-tab="chart"]').addEventListener('click',()=>setTimeout(chart));
 addEventListener('resize',chart);
-picks();candles(true);setInterval(()=>candles(false),15000);
+fontUI();applyFont();picks();candles(true);setInterval(()=>candles(false),15000);
 load();setInterval(load,10000);
 loadMcap();setInterval(loadMcap,600000);
 okLive(COINS,(c,k)=>{
