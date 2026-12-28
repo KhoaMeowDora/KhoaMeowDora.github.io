@@ -87,6 +87,7 @@ main:has(#chart:not([hidden])){max-width:1280px}
 .zm{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;font-size:14px}
 .zm button{min-width:48px;height:36px;border:0;border-radius:10px;background:var(--card);color:var(--text);font:700 15px Roboto,system-ui,sans-serif}
 .zm #czV{min-width:72px}.zm button:disabled{opacity:.4}
+#cv.tall{aspect-ratio:auto;height:62vh;min-height:400px}
 </style>
 </head>
 <body>
@@ -118,7 +119,7 @@ main:has(#chart:not([hidden])){max-width:1280px}
       <div class="grp">
       <div class="sl">Loại Biểu Đồ</div>
       <div class="sr"><label><input type="radio" name="type" data-type="desk"><span>Biểu Đồ Desktop</span></label></div>
-      <div class="sr"><label><input type="radio" name="type" data-type="def"><span>Biểu Đồ Mặc Định</span></label></div>
+      <div class="sr"><label><input type="radio" name="type" data-type="long"><span>Biểu Đồ Chiều Dài</span></label></div>
       </div>
       <div class="grp">
       <div class="sl">Biểu Đồ Nến</div>
@@ -297,16 +298,18 @@ function head(){
 /* N: số nến đang hiện, OFF: số nến lùi về quá khứ, A: tự co giãn giá, L: thang logarit */
 /* cài đặt nến (giống TradingView) */
 let CS0=null;
-const CS_DEF={type:'def',body:true,border:true,wick:true,shape:'square',lm:{top:10,bot:8,right:10},up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
+const CS_DEF={type:'desk',body:true,border:true,wick:true,shape:'square',lm:{top:10,bot:8,right:10},up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
 let CS=JSON.parse(JSON.stringify(CS_DEF));
 try{const d=JSON.parse(localStorage.getItem('coinCandle')||'null');if(d)Object.assign(CS,d)}catch(e){}
 CS.lm=Object.assign({},CS_DEF.lm,CS.lm);
+if(CS.type!=='long')CS.type='desk';
 const nOf=()=>CS.type==='desk'?160:80;
 let CZ=1;try{CZ=+localStorage.getItem('coinCZ')||1}catch(e){}
 let N=nOf(),OFF=0,AUTO=true,LOG=false,RNG=null,MAN=null;
 const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function chart(){
+  cv.classList.toggle('tall',CS.type==='long');
   const W=cv.clientWidth/CZ,H=cv.clientHeight/CZ,r=(devicePixelRatio||1)*CZ;
   if(!W)return;
   cv.width=W*r;cv.height=H*r;
@@ -332,8 +335,8 @@ function chart(){
     const o=tf==='1d'?{day:'2-digit',month:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false};
     g.fillText(d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',...o}),i*step,H-8);
   });
-  const desk=CS.type==='desk';
-  if(desk){g.globalAlpha=.08;g.fillStyle=color;for(let i=1;i<8;i++)g.fillRect(w*i/8,0,1,h)}
+  /* lưới dọc */
+  {g.globalAlpha=.08;g.fillStyle=color;for(let i=1;i<8;i++)g.fillRect(w*i/8,0,1,h)}
   g.globalAlpha=1;
   g.save();g.beginPath();g.rect(0,0,w,h);g.clip();
   V.forEach((k,i)=>{
@@ -348,7 +351,7 @@ function chart(){
     }
   });
   g.restore();
-  if(desk){ /* kiểu máy tính: dòng Mở/Cao/Thấp/Đóng và nhãn giá hiện tại */
+  { /* kiểu máy tính: dòng Mở/Cao/Thấp/Đóng và nhãn giá hiện tại */
     const k=V[V.length-1],C=k.c>=k.o?CS.up.body:CS.dn.body,py=y(k.c);
     g.fillStyle=color;g.fillText('Mở '+num(k.o)+'  Cao '+num(k.h)+'  Thấp '+num(k.l)+'  Đóng '+num(k.c),4,11);
     if(py>0&&py<h){
@@ -426,7 +429,6 @@ function zoom(z){
   CZ=z;try{localStorage.setItem('coinCZ',z)}catch(e){}
   $('czV').textContent=Math.round(z*100)+'%';
   $('czM').disabled=z<=ZL[0];$('czP').disabled=z>=ZL[ZL.length-1];
-  $('head').style.zoom=$('bars').style.zoom=z;
   chart();
 }
 $('czM').onclick=()=>zoom([...ZL].reverse().find(v=>v<CZ)||ZL[0]);
