@@ -108,6 +108,8 @@ body.fs *{font-style:italic!important}
 #smcModal .mrow input[type=color]{grid-column:3;width:40px;height:34px;border:1px solid #8885;border-radius:8px;padding:2px;background:none}
 #smcModal .info{grid-column:4;width:22px;height:22px;border-radius:50%;border:0;background:#8886;color:#fff;font:700 13px serif}#smcModal .tip{grid-column:1/-1;font-size:13px;opacity:.75;padding-bottom:6px}
 #smcModal .sf select{width:140px}
+.al,#zpop{transition:opacity .25s}.cbox:not(.show) .al,.cbox:not(.show) #zpop{opacity:0;visibility:hidden;pointer-events:none}.al,#zpop{transition:opacity .25s,visibility .25s}
+#zpop{position:absolute;right:0;bottom:30px;display:flex;gap:4px}#zpop[hidden]{display:none}#zpop button{min-width:34px;height:30px;margin:0;padding:0 8px;border:0;border-radius:8px;background:var(--sheet);color:var(--text);font:700 13px Roboto,system-ui,sans-serif;box-shadow:0 2px 8px #0003}
 </style>
 </head>
 <body>
@@ -117,8 +119,8 @@ body.fs *{font-style:italic!important}
     <div id="picks" class="pills"></div>
     <div class="card row" id="head"></div>
     <div id="bars" class="pills"></div>
-    <div class="card"><div class="cbox"><canvas id="cv"></canvas><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
-    <div class="zm"><span>Thu Phóng</span><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div>
+    <div class="card"><div class="cbox"><canvas id="cv"></canvas><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
+    
   </section>
   <section id="news" hidden><h1>Tin Tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
   <section id="events" hidden><h1>Sự Kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
@@ -140,7 +142,7 @@ body.fs *{font-style:italic!important}
     <div class="ttl"><label><input type="checkbox" id="smcOn"> LuxAlgo - Smart Money Concepts</label></div>
     <div class="stabs"><button class="stab on" data-pane="smcP1">Các Đầu Vào</button><button class="stab" data-pane="smcP2">Định Dạng</button><button class="stab" data-pane="smcP3">Hiển Thị</button></div>
     <div class="sb"><div class="spane" id="smcP1"></div><div class="spane" id="smcP2" style="display:none"></div><div class="spane" id="smcP3" style="display:none"></div></div>
-    <div class="sf"><select id="smcDef" class="csel"><option value="">Các Mặc Định</option><option value="reset">Đặt Lại Mặc Định</option></select><span class="sf-sp"></span><button id="smcCancel">Hủy Bỏ</button><button id="smcOk" class="pri">Ok</button></div>
+    <div class="sf"><select id="smcDef" class="csel"><option value="">Các Mặc Định</option><option value="reset">Đặt Lại Mặc Định</option></select><span class="sf-sp"></span><button id="smcCancel">Hủy Bỏ</button><button id="smcOk">Ok</button></div>
   </div>
 </div>
 
@@ -188,7 +190,7 @@ body.fs *{font-style:italic!important}
       <div class="sr"><span>Phải</span><div class="pc"><input type="number" class="nin" data-lm="right" min="0" max="40"><span class="suf">Nến</span></div></div>
       </div>
     </div>
-    <div class="sf"><button id="sm-r">Mặc Định Nến</button><span class="sf-sp"></span><button id="sm-c">Hủy Bỏ</button><button id="sm-ok" class="pri">Ok</button></div>
+    <div class="sf"><button id="sm-r">Mặc Định Nến</button><span class="sf-sp"></span><button id="sm-c">Hủy Bỏ</button><button id="sm-ok">Ok</button></div>
   </div>
 </div>
 
@@ -439,7 +441,7 @@ function chart(){
     const x=X(i),t=new Date(V[i].t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',...o}),tw=g.measureText(t).width;
     if(CS.gridV)line(x,TOP,x,TOP+h);
     const tx=x-tw/2;
-    if(tx>=0&&tx+tw<=W-92/CZ)g.fillText(t,tx,TOP+h+14);
+    if(tx>=0&&tx+tw<=W)g.fillText(t,tx,TOP+h+14);
   }
   g.globalAlpha=1;
   /* nến */
@@ -565,6 +567,15 @@ $('bars').onclick=e=>{const b=e.target.closest('button');if(b){tf=b.dataset.v;pi
 list.onclick=e=>{const r=e.target.closest('.row');if(r){choose(r.id.slice(2));document.querySelector('[data-tab="chart"]').click()}};
 document.querySelector('[data-tab="chart"]').addEventListener('click',()=>setTimeout(chart));
 addEventListener('resize',chart);
+/* 4 nút A L T ⚙: chỉ hiện khi chạm vào biểu đồ, tự ẩn sau 3 giây không chạm */
+const box=cv.parentNode;let hideT=0;
+function showTools(){
+  box.classList.add('show');clearTimeout(hideT);
+  hideT=setTimeout(()=>{box.classList.remove('show');$('zpop').hidden=true;$('bT').setAttribute('aria-pressed',false)},3000);
+}
+for(const ev of ['pointerdown','pointermove','pointerup'])box.addEventListener(ev,e=>{if(e.pointerType!=='mouse'||e.buttons||ev!=='pointermove')showTools()});
+box.addEventListener('focusin',showTools);
+$('bT').onclick=()=>{const p=$('zpop');p.hidden=!p.hidden;$('bT').setAttribute('aria-pressed',!p.hidden);showTools()};
 fontUI();applyFont();picks();candles(true);setInterval(()=>candles(false),15000);
 load();setInterval(load,10000);
 loadMcap();setInterval(loadMcap,600000);
