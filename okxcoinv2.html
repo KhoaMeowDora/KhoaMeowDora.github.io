@@ -56,7 +56,6 @@ nav button:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
 .sp{width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;background:var(--sheet);color:var(--text);border-radius:20px 20px 0 0;padding:calc(18px + env(safe-area-inset-top,0px)) 0 calc(14px + env(safe-area-inset-bottom,0px))}
 .sh{display:flex;justify-content:space-between;align-items:center;padding:0 20px 10px}
 .sh>span{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
-#sm-coin{display:inline-flex;align-items:center;gap:8px}
 .sx{border:0;background:none;color:var(--text);font-size:22px;cursor:pointer;padding:4px 8px}
 .sb{overflow-y:auto;padding:0 20px}
 .sl{font-size:13px;color:var(--icon);text-transform:uppercase;margin:18px 0 6px}
@@ -99,6 +98,16 @@ body.fs *{font-style:italic!important}
 #me .sr label{min-height:44px}
 .note{font-size:13px;color:var(--icon);padding:4px 0}
 .csel{width:150px;height:34px;border:1px solid #8885;border-radius:8px;background:var(--sheet);color:var(--text);padding:0 8px;font:inherit}
+.htabs{display:flex;gap:6px}.htabs button{display:flex;align-items:center;gap:6px;border:0;border-radius:18px;padding:8px 12px;background:none;color:var(--text);font:700 15px inherit;font-family:inherit}.htabs button.on{background:var(--lime);color:var(--ink)}.htabs .lg{width:20px;height:20px;font-size:10px}
+#smcModal .ttl{padding:8px 20px 0;font-weight:700}#smcModal .ttl label{display:flex;gap:10px;align-items:center}
+.stabs{display:flex;gap:18px;padding:8px 20px 0;border-bottom:1px solid #8884}.stab{border:0;border-bottom:3px solid transparent;background:none;color:var(--text);padding:8px 0;font:700 15px inherit;font-family:inherit}.stab.on{border-color:var(--text)}
+#smcModal .mh{font-size:12px;color:var(--icon);margin:20px 0 4px;text-transform:uppercase}
+#smcModal .mrow{display:grid;grid-template-columns:1fr 112px 40px 22px;gap:8px;align-items:center;min-height:46px;font-size:14px}
+#smcModal .mrow input[type=checkbox],#smcOn{width:20px;height:20px;accent-color:#17161c;flex:none}
+#smcModal .mrow select,#smcModal .mrow input[type=number],#smcModal .mrow input[type=text]{grid-column:2;width:100%;height:34px;border:1px solid #8885;border-radius:8px;background:var(--sheet);color:var(--text);padding:0 8px;font:inherit}
+#smcModal .mrow input[type=color]{grid-column:3;width:40px;height:34px;border:1px solid #8885;border-radius:8px;padding:2px;background:none}
+#smcModal .info{grid-column:4;width:22px;height:22px;border-radius:50%;border:0;background:#8886;color:#fff;font:700 13px serif}#smcModal .tip{grid-column:1/-1;font-size:13px;opacity:.75;padding-bottom:6px}
+#smcModal .sf select{width:140px}
 </style>
 </head>
 <body>
@@ -125,9 +134,19 @@ body.fs *{font-style:italic!important}
   <button role="tab" aria-selected="false" data-tab="events" aria-label="Sự kiện"><svg viewBox="0 0 24 24"><path d="M5 21V4h9l.5 2H20v10h-7l-.5-2H5"/></svg><span>Sự Kiện</span></button>
   <button role="tab" aria-selected="false" data-tab="me" aria-label="Cá nhân"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 4-5 8-5s8 1.5 8 5z"/></svg><span>Cá Nhân</span></button>
 </nav>
+<div id="smcModal" class="sm" style="display:none">
+  <div class="sp" role="dialog" aria-label="Cài đặt chỉ báo">
+    <div class="sh"><div class="htabs"><button id="toCandle">Cài Đặt Nến</button><button id="smcSet" class="on">Chỉ Báo</button></div><button id="smcX" class="sx" aria-label="Đóng">✕</button></div>
+    <div class="ttl"><label><input type="checkbox" id="smcOn"> LuxAlgo - Smart Money Concepts</label></div>
+    <div class="stabs"><button class="stab on" data-pane="smcP1">Các Đầu Vào</button><button class="stab" data-pane="smcP2">Định Dạng</button><button class="stab" data-pane="smcP3">Hiển Thị</button></div>
+    <div class="sb"><div class="spane" id="smcP1"></div><div class="spane" id="smcP2" style="display:none"></div><div class="spane" id="smcP3" style="display:none"></div></div>
+    <div class="sf"><select id="smcDef" class="csel"><option value="">Các Mặc Định</option><option value="reset">Đặt Lại Mặc Định</option></select><span class="sf-sp"></span><button id="smcCancel">Hủy Bỏ</button><button id="smcOk" class="pri">Ok</button></div>
+  </div>
+</div>
+
 <div id="sm" class="sm" hidden>
   <div class="sp" role="dialog" aria-label="Cài đặt nến">
-    <div class="sh"><span>Cài Đặt Nến <span id="sm-coin"></span></span><button id="sm-x" class="sx" aria-label="Đóng">✕</button></div>
+    <div class="sh"><div class="htabs"><button class="on">Cài Đặt Nến</button><button id="toSmc">Chỉ Báo</button></div><button id="sm-x" class="sx" aria-label="Đóng">✕</button></div>
     <div class="sb">
       <div class="grp">
       <div class="sl">Loại Biểu Đồ</div>
@@ -425,10 +444,11 @@ function chart(){
   g.globalAlpha=1;
   /* nến */
   g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();g.setTransform(1,0,0,1,0,0);
+  ALL=KL;iv=tf;KLK=sym+tf;LBX=[];const SCF=window.smcReady?smcCandle():null;
   const wpx=Math.max(1,Math.round(dx*.75)),bpx=Math.max(1,Math.round(dx*.5));
   let bw=Math.max(wpx,Math.floor(step*dx*.72/2)*2+1);if((bw&1)!==(wpx&1))bw+=1;
   V.forEach((k,i)=>{
-    const C=k.c>=k.o?CS.up:CS.dn,cx=Math.round(X(i)*dx);
+    const sc=SCF&&SCF(from+i),C=sc?{body:sc,border:sc,wick:sc}:k.c>=k.o?CS.up:CS.dn,cx=Math.round(X(i)*dx);
     const y1=Math.round(y(Math.max(k.o,k.c))*dy),y2=Math.round(y(Math.min(k.o,k.c))*dy);
     const bh=Math.max(Math.round(dy),y2-y1),bx=cx-(bw>>1);
     const rad=CS.shape==='full'?Math.min(bw/2,bh/2):CS.shape==='round'?Math.min(bw/4,bh/2):0;
@@ -442,6 +462,7 @@ function chart(){
     }
   });
   g.restore();
+  if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
   /* dòng O H L C và nhãn giá hiện tại */
   const L=KL[KL.length-1],k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
   const txt='O '+num(k.o)+'  H '+num(k.h)+'  L '+num(k.l)+'  C '+num(k.c);
@@ -490,7 +511,6 @@ function syncSet(){
 }
 function openSet(){
   CS0=JSON.parse(JSON.stringify(CS));
-  $('sm-coin').innerHTML=logo(sym)+sym;
   syncSet();SMo.hidden=false;
 }
 function smClose(keep){
@@ -534,7 +554,7 @@ async function candles(reset){
   const n=++seq;
   if(reset){KL=[];OFF=0;AUTO=true;MAN=null;btns();chart();$('cst').textContent='Đang tải nến…'}
   try{
-    const d=await okKlines(sym,tf,300);
+    const d=await okKlines(sym,tf,500);
     if(n!==seq)return;
     KL=d;$('cst').textContent='';chart();
   }catch(e){if(n===seq)$('cst').textContent='Không tải được nến: '+e.message}
@@ -555,6 +575,269 @@ okLive(COINS,(c,k)=>{
   const l=KL[KL.length-1];
   if(l){const p=+k.lastPrice;l.c=p;l.h=Math.max(l.h,p);l.l=Math.min(l.l,p);chart()}
 });
+</script>
+<script>
+/* ===== SMC: Smart Money Concepts © LuxAlgo, giấy phép CC BY-NC-SA 4.0 (dùng phi thương mại, giữ tên tác giả, chia sẻ cùng giấy phép)
+   Bản JavaScript lấy từ okxcoin.html (v1) ===== */
+let ALL=[],iv=tf,KLK='';
+const DUR={'1m':6e4,'5m':3e5,'10m':6e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5};
+const FNUN=0,FMONO='monospace',fpre=()=>'',fIn=()=>CS.fCh==='auto'?curFont()[2]:(FONTS.find(x=>x[0]===CS.fCh)||curFont())[2];
+const reqDraw=()=>chart();
+function saveSettings(){try{localStorage.setItem('okxv2_smc',JSON.stringify({smc:SMC}))}catch(e){}}
+let LBX=[];
+function lblFit(g,s,x,y,up,a,fs){
+ const w=g.measureText(s).width,l=a==='right'?x-w:a==='left'?x:x-w/2,r=l+w,hh=fs+1;let sh=0;
+ for(let k=0;k<8;k++){
+  const t=up?y+sh-2-fs:y+sh+2,b=t+fs;
+  if(!LBX.some(q=>l<q[1]&&r>q[0]&&t<q[3]&&b>q[2]))break;
+  sh+=up?-hh:hh;
+ }
+ const t=up?y+sh-2-fs:y+sh+2;LBX.push([l,r,t,t+fs]);return sh;
+}
+
+/* ===== LuxAlgo Smart Money Concepts (chuyển từ Pine v5) ===== */
+const SMC_DEF={on:true,mode:'Historical',style:'Colored',trend:false,showInt:true,intBull:'All',intBullC:'#089981',intBear:'All',intBearC:'#F23645',conf:false,intSize:'tiny',
+showSw:true,swBull:'All',swBullC:'#089981',swBear:'All',swBearC:'#F23645',swSize:'small',showPts:false,ptsLen:50,showHL:false,
+iob:true,iobN:2,sob:false,sobN:2,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,obLbl:true,obLblPos:'center',obLblSize:'tiny',obLblF:'auto',iobTxt:'OB nội bộ',sobTxt:'OB swing',iobLblC:'#ffffff',sobLblC:'#ffffff',
+eq:true,eqLen:3,eqThr:0.1,eqSize:'tiny',fvg:false,fvgAuto:true,fvgTf:'',fvgBullC:'#00ff68',fvgBearC:'#ff0008',fvgT:70,fvgExt:1,
+dOn:false,dSt:'solid',dC:'#2157f3',wOn:false,wSt:'solid',wC:'#2157f3',mOn:false,mSt:'solid',mC:'#2157f3',
+zones:true,zPC:'#F23645',zEC:'#878b94',zDC:'#089981',zPremTxt:'Premium',zEqTxt:'Equilibrium',zDiscTxt:'Discount',zLblSize:'small',zLblF:'auto',zPLblC:'#F23645',zELblC:'#878b94',zDLblC:'#089981',hlSize:'small',hwSize:'tiny',ptsSize:'small',zPremPos:'center',zEqPos:'end',zDiscPos:'center',candlePlot:true,lw:1,
+vis:{min:{on:true,lo:1,hi:59},hour:{on:true,lo:1,hi:24},day:{on:true,lo:1,hi:366}}};
+const smcClone=o=>JSON.parse(JSON.stringify(o));
+function smcMerge(d){const o=smcClone(SMC_DEF);if(d){for(const k in d){if(k==='vis'&&d.vis){for(const u in o.vis)Object.assign(o.vis[u],d.vis[u]||{})}else if(k in o)o[k]=d[k]}}return o}
+Object.assign(SMC_DEF,{candlePlot:false,mode:'Historical',style:'Colored',trend:true,showInt:true,intBullC:'#000000',intBearC:'#000000',conf:true,intSize:'normal',
+ showSw:true,swBullC:'#000000',swBearC:'#000000',swSize:'normal',showPts:true,ptsLen:50,showHL:true,iob:false,iobN:4,sob:false,sobN:4,eq:true,fvg:false,fvgAuto:false,zones:false});
+let SMC=SMC_DEF,SV=0;
+try{SMC=smcMerge((JSON.parse(localStorage.getItem('okxv2_smc')||'null')||{}).smc)}catch(e){SMC=smcMerge(null)}
+const TFMS={'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5};
+
+function smcOk(){
+ if(!SMC.on)return false;
+ const m={'1m':['min',1],'5m':['min',5],'10m':['min',10],'15m':['min',15],'30m':['min',30],'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[iv];
+ if(!m)return true;const v=SMC.vis[m[0]];return !!v.on&&m[1]>=v.lo&&m[1]<=v.hi;
+}
+/* lớp hiển thị theo khung (quy tắc của app): khung thấp chỉ cấu trúc + OB nội bộ; 1h–4h cấu trúc + OB swing; khung ngày thêm Premium/Discount */
+/* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
+function smcEff(){return SMC}
+function smcCompute(){
+ const P=smcEff(),n=ALL.length;if(n<12)return null;
+ const O=[],H=[],L=[],C=[],T=[];ALL.forEach(k=>{O.push(k.o);H.push(k.h);L.push(k.l);C.push(k.c);T.push(k.t)});
+ /* ATR(200) kiểu RMA, ATR/cum mean range để lọc nến biến động mạnh */
+ const tr=[],atr=[],pH=[],pL=[];let cs=0,rma=null;
+ for(let i=0;i<n;i++){
+  tr[i]=i?Math.max(H[i]-L[i],Math.abs(H[i]-C[i-1]),Math.abs(L[i]-C[i-1])):H[i]-L[i];cs+=tr[i];
+  if(i===199){let s=0;for(let j=0;j<200;j++)s+=tr[j];rma=s/200}else if(i>199)rma=(rma*199+tr[i])/200;
+  atr[i]=i>=199?rma:null;
+  const vm=P.obFilter==='Atr'?atr[i]:(i>0?cs/i:null),hv=vm!=null&&(H[i]-L[i])>=2*vm;
+  pH[i]=hv?L[i]:H[i];pL[i]=hv?H[i]:L[i];
+ }
+ const pv=()=>({c:null,l:null,x:false,i:0}),sH=pv(),sL=pv(),iH=pv(),iL=pv(),eH=pv(),eL=pv();
+ const TRL={top:null,bot:null,idx:0,tI:0,bI:0},TR={s:0,i:0},lg=[{l:0,p:0},{l:0,p:0},{l:0,p:0}];
+ const R={st:[],pts:[],eq:[],ob:{i:[],s:[]},fvg:[],cd:new Array(n),lv:[]},obs=R.ob;
+ const leg=(i,s,o)=>{
+  if(i>=s){let mx=-Infinity,mn=Infinity;for(let j=i-s+1;j<=i;j++){if(H[j]>mx)mx=H[j];if(L[j]<mn)mn=L[j]}
+   if(H[i-s]>mx)o.l=0;else if(L[i-s]<mn)o.l=1}
+  return o.l};
+ const gs=(i,s,o,eq,inl)=>{
+  const cur=leg(i,s,o),ch=cur-o.p;o.p=cur;if(!ch)return;const k=i-s;
+  if(ch===1){
+   const p=eq?eL:inl?iL:sL;
+   if(eq&&p.c!=null&&atr[i]!=null&&Math.abs(p.c-L[k])<P.eqThr*atr[i])R.eq.push({a:p.i,b:k,lv0:p.c,lv:L[k],hi:false});
+   p.l=p.c;p.c=L[k];p.x=false;p.i=k;
+   if(!eq&&!inl){TRL.bot=p.c;TRL.idx=k;TRL.bI=k}
+   if(P.showPts&&!eq&&!inl)R.pts.push({i:k,p:p.c,t:(p.l!=null&&p.c<p.l)?'LL':'HL',bull:true});
+  }else{
+   const p=eq?eH:inl?iH:sH;
+   if(eq&&p.c!=null&&atr[i]!=null&&Math.abs(p.c-H[k])<P.eqThr*atr[i])R.eq.push({a:p.i,b:k,lv0:p.c,lv:H[k],hi:true});
+   p.l=p.c;p.c=H[k];p.x=false;p.i=k;
+   if(!eq&&!inl){TRL.top=p.c;TRL.idx=k;TRL.tI=k}
+   if(P.showPts&&!eq&&!inl)R.pts.push({i:k,p:p.c,t:(p.l!=null&&p.c>p.l)?'HH':'LH',bull:false});
+  }};
+ const storeOB=(p,inl,bias,i)=>{
+  const a=bias===-1?pH:pL;let b=-1,bv=0;
+  for(let j=p.i;j<i;j++){const v=a[j];if(b<0||(bias===-1?v>bv:v<bv)){b=j;bv=v}}
+  if(b<0)return;const arr=inl?obs.i:obs.s;if(arr.length>=100)arr.pop();arr.unshift({hi:pH[b],lo:pL[b],i:b,bias});};
+ const delOB=(i,inl)=>{
+  const a=inl?'i':'s',sb=P.obMit==='Close'?C[i]:H[i],su=P.obMit==='Close'?C[i]:L[i];
+  obs[a]=obs[a].filter(o=>!((o.bias===-1&&sb>o.hi)||(o.bias===1&&su<o.lo)));};
+ const prev={i:{h:null,l:null},s:{h:null,l:null}};
+ const disp=(i,inl)=>{
+  const t=inl?'i':'s',PH=inl?iH:sH,PL=inl?iL:sL,S=prev[t];
+  let bB=true,bR=true;
+  if(P.conf){bB=H[i]-Math.max(C[i],O[i])>Math.min(C[i],O[i]-L[i]);bR=H[i]-Math.max(C[i],O[i])<Math.min(C[i],O[i]-L[i])}
+  const up=i>0&&PH.c!=null&&S.h!=null&&C[i]>PH.c&&C[i-1]<=S.h;
+  const dn=i>0&&PL.c!=null&&S.l!=null&&C[i]<PL.c&&C[i-1]>=S.l;
+  if(up&&!PH.x&&(inl?(iH.c!==sH.c&&bB):true)){
+   const tag=TR[t]===-1?'CHoCH':'BOS';PH.x=true;TR[t]=1;
+   const f=inl?P.intBull:P.swBull;
+   if((inl?P.showInt:P.showSw)&&(f==='All'||(f==='BOS'&&tag!=='CHoCH')||(f==='CHoCH'&&tag==='CHoCH')))R.st.push({a:PH.i,b:i,lv:PH.c,tag,bull:true,inl});
+   if(inl?P.iob:P.sob)storeOB(PH,inl,1,i);
+  }
+  if(dn&&!PL.x&&(inl?(iL.c!==sL.c&&bR):true)){
+   const tag=TR[t]===1?'CHoCH':'BOS';PL.x=true;TR[t]=-1;
+   const f=inl?P.intBear:P.swBear;
+   if((inl?P.showInt:P.showSw)&&(f==='All'||(f==='BOS'&&tag!=='CHoCH')||(f==='CHoCH'&&tag==='CHoCH')))R.st.push({a:PL.i,b:i,lv:PL.c,tag,bull:false,inl});
+   if(inl?P.iob:P.sob)storeOB(PL,inl,-1,i);
+  }
+  S.h=PH.c;S.l=PL.c;};
+ /* Fair Value Gap: gộp nến theo khung thời gian chọn */
+ const d=Math.max(DUR[iv],TFMS[P.fvgTf]||0),bi=[],B=[];let cumD=0;
+ for(let i=0;i<n;i++){const k=Math.floor(T[i]/d),b=B[B.length-1];
+  if(!b||b.k!==k)B.push({k,o:O[i],h:H[i],l:L[i],c:C[i],f:i});else{b.h=Math.max(b.h,H[i]);b.l=Math.min(b.l,L[i]);b.c=C[i]}
+  bi[i]=B.length-1}
+ for(let i=0;i<n;i++){
+  R.cd[i]=TR.i===1;
+  if(P.showHL||P.zones){
+   if(TRL.top!=null){TRL.top=Math.max(H[i],TRL.top);if(TRL.top===H[i])TRL.tI=i}
+   if(TRL.bot!=null){TRL.bot=Math.min(L[i],TRL.bot);if(TRL.bot===L[i])TRL.bI=i}}
+  if(P.fvg)R.fvg.forEach(f=>{if(f.alive&&((f.bias===1&&L[i]<f.bot)||(f.bias===-1&&H[i]>f.top)))f.alive=false});
+  gs(i,P.ptsLen,lg[0],false,false);gs(i,5,lg[1],false,true);if(P.eq)gs(i,P.eqLen,lg[2],true,false);
+  if(P.showInt||P.iob||P.trend)disp(i,true);
+  if(P.showSw||P.sob||P.showHL)disp(i,false);
+  if(P.iob)delOB(i,true);if(P.sob)delOB(i,false);
+  if(P.fvg&&i>0){
+   const b=bi[i],nt=B[b].f===i;let dl=0;
+   if(b>=1){const q=B[b-1];dl=(q.c-q.o)/(q.o*100)}
+   cumD+=(nt&&b>=1)?Math.abs(dl):0;const thr=P.fvgAuto?cumD/i*2:0;
+   if(nt&&b>=2){const q=B[b-1],q2=B[b-2],cb=B[b];
+    if(cb.l>q2.h&&q.c>q2.h&&dl>thr)R.fvg.push({l:q.f,r:i+P.fvgExt,top:cb.l,bot:q2.h,bias:1,alive:true});
+    if(cb.h<q2.l&&q.c<q2.l&&-dl>thr)R.fvg.push({l:q.f,r:i+P.fvgExt,top:cb.h,bot:q2.l,bias:-1,alive:true});}
+  }
+ }
+ R.tr=TRL;R.sw=TR.s;
+ if(P.mode==='Present'){const kl=(a,f)=>{const m={};a.forEach(o=>m[f(o)]=o);return a.filter(o=>m[f(o)]===o)};
+  R.st=kl(R.st,o=>(o.inl?'i':'s')+o.bull);R.pts=kl(R.pts,o=>o.bull);R.eq=kl(R.eq,o=>o.hi)}
+ /* mức cao/thấp của chu kỳ trước (D/W/M) */
+ const chs=DUR[iv]/1000;
+ [['dOn','D',86400,'dSt','dC'],['wOn','W',604800,'wSt','wC'],['mOn','M',2592000,'mSt','mC']].forEach(([on,tf,sec,st,cc])=>{
+  if(!P[on]||chs>sec)return;
+  const dash=P[st]==='dashed'?[6,4]:P[st]==='dotted'?[1,3]:[],col=P[cc];
+  if(chs===sec){R.lv.push({top:H[n-1],bot:L[n-1],ti:n-1,bi:n-1,lb:'P'+tf,c:col,dash});return}
+  const key=t=>tf==='D'?Math.floor(t/864e5):tf==='W'?Math.floor((t-3456e5)/6048e5):(q=>q.getUTCFullYear()*12+q.getUTCMonth())(new Date(t));
+  const ck=key(T[n-1]);let j=n-1;while(j>=0&&key(T[j])>=ck)j--;
+  if(j<0)return;const pk=key(T[j]);let hi=-Infinity,lo=Infinity,hI=j,lI=j;
+  for(;j>=0&&key(T[j])===pk;j--){if(H[j]>hi){hi=H[j];hI=j}if(L[j]<lo){lo=L[j];lI=j}}
+  R.lv.push({top:hi,bot:lo,ti:hI,bi:lI,lb:'P'+tf,c:col,dash});});
+ return R;
+}
+let SK='',SM=null,SKT=0,SKC=0;
+function smcGet(){
+ const n=ALL.length;if(!n)return null;const L=ALL[n-1],k=KLK+'|'+n+'|'+ALL[0].t+'|'+L.t+'|'+SV;
+ if(k!==SK||(L.c!==SKC&&Date.now()-SKT>1500)){SK=k;SKC=L.c;SKT=Date.now();try{SM=smcCompute()}catch(e){SM=null;console.error(e)}}
+ return SM;
+}
+function smcCandle(){      /* màu nến theo xu hướng nội bộ (Color Candles) */
+ if(!smcOk()||!SMC.trend||!SMC.candlePlot)return null;const R=smcGet();if(!R)return null;
+ const m=SMC.style==='Monochrome',u=m?'#b2b5be':SMC.swBullC,dn=m?'#5d606b':SMC.swBearC;
+ return i=>R.cd[i]==null?null:(R.cd[i]?u:dn);
+}
+function smcDraw(g,c){
+ if(!smcOk())return;const R=smcGet();if(!R)return;
+ const P=smcEff(),n=ALL.length,{start,step,W,Y}=c,X=i=>(i-start)*step+step/2,mono=P.style==='Monochrome',MB='#b2b5be',MR='#5d606b';
+ const SZ={tiny:9,small:11,normal:13,big:17,superbig:22},FF='px '+fIn(FNUN),last=n-1,xr=X(last+20);
+ const al=(h,a)=>{const m=/^#(..)(..)(..)$/.exec(h);return m?'rgba('+parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16)+','+a+')':h};
+ const ln=(x1,y1,x2,y2,col,dash)=>{g.strokeStyle=col;g.lineWidth=P.lw;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
+ const tx=(s,x,y,col,sz,up,a,ff)=>{const fs=SZ[sz];g.font=fpre('In')+fs+(ff?'px '+ff:FF);g.fillStyle=col;g.textAlign=a||'center';g.textBaseline=up?'bottom':'top';y+=lblFit(g,s,x,y,up,a||'center',fs);g.fillText(s,x,up?y-2:y+2)};
+ const bx=(x1,y1,x2,y2,fill,stk)=>{const x=Math.min(x1,x2),y=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);g.fillStyle=fill;g.fillRect(x,y,w,h);if(stk){g.strokeStyle=stk;g.lineWidth=1;g.strokeRect(x,y,w,h)}};
+ const bull=mono?MB:P.swBullC,bear=mono?MR:P.swBearC;
+ const t=R.tr;
+ if(P.zones&&t.top!=null&&t.bot!=null){
+  const tp=t.top,bt=t.bot,x0=X(t.idx),pc=mono?MR:P.zPC,dc=mono?MB:P.zDC,mid=X(Math.round(.5*(t.idx+last)));
+  bx(x0,Y(tp),W,Y(.95*tp+.05*bt),al(pc,.2));bx(x0,Y(.525*tp+.475*bt),W,Y(.525*bt+.475*tp),al(P.zEC,.2));bx(x0,Y(.95*bt+.05*tp),W,Y(bt),al(dc,.2));
+  const zlS=P.zLblSize,zlF=P.zLblF==='mono'?FMONO:P.zLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':null,zx=p=>p==='start'?[X(t.idx)+4,'left']:p==='end'?[W-4,'right']:[mid,undefined];const pP=zx(P.zPremPos),pE=zx(P.zEqPos),pD=zx(P.zDiscPos);tx(P.zPremTxt,pP[0],Y(tp),mono?MR:P.zPLblC,zlS,true,pP[1],zlF);tx(P.zEqTxt,pE[0],Y((tp+bt)/2),mono?MR:P.zELblC,zlS,true,pE[1],zlF);tx(P.zDiscTxt,pD[0],Y(bt),mono?MB:P.zDLblC,zlS,false,pD[1],zlF);
+ }
+ if(P.fvg)R.fvg.forEach(f=>{if(!f.alive)return;const cc=mono?(f.bias===1?MB:MR):(f.bias===1?P.fvgBullC:P.fvgBearC);bx(X(f.l),Y(f.top),X(f.r),Y(f.bot),al(cc,1-P.fvgT/100))});
+ ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
+  R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>{
+   const cc=mono?(o.bias===-1?MR:MB):inl?(o.bias===-1?P.iobBearC:P.iobBullC):(o.bias===-1?P.sobBearC:P.sobBullC),f=al(cc,1-P.obT/100);
+   bx(X(o.i),Y(o.hi),W,Y(o.lo),f,inl?null:f);
+    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';g.fillText(inl?P.iobTxt:P.sobTxt,ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,(Y(o.hi)+Y(o.lo))/2);g.textBaseline='alphabetic'}})});
+ R.lv.forEach(v=>[[v.top,v.ti,'H'],[v.bot,v.bi,'L']].forEach(([p,ix,s])=>{const y=Y(p);ln(X(ix),y,xr,y,v.c,v.dash);tx(v.lb+s,Math.min(xr,W-4),y,v.c,P.hlSize,true,'right')}));
+ R.st.forEach(s=>{
+  if(X(s.b)<0||X(s.a)>W)return;
+  const col=mono?(s.bull?MB:MR):s.inl?(s.bull?P.intBullC:P.intBearC):(s.bull?P.swBullC:P.swBearC),y=Y(s.lv);
+  ln(X(s.a),y,X(s.b),y,col,s.inl?[6,4]:[]);tx(s.tag,X(Math.round(.5*(s.a+s.b))),y,col,s.inl?P.intSize:P.swSize,s.bull)});
+ [true,false].map(h=>R.eq.filter(e=>e.hi===h).slice(-1)).flat().forEach(e=>{const col=e.hi?bear:bull;ln(X(e.a),Y(e.lv0),X(e.b),Y(e.lv),col,[1,3]);tx(e.hi?'EQH':'EQL',X(Math.round(.5*(e.a+e.b))),Y(e.lv),col,P.eqSize,e.hi)});
+ R.pts.forEach(p=>tx(p.t,X(p.i),Y(p.p),p.bull?bull:bear,P.ptsSize,!p.bull));
+ if(P.showHL&&t.top!=null&&t.bot!=null){
+  [[t.top,t.tI,R.sw===-1?'Strong High':'Weak High',bear,true],[t.bot,t.bI,R.sw===1?'Strong Low':'Weak Low',bull,false]].forEach(([p,ix,s,col,up])=>{
+   const y=Y(p);ln(X(ix),y,xr,y,col,[]);tx(s,W-4,y,col,P.hwSize,up,'right')});
+ }
+}
+
+/* ===== Bảng cài đặt: Các đầu vào / Định dạng / Hiển thị ===== */
+const SZS=['tiny','small','normal','big','superbig'],FSS=['All','BOS','CHoCH'],LST=[['solid','⎯⎯⎯'],['dashed','----'],['dotted','····']];
+const SZSD=[['','Theo Label Size chung'],['tiny','Tiny'],['small','Small'],['normal','Normal'],['big','Big'],['superbig','Superbig']];
+const SR=[
+['h','SMART MONEY CONCEPTS'],['s','mode','Mode',['Historical','Present']],['s','style','Style',['Colored','Monochrome']],['k','trend','Color Candles'],
+['h','REAL TIME INTERNAL STRUCTURE'],['k','showInt','Show Internal Structure'],['s','intBull','Bullish Structure',FSS,'intBullC'],['s','intBear','Bearish Structure',FSS,'intBearC'],['k','conf','Confluence Filter'],['s','intSize','Internal Label Size',SZS],
+['h','REAL TIME SWING STRUCTURE'],['k','showSw','Show Swing Structure'],['s','swBull','Bullish Structure',FSS,'swBullC'],['s','swBear','Bearish Structure',FSS,'swBearC'],['s','swSize','Swing Label Size',SZS],['k','showPts','Show Swings Points','ptsLen',10,500],['k','showHL','Show Strong/Weak High/Low'],['s','hlSize','Pivot Label Size',SZS],['s','hwSize','Strong/Weak Label Size',SZS],['s','ptsSize','Swing Points Label Size',SZS],
+['h','ORDER BLOCKS'],['k','iob','Internal Order Blocks','iobN',1,20],['k','sob','Swing Order Blocks','sobN',1,20],['s','obFilter','Order Block Filter',[['Atr','Atr'],['Cumulative Mean Range','Cumulative Mean Range']]],['s','obMit','Order Block Mitigation',['Close','High/Low']],
+['k','obLbl','Nhãn chữ trên OB'],['t','iobTxt','Chữ nhãn OB nội bộ'],['t','sobTxt','Chữ nhãn OB swing'],['s','obLblPos','Vị trí nhãn OB',[['center','Giữa đường vẽ'],['start','Trước (đầu) đường vẽ'],['end','Cuối đường vẽ']]],['s','obLblSize','Cỡ chữ nhãn OB',SZS],['s','obLblF','Font nhãn OB',[['auto','Theo Font chỉ báo'],['round','Tròn (Fredoka)'],['mono','Đơn cách']]],['o','iobLblC','Màu nhãn OB nội bộ'],['o','sobLblC','Màu nhãn OB swing'],
+ ['o','iobBullC','Internal Bullish OB'],['o','iobBearC','Internal Bearish OB'],['o','sobBullC','Bullish OB'],['o','sobBearC','Bearish OB'],['n','obT','OB Transparency (%)',0,100],
+['h','EQH/EQL'],['k','eq','Equal High/Low'],['n','eqLen','Bars Confirmation',1,50],['n','eqThr','Threshold',0,0.5,0.1],['s','eqSize','Label Size',SZS],
+['h','FAIR VALUE GAPS'],['k','fvg','Fair Value Gaps'],['k','fvgAuto','Auto Threshold'],['s','fvgTf','Timeframe',[['','Chart'],['5m','5 phút'],['15m','15 phút'],['1h','1 giờ'],['4h','4 giờ'],['1d','1 ngày']]],['o','fvgBullC','Bullish FVG'],['o','fvgBearC','Bearish FVG'],['n','fvgT','FVG Transparency (%)',0,100],['n','fvgExt','Extend FVG',0,50],
+['h','HIGHS & LOWS MTF'],['L','dOn','Daily','dSt','dC'],['L','wOn','Weekly','wSt','wC'],['L','mOn','Monthly','mSt','mC'],
+['h','PREMIUM & DISCOUNT ZONES'],['k','zones','Premium/Discount Zones'],['o','zPC','Premium Zone'],['o','zEC','Equilibrium Zone'],['o','zDC','Discount Zone'],['t','zPremTxt','Chữ nhãn Premium'],['t','zEqTxt','Chữ nhãn Equilibrium'],['t','zDiscTxt','Chữ nhãn Discount'],['s','zLblSize','Cỡ chữ nhãn vùng',SZS],['s','zLblF','Font nhãn vùng',[['auto','Theo Font chỉ báo'],['round','Tròn (Fredoka)'],['mono','Đơn cách']]],['o','zPLblC','Màu nhãn Premium'],['o','zELblC','Màu nhãn Equilibrium'],['o','zDLblC','Màu nhãn Discount'],['s','zPremPos','Vị trí nhãn Premium',[['center','Giữa đường vẽ'],['start','Trước (đầu) đường vẽ'],['end','Cuối đường vẽ']]],['s','zEqPos','Vị trí nhãn Equilibrium',[['center','Giữa đường vẽ'],['start','Trước (đầu) đường vẽ'],['end','Cuối đường vẽ']]],['s','zDiscPos','Vị trí nhãn Discount',[['center','Giữa đường vẽ'],['start','Trước (đầu) đường vẽ'],['end','Cuối đường vẽ']]]];
+const SR2=[['h','NẾN (Candle)'],['k','candlePlot','Candle (tô nến theo xu hướng, cần bật Color Candles)'],['h','ĐƯỜNG & NHÃN'],['n','lw','Độ dày đường',1,4]];
+function smcRows(rows){
+ const sel=(k,o)=>'<select data-k="'+k+'">'+o.map(x=>{const a=Array.isArray(x);return '<option value="'+(a?x[0]:x)+'">'+(a?x[1]:x)+'</option>'}).join('')+'</select>';
+ const col=k=>'<input type="color" data-k="'+k+'">',num=(k,a,b,s)=>'<input type="number" data-k="'+k+'" min="'+a+'" max="'+b+'" step="'+(s||1)+'">';
+ const chk=(k,l)=>'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="'+k+'"> '+l+'</label>';
+ return rows.map(r=>{
+  const t=r[0];if(t==='h')return '<div class="mh">'+r[1]+'</div>';
+  let L,Rt='';
+  if(t==='s'){L=r[2];Rt=sel(r[1],r[3])+(r[4]?' '+col(r[4]):'')}
+  else if(t==='k'){L=chk(r[1],r[2]);Rt=r[3]?num(r[3],r[4],r[5]):''}
+  else if(t==='t'){L=r[2];Rt='<input type="text" data-k="'+r[1]+'" maxlength="20" style="width:130px">'}
+  else if(t==='o'){L=r[2];Rt=col(r[1])}
+  else if(t==='n'){L=r[2];Rt=num(r[1],r[3],r[4],r[5])}
+  else{L=chk(r[1],r[2]);Rt=sel(r[3],LST)+' '+col(r[4])}
+  return '<div class="mrow"><span>'+L+'</span><span>'+Rt+'</span></div>'}).join('');
+}
+function smcUI(){
+ const M=$('smcModal'),VU=[['min','Phút','59'],['hour','Giờ','24'],['day','Ngày','366']];
+ $('smcP1').innerHTML=smcRows(SR);$('smcP2').innerHTML=smcRows(SR2);
+ $('smcP3').innerHTML='<div class="mh">Khung thời gian hiển thị</div>'+VU.map(u=>'<div class="mrow"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-v="'+u[0]+'.on"> '+u[1]+'</label><span><input type="number" data-v="'+u[0]+'.lo" min="1" max="'+u[2]+'"> – <input type="number" data-v="'+u[0]+'.hi" min="1" max="'+u[2]+'"></span></div>').join('');
+ let SNAP='';
+ const save=()=>saveSettings();
+ const sync=()=>{
+  M.querySelectorAll('[data-k]').forEach(e=>{const v=SMC[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v});
+  M.querySelectorAll('[data-v]').forEach(e=>{const[u,f]=e.dataset.v.split('.'),v=SMC.vis[u][f];if(e.type==='checkbox')e.checked=!!v;else e.value=v});
+  $('smcOn').checked=SMC.on};
+ const upd=()=>{SV++;save();reqDraw()};
+ M.addEventListener('input',e=>{
+  const el=e.target,ds=el.dataset;if(!ds.k&&!ds.v)return;
+  const v=el.type==='checkbox'?el.checked:el.type==='number'?parseFloat(el.value):el.value;
+  if(typeof v==='number'&&isNaN(v))return;
+  if(ds.k)SMC[ds.k]=v;else{const[u,f]=ds.v.split('.');SMC.vis[u][f]=v}
+  upd()});
+ M.addEventListener('change',e=>{if(e.target.id==='smcDef'&&e.target.value==='reset'){SMC=smcMerge(null);sync();upd()}if(e.target.id==='smcDef')e.target.value=''});
+ M.querySelectorAll('.stab').forEach(b=>b.onclick=()=>{
+  M.querySelectorAll('.stab').forEach(x=>x.classList.toggle('on',x===b));
+  M.querySelectorAll('.spane').forEach(p=>p.style.display=p.id===b.dataset.pane?'':'none')});
+ const close=keep=>{if(!keep){SMC=smcMerge(JSON.parse(SNAP));upd()}M.style.display='none'};
+ $('smcSet').onclick=()=>{SNAP=JSON.stringify(SMC);sync();M.style.display='flex'};
+ $('smcOk').onclick=()=>close(true);$('smcCancel').onclick=()=>close(false);$('smcX').onclick=()=>close(false);
+ $('smcOn').onchange=e=>{SMC.on=e.target.checked;upd()};
+ sync();
+}
+if(typeof document!=='undefined')smcUI();
+/* viết hoa đầu chữ, thêm nút (i), cột thẳng hàng */
+const TIPS={mode:'Hiện cấu trúc trong lịch sử hoặc chỉ cấu trúc gần nhất',style:'Bảng màu của chỉ báo',trend:'Tô nến theo xu hướng cấu trúc nội bộ',showInt:'Hiện cấu trúc nội bộ',conf:'Lọc các cú phá vỡ nội bộ không đáng kể',showSw:'Hiện cấu trúc swing',showPts:'Hiện điểm swing; số là độ dài swing',showHL:'Đánh dấu đỉnh, đáy mạnh hoặc yếu gần nhất',iob:'Số order block nội bộ hiển thị',sob:'Số order block swing hiển thị',obFilter:'Cách lọc order block biến động mạnh',obMit:'Giá dùng để xác định order block đã bị phá',eq:'Hiện đỉnh bằng nhau và đáy bằng nhau',eqLen:'Số nến xác nhận',eqThr:'Độ nhạy từ 0 đến 0.5, càng thấp càng ít kết quả',fvg:'Hiện khoảng trống giá trị hợp lý',fvgAuto:'Bỏ các khoảng trống không đáng kể',fvgTf:'Khung giờ tính FVG',fvgExt:'Số nến kéo dài hộp FVG',zones:'Hiện vùng Premium, Equilibrium, Discount'};
+const cap=t=>t.replace(/(^|[\s(\/-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase());
+const M2=$('smcModal');
+M2.querySelectorAll('.mh,.mrow option,.mrow label,.mrow>span:first-child').forEach(el=>el.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=cap(n.textContent)}));
+M2.querySelectorAll('.spane .mrow').forEach(r=>{
+  const c=r.querySelector('[data-k]'),tip=c&&TIPS[c.dataset.k];
+  r.querySelectorAll(':scope>span:last-child').forEach(x=>{x.style.display='contents'});
+  if(tip){const b=document.createElement('button'),d=document.createElement('div');b.className='info';b.textContent='i';b.setAttribute('aria-label','Giải thích');d.className='tip';d.hidden=true;d.textContent=tip;b.onclick=()=>{d.hidden=!d.hidden};r.append(b,d)}
+});
+const smcOpen=$('smcSet').onclick;
+$('toSmc').onclick=()=>{smClose(true);smcOpen();M2.style.display='flex'};
+$('toCandle').onclick=()=>{$('smcOk').click();openSet()};
+$('smcSet').onclick=null;
+window.smcReady=true;chart();
 </script>
 </body>
 </html>
