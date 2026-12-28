@@ -9,6 +9,11 @@ Mọi lần sửa file này phải làm đúng các quy tắc sau:
 
 2. VIẾT HOA CHỮ CÁI ĐẦU của tất cả các mục, kể cả trong cài đặt của biểu đồ.
 
+3. CĂN CHỈNH NGAY NGẮN: các nhãn, ô nhập và đơn vị trong cùng một nhóm phải thẳng hàng.
+   - Cùng mép phải cho các ô nhập, cùng khoảng cách giữa các dòng.
+   - Đơn vị có độ rộng cố định và căn giữa theo chiều dọc.
+   - Sau mỗi lần sửa giao diện, đo lại vị trí (hoặc chụp ảnh) để xác nhận trước khi báo xong.
+
 Thêm quy tắc mới thì ghi tiếp vào danh sách này, không tự xóa quy tắc cũ.
 =========================================================================================
 -->
@@ -54,11 +59,13 @@ nav button:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
 .sr label{display:flex;align-items:center;gap:12px;font-size:16px;flex:1;cursor:pointer}
 .sr input[type=checkbox],.sr input[type=radio]{width:20px;height:20px;accent-color:#17161c;flex:none}
 .sr input:disabled+span{opacity:.4}
-.pc{display:flex;gap:8px;flex:none}
+.pc{display:flex;gap:8px;flex:none;align-items:center}
 .pc input[type=color]{width:40px;height:34px;border:1px solid #8885;border-radius:8px;padding:2px;background:none;cursor:pointer}
 .sf{display:flex;gap:10px;justify-content:flex-end;padding:18px 20px 0}
 .sf button{border-radius:20px;padding:10px 20px;font:700 15px Roboto,system-ui,sans-serif;border:1px solid var(--text);background:none;color:var(--text);cursor:pointer}
 .sf-sp{flex:1}
+.nin{width:76px;height:34px;border:1px solid #8885;border-radius:8px;background:none;color:var(--text);padding:0 8px;font:inherit}
+.suf{width:40px;text-align:left;opacity:.7;font-size:15px;line-height:1}
 .sf .pri{background:#17161c;color:#fff;border-color:#17161c}
 main:has(#chart:not([hidden])){max-width:1280px}
 #chart{font-size:12px}
@@ -79,7 +86,7 @@ main:has(#chart:not([hidden])){max-width:1280px}
     <div id="picks" class="pills"></div>
     <div class="card row" id="head"></div>
     <div id="bars" class="pills"></div>
-    <div class="card"><div class="cbox"><canvas id="cv"></canvas><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button></div></div><div id="cst">Đang tải nến…</div></div>
+    <div class="card"><div class="cbox"><canvas id="cv"></canvas><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
   </section>
   <section id="news" hidden><h1>Tin Tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
   <section id="events" hidden><h1>Sự Kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
@@ -105,6 +112,10 @@ main:has(#chart:not([hidden])){max-width:1280px}
       <div class="sr"><label><input type="radio" name="shape" data-shape="square"><span>Nến Vuông</span></label></div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="round"><span>Nến Bo Tròn</span></label></div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="full"><span>Bo Tròn Hết Cỡ</span></label></div>
+      <div class="sl">Lề</div>
+      <div class="sr"><span>Trên Đầu</span><div class="pc"><input type="number" class="nin" data-lm="top" min="0" max="40"><span class="suf">%</span></div></div>
+      <div class="sr"><span>Đáy</span><div class="pc"><input type="number" class="nin" data-lm="bot" min="0" max="40"><span class="suf">%</span></div></div>
+      <div class="sr"><span>Phải</span><div class="pc"><input type="number" class="nin" data-lm="right" min="0" max="40"><span class="suf">nến</span></div></div>
     </div>
     <div class="sf"><button id="sm-r">Mặc Định Nến</button><span class="sf-sp"></span><button id="sm-c">Hủy Bỏ</button><button id="sm-ok" class="pri">Ok</button></div>
   </div>
@@ -236,11 +247,12 @@ function head(){
   h.children[2].textContent=(ch>0?'+':'')+ch.toFixed(2)+'%';h.children[2].className=ch>=0?'up':'dn';
 }
 /* N: số nến đang hiện, OFF: số nến lùi về quá khứ, A: tự co giãn giá, L: thang logarit */
-/* cài đặt nến (giống TradingView); HIT lưu vùng thân nến để nhận cú chạm đúp */
-let HIT=[],LAST=null,TAP=null,CS0=null;
-const CS_DEF={body:true,border:true,wick:true,shape:'square',up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
+/* cài đặt nến (giống TradingView) */
+let CS0=null;
+const CS_DEF={body:true,border:true,wick:true,shape:'square',lm:{top:10,bot:8,right:10},up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
 let CS=JSON.parse(JSON.stringify(CS_DEF));
 try{const d=JSON.parse(localStorage.getItem('coinCandle')||'null');if(d)Object.assign(CS,d)}catch(e){}
+CS.lm=Object.assign({},CS_DEF.lm,CS.lm);
 let N=80,OFF=0,AUTO=true,LOG=false,RNG=null,MAN=null;
 const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -249,19 +261,19 @@ function chart(){
   if(!W)return;
   cv.width=W*r;cv.height=H*r;
   const g=cv.getContext('2d');g.scale(r,r);
-  HIT=[];
   if(!KL.length)return;
   OFF=clamp(OFF,0,Math.max(0,KL.length-N));
   const end=KL.length-Math.round(OFF),V=KL.slice(Math.max(0,end-Math.round(N)),end);
-  const w=W-62,h=H-30,step=w/V.length;
+  const w=W-62,h=H-30,step=w/(V.length+CS.lm.right);
   let hi=T(Math.max(...V.map(k=>k.h))),lo=T(Math.min(...V.map(k=>k.l)));
   if(!AUTO&&MAN){lo=MAN[0];hi=MAN[1]}
   RNG=[lo,hi];
-  const y=p=>8+(hi-T(p))/(hi-lo||1)*(h-16);
+  const Y0=H*CS.lm.top/100,Y1=h-H*CS.lm.bot/100;
+  const y=p=>Y0+(hi-T(p))/(hi-lo||1)*(Y1-Y0);
   const color=getComputedStyle(document.body).color;
   g.font='10px Roboto,sans-serif';
   for(let i=0;i<5;i++){
-    const p=U(hi-(hi-lo)*i/4),py=8+(h-16)*i/4;
+    const p=U(hi-(hi-lo)*i/4),py=Y0+(Y1-Y0)*i/4;
     g.fillStyle=color;g.globalAlpha=.12;g.fillRect(0,py,w,1);
     g.globalAlpha=.7;g.fillText(num(p),w+4,py+4);
   }
@@ -275,7 +287,6 @@ function chart(){
   V.forEach((k,i)=>{
     const x=i*step+step/2,up=k.c>=k.o,C=up?CS.up:CS.dn,bw=step*.7;
     const bt=y(Math.max(k.o,k.c)),bh=Math.max(1,Math.abs(y(k.o)-y(k.c)));
-    HIT.push({i,l:i*step,r:(i+1)*step,t:bt,b:bt+bh});
     if(CS.wick){g.fillStyle=C.wick;g.fillRect(x-.5,y(k.h),1,Math.max(1,y(k.l)-y(k.h)))}
     if(CS.body||CS.border){
       const rad=CS.shape==='full'?Math.min(bw/2,bh/2):CS.shape==='round'?Math.min(bw/4,bh/2):0;
@@ -295,9 +306,8 @@ function gStart(){
   else if(p.length===1)G={x:p[0].x,y:p[0].y,OFF,R:RNG&&[...RNG]};
   else G=null;
 }
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(PT.size&&TAP)TAP.ok=false;if(!PT.size)TAP={x:e.clientX,y:e.clientY,ok:true};PT.set(e.pointerId,{x:e.clientX,y:e.clientY});gStart()};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,{x:e.clientX,y:e.clientY});gStart()};
 cv.onpointermove=e=>{
-  if(TAP&&Math.hypot(e.clientX-TAP.x,e.clientY-TAP.y)>10)TAP.ok=false;
   if(!PT.has(e.pointerId)||!G)return;
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const p=[...PT.values()],w=cv.clientWidth-62;
@@ -313,21 +323,15 @@ cv.onpointermove=e=>{
   }
   chart();
 };
-cv.onpointerup=e=>{const was=PT.size;PT.delete(e.pointerId);gStart();if(was===1&&TAP&&TAP.ok)tap(e);if(!PT.size)TAP=null};
-cv.onpointercancel=e=>{PT.delete(e.pointerId);gStart();TAP=null};
+cv.onpointerup=cv.onpointercancel=e=>{PT.delete(e.pointerId);gStart()};
 /* bo góc hình chữ nhật (r = 0 là góc vuông) */
 function rr(g,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-/* nhấp (chuột) hoặc chạm đúp (điện thoại) 2 lần trong 500ms, gần nhau: mở Cài Đặt Nến. Không cần trúng nến. */
-function tap(e){
-  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,now=Date.now();
-  if(LAST&&now-LAST.t<500&&Math.hypot(LAST.x-x,LAST.y-y)<60){LAST=null;openSet();return}
-  LAST={t:now,x,y};
-}
 const SMo=$('sm');
 function syncSet(){
   SMo.querySelectorAll('[data-set]').forEach(i=>{i.checked=!!CS[i.dataset.set]});
   SMo.querySelectorAll('[data-col]').forEach(i=>{const[a,b]=i.dataset.col.split('.');i.value=CS[a][b]});
   SMo.querySelectorAll('[data-shape]').forEach(i=>{i.checked=CS.shape===i.dataset.shape});
+  SMo.querySelectorAll('[data-lm]').forEach(i=>{if(i!==document.activeElement)i.value=CS.lm[i.dataset.lm]});
 }
 function openSet(){
   CS0=JSON.parse(JSON.stringify(CS));
@@ -340,6 +344,7 @@ function smClose(keep){
   CS0=null;SMo.hidden=true;chart();
 }
 $('sm-x').onclick=()=>smClose(false);
+$('bS').onclick=openSet;
 $('sm-r').onclick=()=>{CS=JSON.parse(JSON.stringify(CS_DEF));syncSet();chart()};
 $('sm-c').onclick=()=>smClose(false);
 $('sm-ok').onclick=()=>smClose(true);
@@ -347,6 +352,7 @@ SMo.addEventListener('click',e=>{if(e.target===SMo)smClose(false)});
 /* chỉnh trực tiếp, xem trước ngay trên biểu đồ */
 SMo.addEventListener('input',e=>{
   const t=e.target;
+  if(t.dataset.lm){CS.lm[t.dataset.lm]=Math.max(0,Math.min(40,Math.round(+t.value)||0));chart();return}
   if(t.dataset.set)CS[t.dataset.set]=t.checked;
   if(t.dataset.col){const[a,b]=t.dataset.col.split('.');CS[a][b]=t.value}
   if(t.dataset.shape)CS.shape=t.dataset.shape;
