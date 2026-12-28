@@ -373,7 +373,7 @@ details.ind summary::-webkit-details-marker{display:none}
 <div class="app">
  <div class="nv2"><a href="index.html">TRANG CHỦ</a><a href="xsmn.html">XSMN</a><a href="xsmt.html">XSMT</a><a href="xsmb.html#loto">XSMB</a><a href="sieutoc.html">SIEU TOC</a><a href="BCR.html">BCR</a></div>
  <nav class="xtabs"><img class="xlogo" alt="Logo" src="logo-wed-coin.png"><a href="okxcoin.html" class="on" aria-current="page">OKX</a></nav>
- <div class="top">
+<div class="pn pn-top"> <div class="top">
  <div class="hbtc"><span id="hbLogo"></span><span class="hbp" id="hbp">--</span><div id="hbi" style="flex-basis:100%;font-size:11px;line-height:1.45;white-space:nowrap"></div></div>
  <div class="pickC">
   <input id="symq" placeholder="Tìm coin" autocomplete="off" autocapitalize="characters" aria-label="Tìm coin">
@@ -383,10 +383,10 @@ details.ind summary::-webkit-details-marker{display:none}
   <option value="1m">1 phút</option><option value="5m">5 phút</option><option value="10m">10 phút</option><option value="15m">15 phút</option><option value="30m">30 phút</option><option value="1h">1 giờ</option><option value="4h">4 giờ</option><option value="1d" selected>1 ngày</option></select>
   <div class="step"><button type="button" id="m">−</button><input id="n" type="number" value="120" min="10" max="300" aria-label="Số nến"><button type="button" id="p">+</button></div>
  </div>
- </div>
+ </div></div>
  <span id="clk" hidden></span><span id="st"></span>
 
- <div class="pick duo rowg">
+<div class="pn pn-sig"> <div class="pick duo rowg">
   <div>
   <div class="sec">LỆNH ĐẸP <span id="gtl"></span> <small class="dim" id="gprog"></small> <button type="button" class="btn" id="gScan">▶ Quét</button></div>
   <div class="tb" id="good"></div>
@@ -396,14 +396,14 @@ details.ind summary::-webkit-details-marker{display:none}
   <div class="sec">LỆNH ĐANG KHỚP <span id="rtl"></span></div>
   <div class="tb" id="run"></div>
   </div>
- </div>
- <div class="sec">COIN ĐANG THEO DÕI </div>
- <div class="tb" id="follow" style="max-height:260px;overflow:auto"></div>
+ </div></div>
+<div class="pn pn-follow"> <div class="sec">COIN ĐANG THEO DÕI </div>
+ <div class="tb" id="follow" style="max-height:260px;overflow:auto"></div></div>
 
- <div class="sec">GIÁ HIỆN TẠI </div>
- <div id="live" class="t">…</div>
+<div class="pn pn-live"> <div class="sec">GIÁ HIỆN TẠI </div>
+ <div id="live" class="t">…</div></div>
 
- <div class="sec">BIỂU ĐỒ NẾN </div>
+<div class="pn pn-chart"> <div class="sec">BIỂU ĐỒ NẾN </div>
  <div class="chw" id="chw"><canvas id="cv"></canvas><canvas id="cvL"></canvas><div id="chHead"></div><button type="button" id="bF" class="fsb" title="Toàn màn hình">⛶</button></div>
  <div id="czbar" style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0"><span>Thu phóng</span><button type="button" class="btn" id="czM" aria-label="Thu nhỏ" style="min-width:48px;margin:0">−</button><button type="button" class="btn" id="czV" title="Đặt lại 100%" style="min-width:72px;margin:0"></button><button type="button" class="btn" id="czP" aria-label="Phóng to" style="min-width:48px;margin:0">+</button></div>
  <div id="tfbar" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0"><button type="button" class="btn" data-tf="5m" style="width:100%;min-width:0;padding:8px 0;margin:0">5m</button><button type="button" class="btn" data-tf="10m" style="width:100%;min-width:0;padding:8px 0;margin:0">10m</button><button type="button" class="btn" data-tf="15m" style="width:100%;min-width:0;padding:8px 0;margin:0">15m</button><button type="button" class="btn" data-tf="30m" style="width:100%;min-width:0;padding:8px 0;margin:0">30m</button><button type="button" class="btn" data-tf="1h" style="width:100%;min-width:0;padding:8px 0;margin:0">1H</button><button type="button" class="btn" data-tf="4h" style="width:100%;min-width:0;padding:8px 0;margin:0">4H</button><button type="button" class="btn" data-tf="1d" style="width:100%;min-width:0;padding:8px 0;margin:0">1D</button></div>
@@ -413,36 +413,36 @@ details.ind summary::-webkit-details-marker{display:none}
 
  
 
- <div style="margin:8px 0"><button type="button" class="btn" id="bFollow2" style="width:100%;padding:10px">☆ Theo dõi</button></div>
+ <div style="margin:8px 0"><button type="button" class="btn" id="bFollow2" style="width:100%;padding:10px">☆ Theo dõi</button></div></div>
 
 
- <div class="sec">CẢNH BÁO </div>
- <div class="tb" id="alerts"></div>
+<div class="pn pn-alerts"> <div class="sec">CẢNH BÁO </div>
+ <div class="tb" id="alerts"></div></div>
 
-  <div class="pick duo" style="grid-template-columns:minmax(0,1fr)">
+<div class="pn pn-trend">  <div class="pick duo" style="grid-template-columns:minmax(0,1fr)">
   <div>
   <div class="sec">TREND HIỆN TẠI 📊 <span id="trTl"></span></div>
   <div class="tb" id="trend"></div>
   </div>
- </div>
+ </div></div>
 
-  <div class="sec">NHẬT KÝ CHART <span id="jrSum"></span></div>
-  <div class="tb" id="jr" style="max-height:300px;overflow:auto"></div>
-  <div class="sec">THỐNG KÊ THEO THỨ TRONG TUẦN <span id="wdTl"></span></div>
-  <div class="tb" id="wdStat" style="max-height:420px;overflow:auto"></div>
-  <div class="sec" id="paperSec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
- <div class="tb" id="paper"></div>
+<div class="pn pn-jr">  <div class="sec">NHẬT KÝ CHART <span id="jrSum"></span></div>
+  <div class="tb" id="jr" style="max-height:300px;overflow:auto"></div></div>
+<div class="pn pn-wd">  <div class="sec">THỐNG KÊ THEO THỨ TRONG TUẦN <span id="wdTl"></span></div>
+  <div class="tb" id="wdStat" style="max-height:420px;overflow:auto"></div></div>
+<div class="pn pn-paper">  <div class="sec" id="paperSec">LÃI/LỖ GIẢ LẬP <span id="pptl"></span></div>
+ <div class="tb" id="paper"></div></div>
 
- <div class="sec" id="stSec">THỐNG KÊ <span id="stl"></span></div>
- <div id="stats" class="t">…</div>
+<div class="pn pn-stats"> <div class="sec" id="stSec">THỐNG KÊ <span id="stl"></span></div>
+ <div id="stats" class="t">…</div></div>
 
- <div id="patsec" style="display:none">
+<div class="pn pn-pat"> <div id="patsec" style="display:none">
  <div class="sec">MÔ HÌNH NẾN <span id="ptl"></span></div>
  <div class="tb" id="pat"></div>
  <div class="dim gthich" style="margin-top:4px">▲ tăng · ▼ giảm · ◆ trung tính. Chỉ là tín hiệu tham khảo; nến cuối chưa đóng nên có thể đổi.</div>
- </div>
+ </div></div>
 
- <div class="pick duo rowg">
+<div class="pn pn-bot"> <div class="pick duo rowg">
   <div>
   <div class="sec">BIẾN ĐỘNG MẠNH 24H </div>
   <div class="tb" id="movers"></div>
@@ -451,7 +451,7 @@ details.ind summary::-webkit-details-marker{display:none}
   <div class="sec">TOP COIN </div>
   <div class="tb" id="list"></div>
   </div>
- </div>
+ </div></div>
  </div>
 
 <div id="setModal" class="modal" style="display:none">
@@ -3687,6 +3687,79 @@ body .duo #good .pr.gr>.roi{grid-area:3/3/4/5!important;text-align:right!importa
 <style>
 /* ẩn chữ thống kê nhỏ cạnh tiêu đề Nhật ký chart và Thống kê theo thứ (phần tử vẫn còn, JS vẫn cập nhật) */
 #jrSum,#wdTl{display:none!important}
+</style>
+<style>
+/* THEME: terminal tối kiểu "command center". Chỉ đổi màu, viền, font; không đổi cấu trúc hay logic. */
+:root{--fg:#c8d6df;--dim:#6b7d8a;--line:#17303c;--cyan:#38d9f5;--green:#00e676;--gbright:#5dffa0;--red:#ff4d6d;--amber:#ffc35a}
+html,body{background:#03070b}
+body{
+ font-family:ui-monospace,"JetBrains Mono",Consolas,"Courier New",monospace;
+ background-color:#03070b;
+ background-image:
+  radial-gradient(ellipse at 50% 0%,rgba(56,217,245,.07),transparent 60%),
+  linear-gradient(rgba(56,217,245,.035) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(56,217,245,.035) 1px,transparent 1px);
+ background-size:auto,28px 28px,28px 28px;
+ background-attachment:fixed;
+}
+/* tiêu đề mục: viết hoa, chữ có phát sáng, vạch sáng bên trái */
+.sec{color:var(--cyan);text-transform:uppercase;letter-spacing:.07em;font-size:12px;margin:14px 0 6px;text-shadow:0 0 10px rgba(56,217,245,.4)}
+.sec::before{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.sec span{text-transform:none;letter-spacing:0}
+/* khung bảng: nền tối trong suốt, viền mảnh phát sáng nhẹ */
+.tb{background:rgba(8,16,22,.85);border:1px solid rgba(56,217,245,.22);border-radius:6px;box-shadow:inset 0 0 0 1px rgba(56,217,245,.04),0 0 16px rgba(56,217,245,.07)}
+.pr{border-top:1px solid rgba(56,217,245,.1);transition:background .15s}
+.pr:hover{background:rgba(56,217,245,.07)}
+.pr.on{background:rgba(0,230,118,.08);box-shadow:inset 3px 0 0 var(--green)}
+/* chip, ô nhập, nút: viền cyan mảnh, góc vuông hơn */
+.chip{border-radius:4px;border-color:rgba(56,217,245,.28);background:rgba(56,217,245,.05)}
+.chip b{color:var(--cyan)}
+select,input{border-radius:4px;border-color:rgba(56,217,245,.3);background:#050b10}
+.step{border-radius:4px;border-color:rgba(56,217,245,.3)}
+.step button{background:#050b10}
+/* giá lớn: phát sáng */
+.hbp.up{text-shadow:0 0 12px rgba(93,255,160,.45)}
+.hbp.dn{text-shadow:0 0 12px rgba(255,77,109,.45)}
+</style>
+<style>
+/* BỐ CỤC MOSAIC kiểu "command center" (chỉ áp dụng màn hình rộng từ 960px; điện thoại giữ một cột) */
+.pn{min-width:0}
+@media(min-width:960px){
+ .app{
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;
+  max-width:1680px;margin:0 auto;align-items:start;
+  grid-template-areas:
+   "nav nav nav nav nav nav nav nav nav nav nav nav"
+   "top top top top top top top top top top top top"
+   "live live live chart chart chart chart chart chart sig sig sig"
+   "follow follow follow chart chart chart chart chart chart sig sig sig"
+   "alerts alerts alerts chart chart chart chart chart chart trend trend trend"
+   "alerts alerts alerts paper paper paper paper paper paper trend trend trend"
+   "jr jr jr jr wd wd wd wd stats stats stats stats"
+   "bot bot bot bot bot bot bot bot bot bot bot bot"
+   "pat pat pat pat pat pat pat pat pat pat pat pat";
+ }
+ .nv2{grid-area:nav}
+ .pn-top{grid-area:top}
+ .pn-live{grid-area:live}
+ .pn-chart{grid-area:chart}
+ .pn-follow{grid-area:follow}
+ .pn-sig{grid-area:sig}
+ .pn-alerts{grid-area:alerts}
+ .pn-trend{grid-area:trend}
+ .pn-paper{grid-area:paper}
+ .pn-jr{grid-area:jr}
+ .pn-wd{grid-area:wd}
+ .pn-stats{grid-area:stats}
+ .pn-bot{grid-area:bot}
+ .pn-pat{grid-area:pat}
+ /* ô "Lệnh Đẹp" và "Lệnh Đang Khớp" xếp chồng trong cột phải */
+ .pn-sig .duo.rowg{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}
+ .pn-sig .duo.rowg>div{display:flex!important;flex-direction:column}
+ .pn-sig .duo.rowg>div>.sec,.pn-sig .duo.rowg>div>.tb{grid-area:auto!important}
+ .pn-chart .chw{min-height:420px}
+ .pn-top .hbtc{flex-wrap:wrap}
+}
 </style>
 </body>
 </html>
