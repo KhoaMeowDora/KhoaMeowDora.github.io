@@ -57,6 +57,7 @@ nav button:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
 .pc input[type=color]{width:40px;height:34px;border:1px solid #8885;border-radius:8px;padding:2px;background:none;cursor:pointer}
 .sf{display:flex;gap:10px;justify-content:flex-end;padding:18px 20px 0}
 .sf button{border-radius:20px;padding:10px 20px;font:700 15px Roboto,system-ui,sans-serif;border:1px solid var(--text);background:none;color:var(--text);cursor:pointer}
+.sf-sp{flex:1}
 .sf .pri{background:#17161c;color:#fff;border-color:#17161c}
 </style>
 </head>
@@ -69,32 +70,32 @@ nav button:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
     <div id="bars" class="pills"></div>
     <div class="card"><div class="cbox"><canvas id="cv"></canvas><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button></div></div><div id="cst">Đang tải nến…</div></div>
   </section>
-  <section id="news" hidden><h1>Tin tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
-  <section id="events" hidden><h1>Sự kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
-  <section id="me" hidden><h1>Cá nhân</h1><div class="card">Thông tin tài khoản đặt ở đây.</div></section>
+  <section id="news" hidden><h1>Tin Tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
+  <section id="events" hidden><h1>Sự Kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
+  <section id="me" hidden><h1>Cá Nhân</h1><div class="card">Thông tin tài khoản đặt ở đây.</div></section>
 </main>
 
 <nav role="tablist">
-  <button role="tab" aria-selected="true" data-tab="home" aria-label="Trang chủ"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Trang chủ</span></button>
-  <button role="tab" aria-selected="false" data-tab="chart" aria-label="Biểu đồ"><svg viewBox="0 0 24 24"><path d="M7 3v4M7 17v4M4.5 7h5v10h-5zM17 3v7M17 18v3M14.5 10h5v8h-5z"/></svg><span>Biểu đồ</span></button>
-  <button role="tab" aria-selected="false" data-tab="news" aria-label="Tin tức"><svg viewBox="0 0 24 24"><path d="M3 4l2 1.5L7 4l2.5 1.5L12 4l2.5 1.5L17 4l2 1.5L21 4v16H3zM6 10h12M6 13h5v4H6zM14 13h4M14 17h4"/></svg><span>Tin tức</span></button>
-  <button role="tab" aria-selected="false" data-tab="events" aria-label="Sự kiện"><svg viewBox="0 0 24 24"><path d="M5 21V4h9l.5 2H20v10h-7l-.5-2H5"/></svg><span>Sự kiện</span></button>
-  <button role="tab" aria-selected="false" data-tab="me" aria-label="Cá nhân"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 4-5 8-5s8 1.5 8 5z"/></svg><span>Cá nhân</span></button>
+  <button role="tab" aria-selected="true" data-tab="home" aria-label="Trang chủ"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Trang Chủ</span></button>
+  <button role="tab" aria-selected="false" data-tab="chart" aria-label="Biểu đồ"><svg viewBox="0 0 24 24"><path d="M7 3v4M7 17v4M4.5 7h5v10h-5zM17 3v7M17 18v3M14.5 10h5v8h-5z"/></svg><span>Biểu Đồ</span></button>
+  <button role="tab" aria-selected="false" data-tab="news" aria-label="Tin tức"><svg viewBox="0 0 24 24"><path d="M3 4l2 1.5L7 4l2.5 1.5L12 4l2.5 1.5L17 4l2 1.5L21 4v16H3zM6 10h12M6 13h5v4H6zM14 13h4M14 17h4"/></svg><span>Tin Tức</span></button>
+  <button role="tab" aria-selected="false" data-tab="events" aria-label="Sự kiện"><svg viewBox="0 0 24 24"><path d="M5 21V4h9l.5 2H20v10h-7l-.5-2H5"/></svg><span>Sự Kiện</span></button>
+  <button role="tab" aria-selected="false" data-tab="me" aria-label="Cá nhân"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 4-5 8-5s8 1.5 8 5z"/></svg><span>Cá Nhân</span></button>
 </nav>
 <div id="sm" class="sm" hidden>
   <div class="sp" role="dialog" aria-label="Cài đặt nến">
-    <div class="sh"><span>Cài đặt nến <span id="sm-coin"></span></span><button id="sm-x" class="sx" aria-label="Đóng">✕</button></div>
+    <div class="sh"><span>Cài Đặt Nến <span id="sm-coin"></span></span><button id="sm-x" class="sx" aria-label="Đóng">✕</button></div>
     <div class="sb">
-      <div class="sl">Biểu đồ nến</div>
+      <div class="sl">Biểu Đồ Nến</div>
       <div class="sr"><label><input type="checkbox" data-set="body"><span>Thân</span></label><div class="pc"><input type="color" data-col="up.body" aria-label="Thân tăng"><input type="color" data-col="dn.body" aria-label="Thân giảm"></div></div>
-      <div class="sr"><label><input type="checkbox" data-set="border"><span>Đường viền</span></label><div class="pc"><input type="color" data-col="up.border" aria-label="Viền tăng"><input type="color" data-col="dn.border" aria-label="Viền giảm"></div></div>
-      <div class="sr"><label><input type="checkbox" data-set="wick"><span>Bóng nến</span></label><div class="pc"><input type="color" data-col="up.wick" aria-label="Bóng tăng"><input type="color" data-col="dn.wick" aria-label="Bóng giảm"></div></div>
-      <div class="sl">Hình dạng nến</div>
+      <div class="sr"><label><input type="checkbox" data-set="border"><span>Đường Viền</span></label><div class="pc"><input type="color" data-col="up.border" aria-label="Viền tăng"><input type="color" data-col="dn.border" aria-label="Viền giảm"></div></div>
+      <div class="sr"><label><input type="checkbox" data-set="wick"><span>Bóng Nến</span></label><div class="pc"><input type="color" data-col="up.wick" aria-label="Bóng tăng"><input type="color" data-col="dn.wick" aria-label="Bóng giảm"></div></div>
+      <div class="sl">Hình Dạng Nến</div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="square"><span>Nến Vuông</span></label></div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="round"><span>Nến Bo Tròn</span></label></div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="full"><span>Bo Tròn Hết Cỡ</span></label></div>
     </div>
-    <div class="sf"><button id="sm-c">Hủy bỏ</button><button id="sm-ok" class="pri">Ok</button></div>
+    <div class="sf"><button id="sm-r">Mặc Định Nến</button><span class="sf-sp"></span><button id="sm-c">Hủy Bỏ</button><button id="sm-ok" class="pri">Ok</button></div>
   </div>
 </div>
 
@@ -228,6 +229,7 @@ function head(){
 let HIT=[],LAST=null,TAP=null,CS0=null;
 const CS_DEF={body:true,border:true,wick:true,shape:'square',up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
 let CS=JSON.parse(JSON.stringify(CS_DEF));
+try{const d=JSON.parse(localStorage.getItem('coinCandle')||'null');if(d)Object.assign(CS,d)}catch(e){}
 let N=80,OFF=0,AUTO=true,LOG=false,RNG=null,MAN=null;
 const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -262,10 +264,10 @@ function chart(){
   V.forEach((k,i)=>{
     const x=i*step+step/2,up=k.c>=k.o,C=up?CS.up:CS.dn,bw=step*.7;
     const bt=y(Math.max(k.o,k.c)),bh=Math.max(1,Math.abs(y(k.o)-y(k.c)));
-    HIT.push({i,l:i*step,r:(i+1)*step,t:bt-4,b:bt+bh+4});
+    HIT.push({i,l:i*step,r:(i+1)*step,t:bt,b:bt+bh});
     if(CS.wick){g.fillStyle=C.wick;g.fillRect(x-.5,y(k.h),1,Math.max(1,y(k.l)-y(k.h)))}
     if(CS.body||CS.border){
-      const rad=CS.shape==='full'?Math.min(bw,bh)/2:CS.shape==='round'?Math.min(4,bw/2,bh/2):0;
+      const rad=CS.shape==='full'?Math.min(bw/2,bh/2):CS.shape==='round'?Math.min(bw/4,bh/2):0;
       rr(g,x-bw/2,bt,bw,bh,rad);
       if(CS.body){g.fillStyle=C.body;g.fill()}
       if(CS.border){g.strokeStyle=C.border;g.lineWidth=1;g.stroke()}
@@ -304,12 +306,20 @@ cv.onpointerup=e=>{const was=PT.size;PT.delete(e.pointerId);gStart();if(was===1&
 cv.onpointercancel=e=>{PT.delete(e.pointerId);gStart();TAP=null};
 /* bo góc hình chữ nhật (r = 0 là góc vuông) */
 function rr(g,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-/* chạm đúp (cùng một nến, trong 350ms) thì mở cài đặt nến */
+/* chạm đúp vào thân nến: vùng chạm rộng hơn thân nến một chút, cho phép lệch vài nến và trễ tới 450ms */
+function hitAt(x,y){
+  let best=null,bd=1e9;
+  for(const b of HIT){
+    const dx=Math.max(0,Math.abs(x-(b.l+b.r)/2)-(b.r-b.l)/2-6),dy=y<b.t?b.t-y:y>b.b?y-b.b:0;
+    if(dx<=6&&dy<=12&&dx+dy<bd){bd=dx+dy;best=b}
+  }
+  return best;
+}
 function tap(e){
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,now=Date.now();
-  const b=HIT.find(b=>x>=b.l&&x<=b.r&&y>=b.t&&y<=b.b);
+  const b=hitAt(x,y);
   if(!b){LAST=null;return}
-  if(LAST&&LAST.i===b.i&&now-LAST.t<350&&Math.hypot(LAST.x-x,LAST.y-y)<40){LAST=null;openSet();return}
+  if(LAST&&Math.abs(LAST.i-b.i)<=2&&now-LAST.t<450&&Math.hypot(LAST.x-x,LAST.y-y)<60){LAST=null;openSet();return}
   LAST={i:b.i,t:now,x,y};
 }
 const SMo=$('sm');
@@ -325,9 +335,11 @@ function openSet(){
 }
 function smClose(keep){
   if(!keep&&CS0)CS=JSON.parse(JSON.stringify(CS0));
+  if(keep)try{localStorage.setItem('coinCandle',JSON.stringify(CS))}catch(e){}
   CS0=null;SMo.hidden=true;chart();
 }
 $('sm-x').onclick=()=>smClose(false);
+$('sm-r').onclick=()=>{CS=JSON.parse(JSON.stringify(CS_DEF));syncSet();chart()};
 $('sm-c').onclick=()=>smClose(false);
 $('sm-ok').onclick=()=>smClose(true);
 SMo.addEventListener('click',e=>{if(e.target===SMo)smClose(false)});
