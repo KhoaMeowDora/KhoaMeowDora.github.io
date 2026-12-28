@@ -39,7 +39,7 @@ nav button:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
 .row{align-items:center}
 .pills::-webkit-scrollbar{display:none}.pills{scrollbar-width:none;display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}.pills button{flex:none;display:flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:6px 12px;background:var(--card);color:var(--text);font:700 14px Roboto,system-ui,sans-serif}.pills button[aria-pressed="true"]{background:var(--lime);color:var(--ink)}.pills .lg{width:22px;height:22px;font-size:11px}
 #cv{display:block;width:100%;height:52vh;min-height:280px}#list .row{cursor:pointer}
-.cbox{position:relative}#cv{touch-action:none}.al{position:absolute;right:0;bottom:0;display:flex;gap:4px}.al button{width:26px;height:24px;border:0;border-radius:7px;background:var(--card);color:var(--text);font:700 12px Roboto,system-ui,sans-serif}.al button[aria-pressed="true"]{background:var(--lime);color:var(--ink)}
+.cbox{position:relative}#cv{touch-action:pan-y}.al{position:absolute;right:0;bottom:0;display:flex;gap:4px}.al button{width:26px;height:24px;border:0;border-radius:7px;background:var(--card);color:var(--text);font:700 12px Roboto,system-ui,sans-serif}.al button[aria-pressed="true"]{background:var(--lime);color:var(--ink)}
 :root{--sheet:#ffffff}@media (prefers-color-scheme:dark){:root{--sheet:#1d1c25}}
 .sm{position:fixed;inset:0;z-index:100;background:#0007;display:flex;align-items:flex-end;justify-content:center}
 .sm[hidden]{display:none}
@@ -67,8 +67,9 @@ main:has(#chart:not([hidden])){max-width:1280px}
 #chart .pills button{font-size:12px;padding:4px 10px}
 #chart .pills .lg{width:18px;height:18px;font-size:10px}
 #chart .card{padding:12px}
-#cv{height:64vh;min-height:360px}
-@media (min-width:900px){#cv{height:72vh;min-height:480px}#chart .pills{flex-wrap:wrap;overflow:visible}}
+#cv{height:auto;aspect-ratio:16/9;min-height:0}
+@media (orientation:landscape) and (max-width:1000px){#cv{aspect-ratio:auto;height:78vh}}
+@media (min-width:900px){#cv{aspect-ratio:auto;height:min(600px,60vh);min-height:400px}#chart .pills{flex-wrap:wrap;overflow:visible}}
 </style>
 </head>
 <body>
