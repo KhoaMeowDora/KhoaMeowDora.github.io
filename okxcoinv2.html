@@ -82,6 +82,11 @@ main:has(#chart:not([hidden])){max-width:1280px}
 .meta span{color:var(--icon)}.meta span:last-child{text-align:right}.meta b{display:inline;color:var(--text)}
 #chart .meta{font-size:12px}
 .meta b{min-width:0}
+.grp{border:1px solid #8886;border-radius:14px;padding:10px 14px 6px;margin-bottom:12px}
+.grp .sl{margin:0 0 4px;font-weight:700}
+.zm{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;font-size:14px}
+.zm button{min-width:48px;height:36px;border:0;border-radius:10px;background:var(--card);color:var(--text);font:700 15px Roboto,system-ui,sans-serif}
+.zm #czV{min-width:72px}.zm button:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -92,6 +97,7 @@ main:has(#chart:not([hidden])){max-width:1280px}
     <div class="card row" id="head"></div>
     <div id="bars" class="pills"></div>
     <div class="card"><div class="cbox"><canvas id="cv"></canvas><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
+    <div class="zm"><span>Thu Phóng</span><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div>
   </section>
   <section id="news" hidden><h1>Tin Tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
   <section id="events" hidden><h1>Sự Kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
@@ -109,18 +115,29 @@ main:has(#chart:not([hidden])){max-width:1280px}
   <div class="sp" role="dialog" aria-label="Cài đặt nến">
     <div class="sh"><span>Cài Đặt Nến <span id="sm-coin"></span></span><button id="sm-x" class="sx" aria-label="Đóng">✕</button></div>
     <div class="sb">
+      <div class="grp">
+      <div class="sl">Loại Biểu Đồ</div>
+      <div class="sr"><label><input type="radio" name="type" data-type="desk"><span>Biểu Đồ Desktop</span></label></div>
+      <div class="sr"><label><input type="radio" name="type" data-type="def"><span>Biểu Đồ Mặc Định</span></label></div>
+      </div>
+      <div class="grp">
       <div class="sl">Biểu Đồ Nến</div>
       <div class="sr"><label><input type="checkbox" data-set="body"><span>Thân</span></label><div class="pc"><input type="color" data-col="up.body" aria-label="Thân tăng"><input type="color" data-col="dn.body" aria-label="Thân giảm"></div></div>
       <div class="sr"><label><input type="checkbox" data-set="border"><span>Đường Viền</span></label><div class="pc"><input type="color" data-col="up.border" aria-label="Viền tăng"><input type="color" data-col="dn.border" aria-label="Viền giảm"></div></div>
       <div class="sr"><label><input type="checkbox" data-set="wick"><span>Bóng Nến</span></label><div class="pc"><input type="color" data-col="up.wick" aria-label="Bóng tăng"><input type="color" data-col="dn.wick" aria-label="Bóng giảm"></div></div>
+      </div>
+      <div class="grp">
       <div class="sl">Hình Dạng Nến</div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="square"><span>Nến Vuông</span></label></div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="round"><span>Nến Bo Tròn</span></label></div>
       <div class="sr"><label><input type="radio" name="shape" data-shape="full"><span>Bo Tròn Hết Cỡ</span></label></div>
+      </div>
+      <div class="grp">
       <div class="sl">Lề</div>
       <div class="sr"><span>Trên Đầu</span><div class="pc"><input type="number" class="nin" data-lm="top" min="0" max="40"><span class="suf">%</span></div></div>
       <div class="sr"><span>Đáy</span><div class="pc"><input type="number" class="nin" data-lm="bot" min="0" max="40"><span class="suf">%</span></div></div>
       <div class="sr"><span>Phải</span><div class="pc"><input type="number" class="nin" data-lm="right" min="0" max="40"><span class="suf">nến</span></div></div>
+      </div>
     </div>
     <div class="sf"><button id="sm-r">Mặc Định Nến</button><span class="sf-sp"></span><button id="sm-c">Hủy Bỏ</button><button id="sm-ok" class="pri">Ok</button></div>
   </div>
@@ -280,15 +297,17 @@ function head(){
 /* N: số nến đang hiện, OFF: số nến lùi về quá khứ, A: tự co giãn giá, L: thang logarit */
 /* cài đặt nến (giống TradingView) */
 let CS0=null;
-const CS_DEF={body:true,border:true,wick:true,shape:'square',lm:{top:10,bot:8,right:10},up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
+const CS_DEF={type:'def',body:true,border:true,wick:true,shape:'square',lm:{top:10,bot:8,right:10},up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
 let CS=JSON.parse(JSON.stringify(CS_DEF));
 try{const d=JSON.parse(localStorage.getItem('coinCandle')||'null');if(d)Object.assign(CS,d)}catch(e){}
 CS.lm=Object.assign({},CS_DEF.lm,CS.lm);
-let N=80,OFF=0,AUTO=true,LOG=false,RNG=null,MAN=null;
+const nOf=()=>CS.type==='desk'?160:80;
+let CZ=1;try{CZ=+localStorage.getItem('coinCZ')||1}catch(e){}
+let N=nOf(),OFF=0,AUTO=true,LOG=false,RNG=null,MAN=null;
 const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function chart(){
-  const W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;
+  const W=cv.clientWidth/CZ,H=cv.clientHeight/CZ,r=(devicePixelRatio||1)*CZ;
   if(!W)return;
   cv.width=W*r;cv.height=H*r;
   const g=cv.getContext('2d');g.scale(r,r);
@@ -313,6 +332,8 @@ function chart(){
     const o=tf==='1d'?{day:'2-digit',month:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false};
     g.fillText(d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',...o}),i*step,H-8);
   });
+  const desk=CS.type==='desk';
+  if(desk){g.globalAlpha=.08;g.fillStyle=color;for(let i=1;i<8;i++)g.fillRect(w*i/8,0,1,h)}
   g.globalAlpha=1;
   g.save();g.beginPath();g.rect(0,0,w,h);g.clip();
   V.forEach((k,i)=>{
@@ -327,6 +348,14 @@ function chart(){
     }
   });
   g.restore();
+  if(desk){ /* kiểu máy tính: dòng Mở/Cao/Thấp/Đóng và nhãn giá hiện tại */
+    const k=V[V.length-1],C=k.c>=k.o?CS.up.body:CS.dn.body,py=y(k.c);
+    g.fillStyle=color;g.fillText('Mở '+num(k.o)+'  Cao '+num(k.h)+'  Thấp '+num(k.l)+'  Đóng '+num(k.c),4,11);
+    if(py>0&&py<h){
+      g.strokeStyle=C;g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([]);
+      g.fillStyle=C;g.fillRect(w,py-8,62,16);g.fillStyle='#fff';g.fillText(num(k.c),w+4,py+4);
+    }
+  }
 }
 
 /* 2 ngón: phóng to / thu nhỏ. 1 ngón: kéo xem nến cũ (tắt A thì kéo được cả lên xuống) */
@@ -341,7 +370,7 @@ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,{x:e.c
 cv.onpointermove=e=>{
   if(!PT.has(e.pointerId)||!G)return;
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const p=[...PT.values()],w=cv.clientWidth-62;
+  const p=[...PT.values()],w=cv.clientWidth-62*CZ;
   if(p.length===2){
     const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
     N=clamp(G.N*G.d/Math.max(d,10),20,Math.min(300,KL.length||300));
@@ -350,7 +379,7 @@ cv.onpointermove=e=>{
     OFF=G.OFF+(G.N-N)*(1-f);
   }else{
     OFF=G.OFF+(p[0].x-G.x)/(w/N);
-    if(!AUTO&&G.R){const m=(p[0].y-G.y)/(cv.clientHeight-46)*(G.R[1]-G.R[0]);MAN=[G.R[0]+m,G.R[1]+m]}
+    if(!AUTO&&G.R){const m=(p[0].y-G.y)/(cv.clientHeight-46*CZ)*(G.R[1]-G.R[0]);MAN=[G.R[0]+m,G.R[1]+m]}
   }
   chart();
 };
@@ -362,6 +391,7 @@ function syncSet(){
   SMo.querySelectorAll('[data-set]').forEach(i=>{i.checked=!!CS[i.dataset.set]});
   SMo.querySelectorAll('[data-col]').forEach(i=>{const[a,b]=i.dataset.col.split('.');i.value=CS[a][b]});
   SMo.querySelectorAll('[data-shape]').forEach(i=>{i.checked=CS.shape===i.dataset.shape});
+  SMo.querySelectorAll('[data-type]').forEach(i=>{i.checked=CS.type===i.dataset.type});
   SMo.querySelectorAll('[data-lm]').forEach(i=>{if(i!==document.activeElement)i.value=CS.lm[i.dataset.lm]});
 }
 function openSet(){
@@ -370,13 +400,13 @@ function openSet(){
   syncSet();SMo.hidden=false;
 }
 function smClose(keep){
-  if(!keep&&CS0)CS=JSON.parse(JSON.stringify(CS0));
+  if(!keep&&CS0){const t=CS.type;CS=JSON.parse(JSON.stringify(CS0));if(t!==CS.type)N=nOf()}
   if(keep)try{localStorage.setItem('coinCandle',JSON.stringify(CS))}catch(e){}
   CS0=null;SMo.hidden=true;chart();
 }
 $('sm-x').onclick=()=>smClose(false);
 $('bS').onclick=openSet;
-$('sm-r').onclick=()=>{CS=JSON.parse(JSON.stringify(CS_DEF));syncSet();chart()};
+$('sm-r').onclick=()=>{const t=CS.type;CS=JSON.parse(JSON.stringify(CS_DEF));if(t!==CS.type)N=nOf();syncSet();chart()};
 $('sm-c').onclick=()=>smClose(false);
 $('sm-ok').onclick=()=>smClose(true);
 SMo.addEventListener('click',e=>{if(e.target===SMo)smClose(false)});
@@ -386,9 +416,23 @@ SMo.addEventListener('input',e=>{
   if(t.dataset.lm){CS.lm[t.dataset.lm]=Math.max(0,Math.min(40,Math.round(+t.value)||0));chart();return}
   if(t.dataset.set)CS[t.dataset.set]=t.checked;
   if(t.dataset.col){const[a,b]=t.dataset.col.split('.');CS[a][b]=t.value}
+  if(t.dataset.type){CS.type=t.dataset.type;N=nOf()}
   if(t.dataset.shape)CS.shape=t.dataset.shape;
   syncSet();chart();
 });
+/* thu phóng kiểu Chrome cho riêng biểu đồ (giống v1): chữ, nến, đường kẻ cùng to/nhỏ */
+const ZL=[.5,.67,.75,.8,.9,1,1.1,1.25,1.5,1.75,2];
+function zoom(z){
+  CZ=z;try{localStorage.setItem('coinCZ',z)}catch(e){}
+  $('czV').textContent=Math.round(z*100)+'%';
+  $('czM').disabled=z<=ZL[0];$('czP').disabled=z>=ZL[ZL.length-1];
+  $('head').style.zoom=$('bars').style.zoom=z;
+  chart();
+}
+$('czM').onclick=()=>zoom([...ZL].reverse().find(v=>v<CZ)||ZL[0]);
+$('czP').onclick=()=>zoom(ZL.find(v=>v>CZ)||ZL[ZL.length-1]);
+$('czV').onclick=()=>zoom(1);
+zoom(ZL.includes(CZ)?CZ:1);
 function btns(){$('bA').setAttribute('aria-pressed',AUTO);$('bL').setAttribute('aria-pressed',LOG)}
 $('bA').onclick=()=>{AUTO=!AUTO;MAN=AUTO?null:RNG&&[...RNG];btns();chart()};
 $('bL').onclick=()=>{LOG=!LOG;AUTO=true;MAN=null;btns();chart()};
