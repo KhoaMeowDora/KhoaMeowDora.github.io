@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thanh tab dưới cùng</title>
+<style>
+:root{color-scheme:light;--bg1:#e4ddfd;--bg2:#f1f7d0;--text:#17161c;--card:#ffffffb3;--bar:#17161c;--lime:#d9f46b;--icon:#8d8a99;--ink:#17161c}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg1:#201c33;--bg2:#23280f;--text:#f2f1f6;--card:#ffffff14;--bar:#0e0d12}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;font-family:Roboto,system-ui,sans-serif;color:var(--text);background:linear-gradient(105deg,var(--bg1),var(--bg2)) fixed}
+main{max-width:520px;margin:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(120px + env(safe-area-inset-bottom,0px))}
+h1{font-size:28px;margin-bottom:16px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;line-height:1.5}
+section[hidden]{display:none}
+nav{position:fixed;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:500px;margin:auto;height:76px;padding:8px;display:flex;background:var(--bar);border-radius:40px;box-shadow:0 12px 30px #0003}
+nav button{flex:1;display:flex;align-items:center;justify-content:center;border:0;border-radius:32px;background:none;color:var(--icon);font:700 15px Roboto,system-ui,sans-serif;cursor:pointer;overflow:hidden;white-space:nowrap;transition:flex-grow .3s,background .3s,color .3s}
+nav button[aria-selected="true"]{flex-grow:2.7;background:var(--lime);color:var(--ink)}
+nav svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+nav span{max-width:0;opacity:0;transition:max-width .3s,opacity .3s,margin .3s}
+nav button[aria-selected="true"] span{max-width:100px;opacity:1;margin-left:10px}
+nav button:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.row{display:flex;justify-content:space-between;gap:10px}.row span{flex:1;text-align:right;font-variant-numeric:tabular-nums}.up{color:#12904f}.dn{color:#d93a4a}
+</style>
+</head>
+<body>
+<main>
+  <section id="home"><h1>Giá coin OKX</h1><p id="st" class="card">Đang tải giá…</p><div id="list"></div></section>
+  <section id="tools" hidden><h1>Công cụ</h1><div class="card">Danh sách công cụ đặt ở đây.</div></section>
+  <section id="news" hidden><h1>Tin tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
+  <section id="events" hidden><h1>Sự kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
+  <section id="me" hidden><h1>Cá nhân</h1><div class="card">Thông tin tài khoản đặt ở đây.</div></section>
+</main>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="home" aria-label="Trang chủ"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Trang chủ</span></button>
+  <button role="tab" aria-selected="false" data-tab="tools" aria-label="Công cụ"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.5 2.5-3-3z" transform="translate(24 0) scale(-1 1)"/></svg><span>Công cụ</span></button>
+  <button role="tab" aria-selected="false" data-tab="news" aria-label="Tin tức"><svg viewBox="0 0 24 24"><path d="M3 4l2 1.5L7 4l2.5 1.5L12 4l2.5 1.5L17 4l2 1.5L21 4v16H3zM6 10h12M6 13h5v4H6zM14 13h4M14 17h4"/></svg><span>Tin tức</span></button>
+  <button role="tab" aria-selected="false" data-tab="events" aria-label="Sự kiện"><svg viewBox="0 0 24 24"><path d="M5 21V4h9l.5 2H20v10h-7l-.5-2H5"/></svg><span>Sự kiện</span></button>
+  <button role="tab" aria-selected="false" data-tab="me" aria-label="Cá nhân"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.5 4-5 8-5s8 1.5 8 5z"/></svg><span>Cá nhân</span></button>
+</nav>
+
+<script>
+const tabs=document.querySelectorAll('nav button');
+tabs.forEach(b=>b.addEventListener('click',()=>{
+  tabs.forEach(t=>{
+    t.setAttribute('aria-selected',t===b);
+    document.getElementById(t.dataset.tab).hidden=t!==b;
+  });
+  window.scrollTo(0,0);
+}));
+</script>
+<script>
+/* ===== API OKX (công khai, không cần khóa) ===== */
+const OKX_API='https://www.okx.com/api/v5/market/';
+const OKX_BAR={'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','4h':'4H','1d':'1Dutc'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const okId=c=>c+'-USDT-SWAP';
+const okRow=a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[7]});
+const okTk=d=>({lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:String(+d.volCcy24h*+d.last)});
+
+/* giãn nhịp theo từng endpoint để không vượt giới hạn */
+const OKX_NEXT={};
+async function okSlot(path){
+  const gap=path.endsWith('/market/candles')?55:110,now=Date.now(),at=Math.max(now,OKX_NEXT[path]||0);
+  OKX_NEXT[path]=at+gap;
+  if(at>now)await sleep(at-now);
+}
+async function jget(u){
+  for(let t=0;;t++){
+    await okSlot(u.split('?')[0]);
+    const r=await Promise.race([fetch(u,{cache:'no-store'}),new Promise((_,no)=>setTimeout(()=>no(new Error('hết thời gian')),15000))]);
+    let j=null;try{j=await r.json()}catch(e){}
+    if((r.status===429||(j&&j.code==='50011'))&&t<3){await sleep(1000*(t+1));continue}
+    if(j&&j.code&&j.code!=='0')throw new Error('OKX '+j.code+' '+j.msg);
+    if(!r.ok||!j)throw new Error('HTTP '+r.status);
+    return j;
+  }
+}
+/* giá tất cả coin USDT perpetual */
+async function okTickers(){
+  const out={};
+  (await jget(OKX_API+'tickers?instType=SWAP')).data.forEach(d=>{
+    const m=/^([A-Z0-9]+)-USDT-SWAP$/.exec(d.instId);
+    if(m&&+d.last>0)out[m[1]]=okTk(d);
+  });
+  return out;
+}
+/* giá 1 coin */
+async function okTicker(c){
+  const d=(await jget(OKX_API+'ticker?instId='+okId(c))).data[0];
+  if(!d)throw new Error('không có dữ liệu');
+  return okTk(d);
+}
+/* nến: okKlines('BTC','15m',500) */
+async function okKlines(c,bar,n){
+  let all=[],after='',hist=false;
+  while(all.length<n){
+    const lim=Math.min(hist?100:300,n-all.length);
+    const rows=(await jget(OKX_API+(hist?'history-candles':'candles')+'?instId='+okId(c)+'&bar='+OKX_BAR[bar]+'&limit='+lim+(after?'&after='+after:''))).data;
+    if(!rows.length){if(hist)break;hist=true;continue}
+    all=all.concat(rows);after=rows[rows.length-1][0];
+  }
+  return all.reverse().map(okRow);
+}
+/* giá trực tiếp qua WebSocket; tự nối lại khi mất kết nối */
+function okLive(coins,onTicker){
+  const w=new WebSocket('wss://ws.okx.com/ws/v5/public');let ping;
+  w.onopen=()=>{
+    w.send(JSON.stringify({op:'subscribe',args:coins.map(c=>({channel:'tickers',instId:okId(c)}))}));
+    ping=setInterval(()=>{if(w.readyState===1)w.send('ping')},20000);
+  };
+  w.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.data&&m.data[0])onTicker(m.arg.instId.split('-')[0],okTk(m.data[0]));
+  };
+  w.onclose=()=>{clearInterval(ping);setTimeout(()=>okLive(coins,onTicker),3000)};
+}
+
+/* ===== Hiện giá lên trang chủ ===== */
+const COINS=['BTC','ETH','SOL','BNB','XRP','DOGE'];
+const TK={},st=document.getElementById('st'),list=document.getElementById('list');
+function draw(){
+  list.innerHTML=COINS.filter(c=>TK[c]).map(c=>{
+    const k=TK[c],ch=(k.lastPrice/k.openPrice-1)*100,cl=ch>=0?'up':'dn';
+    return '<div class="card row"><b>'+c+'</b><span>'+(+k.lastPrice).toLocaleString('en-US',{maximumFractionDigits:6})+'</span><span class="'+cl+'">'+(ch>0?'+':'')+ch.toFixed(2)+'%</span></div>';
+  }).join('');
+  if(list.innerHTML)st.hidden=true;
+}
+async function load(){
+  try{Object.assign(TK,await okTickers());draw()}
+  catch(e){st.hidden=false;st.textContent='Không lấy được giá từ OKX: '+e.message}
+}
+load();setInterval(load,10000);
+okLive(COINS,(c,k)=>{TK[c]=k;draw()});
+</script>
+</body>
+</html>
