@@ -102,12 +102,12 @@ body.fs *{font-style:italic!important}
 #smcModal .ttl{padding:8px 20px 0;font-weight:700}#smcModal .ttl label{display:flex;gap:10px;align-items:center}
 .stabs{display:flex;gap:18px;padding:8px 20px 0;border-bottom:1px solid #8884}.stab{border:0;border-bottom:3px solid transparent;background:none;color:var(--text);padding:8px 0;font:700 15px inherit;font-family:inherit}.stab.on{border-color:var(--text)}
 #smcModal .mh{font-size:12px;color:var(--icon);margin:20px 0 4px;text-transform:uppercase}
-#smcModal .mrow{display:grid;grid-template-columns:1fr 112px 40px 22px;gap:8px;align-items:center;min-height:46px;font-size:14px}
+#smcModal .mrow{display:grid;grid-template-columns:1fr clamp(112px,35vw,150px) 40px 22px;gap:8px;align-items:center;min-height:46px;font-size:14px}
 #smcModal .mrow input[type=checkbox],#smcOn{width:20px;height:20px;accent-color:#17161c;flex:none}
 #smcModal .mrow select,#smcModal .mrow input[type=number],#smcModal .mrow input[type=text]{grid-column:2;width:100%;height:34px;border:1px solid #8885;border-radius:8px;background:var(--sheet);color:var(--text);padding:0 8px;font:inherit}
 #smcModal .mrow input[type=color]{grid-column:3;width:40px;height:34px;border:1px solid #8885;border-radius:8px;padding:2px;background:none}
 #smcModal .info{grid-column:4;width:22px;height:22px;border-radius:50%;border:0;background:#8886;color:#fff;font:700 13px serif}#smcModal .tip{grid-column:1/-1;font-size:13px;opacity:.75;padding-bottom:6px}
-#smcModal .sf select{width:140px}
+#smcModal .sf select{width:auto;min-width:0;flex:0 1 162px}#smcModal .sf button{white-space:nowrap}#smcModal .mrow input[type=text]{width:100%!important}
 .al,#zpop{transition:opacity .25s}.cbox:not(.show) .al,.cbox:not(.show) #zpop{opacity:0;visibility:hidden;pointer-events:none}.al,#zpop{transition:opacity .25s,visibility .25s}
 #zpop{position:absolute;right:0;bottom:30px;display:flex;gap:4px}#zpop[hidden]{display:none}#zpop button{min-width:34px;height:30px;margin:0;padding:0 8px;border:0;border-radius:8px;background:var(--sheet);color:var(--text);font:700 13px Roboto,system-ui,sans-serif;box-shadow:0 2px 8px #0003}
 </style>
@@ -609,7 +609,7 @@ function lblFit(g,s,x,y,up,a,fs){
 /* ===== LuxAlgo Smart Money Concepts (chuyển từ Pine v5) ===== */
 const SMC_DEF={on:true,mode:'Historical',style:'Colored',trend:false,showInt:true,intBull:'All',intBullC:'#089981',intBear:'All',intBearC:'#F23645',conf:false,intSize:'tiny',
 showSw:true,swBull:'All',swBullC:'#089981',swBear:'All',swBearC:'#F23645',swSize:'small',showPts:false,ptsLen:50,showHL:false,
-iob:true,iobN:2,sob:false,sobN:2,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,obLbl:true,obLblPos:'center',obLblSize:'tiny',obLblF:'auto',iobTxt:'OB nội bộ',sobTxt:'OB swing',iobLblC:'#ffffff',sobLblC:'#ffffff',
+iob:true,iobN:2,sob:false,sobN:2,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,obLbl:true,obLblPos:'center',obLblSize:'tiny',obLblF:'auto',iobTxt:'OB Nội Bộ',sobTxt:'OB Swing',iobLblC:'#ffffff',sobLblC:'#ffffff',
 eq:true,eqLen:3,eqThr:0.1,eqSize:'tiny',fvg:false,fvgAuto:true,fvgTf:'',fvgBullC:'#00ff68',fvgBearC:'#ff0008',fvgT:70,fvgExt:1,
 dOn:false,dSt:'solid',dC:'#2157f3',wOn:false,wSt:'solid',wC:'#2157f3',mOn:false,mSt:'solid',mC:'#2157f3',
 zones:true,zPC:'#F23645',zEC:'#878b94',zDC:'#089981',zPremTxt:'Premium',zEqTxt:'Equilibrium',zDiscTxt:'Discount',zLblSize:'small',zLblF:'auto',zPLblC:'#F23645',zELblC:'#878b94',zDLblC:'#089981',hlSize:'small',hwSize:'tiny',ptsSize:'small',zPremPos:'center',zEqPos:'end',zDiscPos:'center',candlePlot:true,lw:1,
@@ -778,7 +778,7 @@ function smcDraw(g,c){
 
 /* ===== Bảng cài đặt: Các đầu vào / Định dạng / Hiển thị ===== */
 const SZS=['tiny','small','normal','big','superbig'],FSS=['All','BOS','CHoCH'],LST=[['solid','⎯⎯⎯'],['dashed','----'],['dotted','····']];
-const SZSD=[['','Theo Label Size chung'],['tiny','Tiny'],['small','Small'],['normal','Normal'],['big','Big'],['superbig','Superbig']];
+const SZSD=[['','Theo Label Size chung'],['tiny','Tiny'],['small','Small'],['normal','Normal'],['big','Big'],['superbig','Super']];
 const SR=[
 ['h','SMART MONEY CONCEPTS'],['s','mode','Mode',['Historical','Present']],['s','style','Style',['Colored','Monochrome']],['k','trend','Color Candles'],
 ['h','REAL TIME INTERNAL STRUCTURE'],['k','showInt','Show Internal Structure'],['s','intBull','Bullish Structure',FSS,'intBullC'],['s','intBear','Bearish Structure',FSS,'intBearC'],['k','conf','Confluence Filter'],['s','intSize','Internal Label Size',SZS],
@@ -838,6 +838,10 @@ if(typeof document!=='undefined')smcUI();
 const TIPS={mode:'Hiện cấu trúc trong lịch sử hoặc chỉ cấu trúc gần nhất',style:'Bảng màu của chỉ báo',trend:'Tô nến theo xu hướng cấu trúc nội bộ',showInt:'Hiện cấu trúc nội bộ',conf:'Lọc các cú phá vỡ nội bộ không đáng kể',showSw:'Hiện cấu trúc swing',showPts:'Hiện điểm swing; số là độ dài swing',showHL:'Đánh dấu đỉnh, đáy mạnh hoặc yếu gần nhất',iob:'Số order block nội bộ hiển thị',sob:'Số order block swing hiển thị',obFilter:'Cách lọc order block biến động mạnh',obMit:'Giá dùng để xác định order block đã bị phá',eq:'Hiện đỉnh bằng nhau và đáy bằng nhau',eqLen:'Số nến xác nhận',eqThr:'Độ nhạy từ 0 đến 0.5, càng thấp càng ít kết quả',fvg:'Hiện khoảng trống giá trị hợp lý',fvgAuto:'Bỏ các khoảng trống không đáng kể',fvgTf:'Khung giờ tính FVG',fvgExt:'Số nến kéo dài hộp FVG',zones:'Hiện vùng Premium, Equilibrium, Discount'};
 const cap=t=>t.replace(/(^|[\s(\/-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase());
 const M2=$('smcModal');
+M2.querySelectorAll('option[value="superbig"]').forEach(o=>{o.textContent='Super'});
+if(SMC.iobTxt.toLowerCase()==='ob nội bộ')SMC.iobTxt='OB Nội Bộ';
+if(SMC.sobTxt==='OB swing')SMC.sobTxt='OB Swing';
+M2.querySelectorAll('[data-k="iobTxt"],[data-k="sobTxt"]').forEach(i=>{i.value=SMC[i.dataset.k]});
 M2.querySelectorAll('.mh,.mrow option,.mrow label,.mrow>span:first-child').forEach(el=>el.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=cap(n.textContent)}));
 M2.querySelectorAll('.spane .mrow').forEach(r=>{
   const c=r.querySelector('[data-k]'),tip=c&&TIPS[c.dataset.k];
