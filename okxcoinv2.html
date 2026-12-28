@@ -74,7 +74,7 @@ main:has(#chart:not([hidden])){max-width:1280px}
 #chart .pills button{font-size:12px;padding:4px 10px}
 #chart .pills .lg{width:18px;height:18px;font-size:10px}
 #chart .card{padding:12px}
-#cv{height:auto;aspect-ratio:16/9;min-height:0}
+#cv{height:auto;aspect-ratio:16/9;min-height:min(320px,70vh)}
 @media (orientation:landscape) and (max-width:1000px){#cv{aspect-ratio:auto;height:78vh}}
 @media (min-width:900px){#cv{aspect-ratio:auto;height:min(600px,60vh);min-height:400px}#chart .pills{flex-wrap:wrap;overflow:visible}}
 #list .row,#head{flex-wrap:wrap}
@@ -303,62 +303,78 @@ let CS=JSON.parse(JSON.stringify(CS_DEF));
 try{const d=JSON.parse(localStorage.getItem('coinCandle')||'null');if(d)Object.assign(CS,d)}catch(e){}
 CS.lm=Object.assign({},CS_DEF.lm,CS.lm);
 if(CS.type!=='long')CS.type='desk';
-const nOf=()=>CS.type==='desk'?160:80;
+const nOf=()=>CS.type==='desk'?(innerWidth<600?100:160):80;
 let CZ=1;try{CZ=+localStorage.getItem('coinCZ')||1}catch(e){}
 let N=nOf(),OFF=0,AUTO=true,LOG=false,RNG=null,MAN=null;
 const T=v=>LOG?Math.log(v):v,U=t=>LOG?Math.exp(t):t;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let AXW=62,PH=200;   /* bề rộng cột giá và chiều cao vùng giá (px đã chia zoom), dùng khi kéo */
+function niceStep(r,n){const x=r/n,p=Math.pow(10,Math.floor(Math.log10(x))),f=x/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
 function chart(){
   cv.classList.toggle('tall',CS.type==='long');
-  const W=cv.clientWidth/CZ,H=cv.clientHeight/CZ,r=(devicePixelRatio||1)*CZ;
-  if(!W)return;
-  cv.width=W*r;cv.height=H*r;
-  const g=cv.getContext('2d');g.scale(r,r);
+  if(!cv.clientWidth)return;
+  /* vẽ theo pixel thiết bị thật (như v1) để nến và đường kẻ không bị nhoè */
+  const dpr=Math.max(2,devicePixelRatio||1);
+  cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);
+  const W=cv.clientWidth/CZ,H=cv.clientHeight/CZ,dx=cv.width/W,dy=cv.height/H;
+  const g=cv.getContext('2d');g.setTransform(dx,0,0,dy,0,0);
   if(!KL.length)return;
-  OFF=clamp(OFF,0,Math.max(0,KL.length-N));
-  const end=KL.length-Math.round(OFF),V=KL.slice(Math.max(0,end-Math.round(N)),end);
-  const w=W-62,h=H-30,step=w/(V.length+CS.lm.right);
+  const n=Math.round(N),R=CS.lm.right;              /* R: số nến trống bên phải */
+  OFF=clamp(OFF,0,Math.max(0,KL.length+R-n));
+  const s=KL.length+R-n-Math.round(OFF),from=Math.max(0,s),V=KL.slice(from,Math.max(0,s+n));
+  if(!V.length)return;
+  g.font='10px Roboto,sans-serif';g.textBaseline='middle';
+  AXW=Math.max(46,Math.ceil(Math.max(...V.map(k=>g.measureText(num(k.h)).width)))+10);
+  const TOP=22,BOT=30,w=W-AXW,h=H-TOP-BOT,step=w/n;
+  PH=h;
   let hi=T(Math.max(...V.map(k=>k.h))),lo=T(Math.min(...V.map(k=>k.l)));
   if(!AUTO&&MAN){lo=MAN[0];hi=MAN[1]}
+  else{const d=(hi-lo)||Math.abs(hi)*.01||1;lo-=d*CS.lm.bot/100;hi+=d*CS.lm.top/100}   /* lề trên/đáy: % biên độ giá, giống v1 */
   RNG=[lo,hi];
-  const Y0=H*CS.lm.top/100,Y1=h-H*CS.lm.bot/100;
-  const y=p=>Y0+(hi-T(p))/(hi-lo||1)*(Y1-Y0);
+  const y=p=>TOP+(hi-T(p))/(hi-lo)*h,X=i=>(from-s+i)*step+step/2;
   const color=getComputedStyle(document.body).color;
-  g.font='10px Roboto,sans-serif';
-  for(let i=0;i<5;i++){
-    const p=U(hi-(hi-lo)*i/4),py=Y0+(Y1-Y0)*i/4;
-    g.fillStyle=color;g.globalAlpha=.12;g.fillRect(0,py,w,1);
-    g.globalAlpha=.7;g.fillText(num(p),w+4,py+4);
+  const line=(x,yy,ww,hh)=>{g.globalAlpha=.1;g.fillStyle=color;g.fillRect(x,yy,ww,hh);g.globalAlpha=.7};
+  /* mốc giá tròn số */
+  const pl=U(lo),ph=U(hi),st=niceStep(ph-pl,5);
+  for(let p=Math.ceil(pl/st)*st;p<=ph;p+=st){
+    const py=y(p);if(py<TOP||py>TOP+h)continue;
+    line(0,py,w,1);g.fillText(num(+p.toPrecision(12)),w+4,py);
   }
-  [0,.37,.74].forEach(f=>{
-    const i=Math.floor(f*(V.length-1)),d=new Date(V[i].t);
-    const o=tf==='1d'?{day:'2-digit',month:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false};
-    g.fillText(d.toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',...o}),i*step,H-8);
-  });
-  /* lưới dọc */
-  {g.globalAlpha=.08;g.fillStyle=color;for(let i=1;i<8;i++)g.fillRect(w*i/8,0,1,h)}
+  /* lưới dọc + mốc giờ (chừa chỗ cho nút A L ⚙) */
+  const every=Math.max(1,Math.ceil(80/step)),o=tf==='1d'?{day:'2-digit',month:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false};
+  for(let i=V.length-1;i>=0;i-=every){
+    const x=X(i),t=new Date(V[i].t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',...o}),tw=g.measureText(t).width;
+    line(x,TOP,1,h);
+    const tx=x-tw/2;
+    if(tx>=0&&tx+tw<=W-92/CZ)g.fillText(t,tx,TOP+h+14);
+  }
   g.globalAlpha=1;
-  g.save();g.beginPath();g.rect(0,0,w,h);g.clip();
+  /* nến */
+  g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();g.setTransform(1,0,0,1,0,0);
+  const wpx=Math.max(1,Math.round(dx*.75)),bpx=Math.max(1,Math.round(dx*.5));
+  let bw=Math.max(wpx,Math.floor(step*dx*.72/2)*2+1);if((bw&1)!==(wpx&1))bw+=1;
   V.forEach((k,i)=>{
-    const x=i*step+step/2,up=k.c>=k.o,C=up?CS.up:CS.dn,bw=step*.7;
-    const bt=y(Math.max(k.o,k.c)),bh=Math.max(1,Math.abs(y(k.o)-y(k.c)));
-    if(CS.wick){g.fillStyle=C.wick;g.fillRect(x-.5,y(k.h),1,Math.max(1,y(k.l)-y(k.h)))}
-    if(CS.body||CS.border){
-      const rad=CS.shape==='full'?Math.min(bw/2,bh/2):CS.shape==='round'?Math.min(bw/4,bh/2):0;
-      rr(g,x-bw/2,bt,bw,bh,rad);
+    const C=k.c>=k.o?CS.up:CS.dn,cx=Math.round(X(i)*dx);
+    const y1=Math.round(y(Math.max(k.o,k.c))*dy),y2=Math.round(y(Math.min(k.o,k.c))*dy);
+    const bh=Math.max(Math.round(dy),y2-y1),bx=cx-(bw>>1);
+    const rad=CS.shape==='full'?Math.min(bw/2,bh/2):CS.shape==='round'?Math.min(bw/4,bh/2):0;
+    if(CS.wick){const a=Math.round(y(k.h)*dy),z=Math.round(y(k.l)*dy);g.fillStyle=C.wick;g.fillRect(cx-(wpx>>1),a,wpx,Math.max(1,z-a))}
+    if(!CS.body&&!CS.border)return;
+    g.fillStyle=CS.border?C.border:C.body;rr(g,bx,y1,bw,bh,rad);g.fill();
+    if(CS.border&&bw>2*bpx&&bh>2*bpx){
+      rr(g,bx+bpx,y1+bpx,bw-2*bpx,bh-2*bpx,rad-bpx);
       if(CS.body){g.fillStyle=C.body;g.fill()}
-      if(CS.border){g.strokeStyle=C.border;g.lineWidth=1;g.stroke()}
+      else{g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill();g.globalCompositeOperation='source-over'}
     }
   });
   g.restore();
-  { /* kiểu máy tính: dòng Mở/Cao/Thấp/Đóng và nhãn giá hiện tại */
-    const k=V[V.length-1],C=k.c>=k.o?CS.up.body:CS.dn.body,py=y(k.c);
-    g.fillStyle=color;g.fillText('Mở '+num(k.o)+'  Cao '+num(k.h)+'  Thấp '+num(k.l)+'  Đóng '+num(k.c),4,11);
-    if(py>0&&py<h){
-      g.strokeStyle=C;g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([]);
-      g.fillStyle=C;g.fillRect(w,py-8,62,16);g.fillStyle='#fff';g.fillText(num(k.c),w+4,py+4);
-    }
-  }
+  /* dòng O H L C và nhãn giá hiện tại */
+  const L=KL[KL.length-1],k=V[V.length-1],LC=L.c>=L.o?CS.up.body:CS.dn.body,py=y(L.c);
+  const txt='O '+num(k.o)+'  H '+num(k.h)+'  L '+num(k.l)+'  C '+num(k.c);
+  g.fillStyle=color;g.fillText(txt,2,10,W-4);
+  if(py>=TOP&&py<=TOP+h){g.strokeStyle=LC;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([])}
+  const ly=clamp(py,TOP+8,TOP+h-8);
+  g.fillStyle=LC;g.fillRect(w,ly-8,AXW,16);g.fillStyle='#fff';g.fillText(num(L.c),w+4,ly);
 }
 
 /* 2 ngón: phóng to / thu nhỏ. 1 ngón: kéo xem nến cũ (tắt A thì kéo được cả lên xuống) */
@@ -373,7 +389,7 @@ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,{x:e.c
 cv.onpointermove=e=>{
   if(!PT.has(e.pointerId)||!G)return;
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const p=[...PT.values()],w=cv.clientWidth-62*CZ;
+  const p=[...PT.values()],w=cv.clientWidth-AXW*CZ;
   if(p.length===2){
     const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
     N=clamp(G.N*G.d/Math.max(d,10),20,Math.min(300,KL.length||300));
@@ -382,7 +398,7 @@ cv.onpointermove=e=>{
     OFF=G.OFF+(G.N-N)*(1-f);
   }else{
     OFF=G.OFF+(p[0].x-G.x)/(w/N);
-    if(!AUTO&&G.R){const m=(p[0].y-G.y)/(cv.clientHeight-46*CZ)*(G.R[1]-G.R[0]);MAN=[G.R[0]+m,G.R[1]+m]}
+    if(!AUTO&&G.R){const m=(p[0].y-G.y)/(PH*CZ)*(G.R[1]-G.R[0]);MAN=[G.R[0]+m,G.R[1]+m]}
   }
   chart();
 };
