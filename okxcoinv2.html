@@ -119,6 +119,8 @@ body.fs *{font-style:italic!important}
 .cpop{position:fixed;z-index:200;display:flex;flex-wrap:wrap;max-width:230px;gap:8px;align-items:center;padding:8px 10px;background:var(--sheet);color:var(--text);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .cpsw{width:34px;height:34px;border-radius:8px;border:1px solid #8886;padding:0;cursor:pointer}
 .cptx{background:none;border:0;color:var(--text);font:700 12px Roboto,system-ui,sans-serif;cursor:pointer;padding:6px 4px}
+.al{opacity:0;pointer-events:none;transition:opacity .2s}
+.al.show{opacity:1;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -395,7 +397,7 @@ $('me').addEventListener('change',e=>{
 });
 
 /* cài đặt nến (giống TradingView) */
-let CS0=null;
+let CS0=null,ALT=null;
 /* Đánh dấu OB/FVG: lưu theo coin và giá, nên hiện trên mọi khung giờ của coin đó cho đến khi hủy */
 let MARKS=(()=>{try{return JSON.parse(localStorage.getItem('okxMarks')||'[]')}catch(e){return[]}})(),ZH=[],MH=[],MKP=null,TP=null;
 function marksSave(){try{localStorage.setItem('okxMarks',JSON.stringify(MARKS))}catch(e){}}
@@ -524,6 +526,10 @@ cv.onpointermove=e=>{
 cv.onpointerup=e=>{const was=PT.size;PT.delete(e.pointerId);gStart();if(was===1&&TP&&TP.ok)onTap(e);if(!PT.size)TP=null};
 cv.onpointercancel=e=>{PT.delete(e.pointerId);gStart();TP=null};
 function onTap(e){
+  const alb=cv.parentElement.querySelector('.al'),ab=alb.getBoundingClientRect();
+  if(e.clientX>=ab.left&&e.clientX<=ab.right&&e.clientY>=ab.top&&e.clientY<=ab.bottom){
+    alb.classList.toggle('show');clearTimeout(ALT);ALT=setTimeout(()=>alb.classList.remove('show'),4000);return;
+  }
   const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/CZ,ly=(e.clientY-r.top)/CZ;
   const inZ=z=>lx>=Math.min(z.x0,z.x1)&&lx<=Math.max(z.x0,z.x1)&&ly>=Math.min(z.y0,z.y1)&&ly<=Math.max(z.y0,z.y1);
   const mk=MH.find(h=>lx>=h.x0&&lx<=h.x1&&ly>=h.y0&&ly<=h.y1),zone=[...ZH].reverse().find(inZ),btn=$('mkBtn'),cb=cv.parentElement.getBoundingClientRect();
