@@ -148,8 +148,20 @@ function build(id){
   return j>=0?p.slice(0,j)+run+p.slice(j):p+run;
 }
 /* Chạy ngay khi trang con dựng xong, không chờ tải hết ảnh/nhạc */
+/* Đổi chỗ: danh sách số cầu lên trên, mục Tìm Cầu xuống dưới bảng */
+function swapBlocks(doc){
+  const x=doc.getElementById('x2list'),board=doc.getElementById('board'),head=doc.querySelector('.sec.has-mus'),
+        bien=doc.getElementById('bien'),k=doc.getElementById('k');
+  if(!x||!board||!head||!bien||!k)return;
+  const rows=[head,bien.closest('.ctl'),k.closest('.ctl')];
+  head.parentNode.insertBefore(x,head);
+  board.after(...rows);
+  const sync=()=>{x.hidden=board.style.display==='none'};
+  new doc.defaultView.MutationObserver(sync).observe(board,{attributes:true,attributeFilter:['style']});
+  sync();
+}
 function ready(id,doc){
-  paint(doc);addMarks(doc);
+  paint(doc);addMarks(doc);swapBlocks(doc);
   if(id==='canhan')fontUI(doc);
   // Ẩn thanh menu cũ bên trong từng trang
   const a=doc.querySelector('a[href="okxcoin.html"]');if(a)a.parentElement.style.display='none';
