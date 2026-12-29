@@ -828,8 +828,8 @@ function smcCompute(){
    if(b>=1){const q=B[b-1];dl=(q.c-q.o)/(q.o*100)}
    cumD+=(nt&&b>=1)?Math.abs(dl):0;const thr=P.fvgAuto?cumD/i*2:0;
    if(nt&&b>=2){const q=B[b-1],q2=B[b-2],cb=B[b];
-    if(cb.l>q2.h&&q.c>q2.h&&dl>thr)R.fvg.push({l:q.f,r:i+P.fvgExt,top:cb.l,bot:q2.h,bias:1,alive:true});
-    if(cb.h<q2.l&&q.c<q2.l&&-dl>thr)R.fvg.push({l:q.f,r:i+P.fvgExt,top:cb.h,bot:q2.l,bias:-1,alive:true});}
+    if(cb.l>q2.h&&q.c>q2.h&&dl>thr)R.fvg.push({l:q2.f,r:i+P.fvgExt,top:cb.l,bot:q2.h,bias:1,alive:true});
+    if(cb.h<q2.l&&q.c<q2.l&&-dl>thr)R.fvg.push({l:q2.f,r:i+P.fvgExt,top:cb.h,bot:q2.l,bias:-1,alive:true});}
   }
  }
  R.tr=TRL;R.sw=TR.s;
@@ -938,7 +938,7 @@ function markStyle(m,P){
 function drawOverlay(g,c){
   ZH=[];MH=[];
   const R=smcGet(),P=smcEff(),X=i=>(i-c.start)*c.step+c.step/2,n=ALL.length;
-  const idxAt=t=>{const j=ALL.findIndex(k=>k.t>=t);return j<0?n-1:j};
+  const idxAt=t=>{let j=0;ALL.forEach((k,i)=>{if(k.t<=t)j=i});return j};
   const tAt=i=>ALL[Math.min(Math.max(i,0),n-1)].t;
   if(R&&smcOk()){
     ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
@@ -1079,7 +1079,7 @@ window.smcReady=true;chart();
 </script>
 <script>
 /* Bảng màu: 8 màu có sẵn cộng hai màu nền và Equilibrium; "Tùy Chỉnh" mở bảng màu hệ thống */
-const CP_PRESET=['#ff0000','#00ffff','#0000ff','#00ff00','#ff00ff','#ffff00','#000000','#ffffff','#f6efdc','#878b94','#bbbbbb'];
+const CP_PRESET=['#ff0000','#00ffff','#0000ff','#00ff00','#ff00ff','#ffff00','#000000','#ffffff','#f6efdc','#878b94'];
 let CPBYPASS=false,CPOP=null;
 function cpClose(){if(CPOP){CPOP.remove();CPOP=null}}
 document.addEventListener('click',e=>{
