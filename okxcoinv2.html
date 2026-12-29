@@ -111,6 +111,11 @@ body.fs *{font-style:italic!important}
 .al,#zpop{transition:opacity .25s}.cbox:not(.show) .al,.cbox:not(.show) #zpop{opacity:0;visibility:hidden;pointer-events:none}.al,#zpop{transition:opacity .25s,visibility .25s}
 #zpop{position:absolute;right:0;bottom:30px;display:flex;gap:4px}#zpop[hidden]{display:none}#zpop button{min-width:34px;height:30px;margin:0;padding:0 8px;border:0;border-radius:8px;background:var(--sheet);color:var(--text);font:700 13px Roboto,system-ui,sans-serif;box-shadow:0 2px 8px #0003}
 #newsList .card{cursor:pointer}
+/* Dãy khung thời gian: các nút chia đều, lấp kín chiều rộng khung */
+#chart #bars{flex-wrap:nowrap;overflow:visible}
+#chart #bars button{flex:1 1 0;justify-content:center;min-width:0;padding-left:0;padding-right:0}
+.mkb{position:absolute;z-index:5;transform:translate(-50%,-130%);border:0;border-radius:14px;padding:6px 12px;background:var(--lime);color:var(--ink);font:700 12px Roboto,system-ui,sans-serif;white-space:nowrap}
+.mkb[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -120,7 +125,7 @@ body.fs *{font-style:italic!important}
     <div id="picks" class="pills"></div>
     <div class="card row" id="head"></div>
     <div id="bars" class="pills"></div>
-    <div class="card"><div class="cbox"><canvas id="cv"></canvas><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
+    <div class="card"><div class="cbox"><canvas id="cv"></canvas><button id="mkBtn" class="mkb" hidden></button><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
     
   </section>
   <section id="news" hidden><h1>Tin Tức</h1><div id="newsList"></div></section>
@@ -388,6 +393,9 @@ $('me').addEventListener('change',e=>{
 
 /* cài đặt nến (giống TradingView) */
 let CS0=null;
+/* Đánh dấu OB/FVG: lưu theo coin và giá, nên hiện trên mọi khung giờ của coin đó cho đến khi hủy */
+let MARKS=(()=>{try{return JSON.parse(localStorage.getItem('okxMarks')||'[]')}catch(e){return[]}})(),ZH=[],MH=[],MKP=null,TP=null;
+function marksSave(){try{localStorage.setItem('okxMarks',JSON.stringify(MARKS))}catch(e){}}
 const CS_DEF={type:'desk',body:true,border:true,wick:true,shape:'square',lm:{top:10,bot:8,right:10},bg:'#f6efdc',gridV:true,gridH:true,gridColor:'#c9bfa6',gridStyle:'dotted',priceColor:'#3b3a36',textColor:'#3b3a36',textSize:11,fCh:'auto',sCh:'auto',up:{body:'#16a35a',border:'#16a35a',wick:'#16a35a'},dn:{body:'#e0455a',border:'#e0455a',wick:'#e0455a'}};
 let CS=JSON.parse(JSON.stringify(CS_DEF));
 try{const d=JSON.parse(localStorage.getItem('coinCandle')||'null');if(d)Object.assign(CS,d)}catch(e){}
@@ -474,7 +482,7 @@ function chart(){
     }
   });
   g.restore();
-  if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
+  if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});drawOverlay(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
   /* dòng O H L C và nhãn giá hiện tại */
   const L=KL[KL.length-1],k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
   const txt='O '+num(k.o)+'  H '+num(k.h)+'  L '+num(k.l)+'  C '+num(k.c);
@@ -492,8 +500,9 @@ function gStart(){
   else if(p.length===1)G={x:p[0].x,y:p[0].y,OFF,R:RNG&&[...RNG]};
   else G=null;
 }
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);PT.set(e.pointerId,{x:e.clientX,y:e.clientY});gStart()};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(!PT.size)TP={x:e.clientX,y:e.clientY,ok:true};else if(TP)TP.ok=false;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});gStart()};
 cv.onpointermove=e=>{
+  if(TP&&Math.hypot(e.clientX-TP.x,e.clientY-TP.y)>10)TP.ok=false;
   if(!PT.has(e.pointerId)||!G)return;
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const p=[...PT.values()],w=cv.clientWidth-AXW*CZ;
@@ -509,7 +518,23 @@ cv.onpointermove=e=>{
   }
   chart();
 };
-cv.onpointerup=cv.onpointercancel=e=>{PT.delete(e.pointerId);gStart()};
+cv.onpointerup=e=>{const was=PT.size;PT.delete(e.pointerId);gStart();if(was===1&&TP&&TP.ok)onTap(e);if(!PT.size)TP=null};
+cv.onpointercancel=e=>{PT.delete(e.pointerId);gStart();TP=null};
+function onTap(e){
+  const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/CZ,ly=(e.clientY-r.top)/CZ;
+  const inZ=z=>lx>=Math.min(z.x0,z.x1)&&lx<=Math.max(z.x0,z.x1)&&ly>=Math.min(z.y0,z.y1)&&ly<=Math.max(z.y0,z.y1);
+  const mk=MH.find(h=>ly>=h.y0&&ly<=h.y1),zone=[...ZH].reverse().find(inZ),btn=$('mkBtn'),cb=cv.parentElement.getBoundingClientRect();
+  if(mk){MKP={del:mk.m};btn.textContent='Hủy Đánh Dấu'}
+  else if(zone){MKP={add:zone};btn.textContent='Đánh Dấu'}
+  else{MKP=null;btn.hidden=true;return}
+  btn.style.left=(e.clientX-cb.left)+'px';btn.style.top=(e.clientY-cb.top)+'px';btn.hidden=false;
+}
+$('mkBtn').onclick=()=>{
+  const p=MKP;if(!p)return;
+  if(p.add){const z=p.add,dup=MARKS.some(m=>m.sym===sym&&m.hi===z.hi&&m.lo===z.lo);if(!dup)MARKS.push({sym,hi:z.hi,lo:z.lo})}
+  if(p.del)MARKS=MARKS.filter(m=>m!==p.del);
+  marksSave();MKP=null;$('mkBtn').hidden=true;chart();
+};
 /* bo góc hình chữ nhật (r = 0 là góc vuông) */
 function rr(g,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 const SMo=$('sm');
@@ -808,6 +833,21 @@ function smcCandle(){      /* màu nến theo xu hướng nội bộ (Color Cand
  if(!smcOk()||!SMC.trend||!SMC.candlePlot)return null;const R=smcGet();if(!R)return null;
  const m=SMC.style==='Monochrome',u=m?'#b2b5be':SMC.swBullC,dn=m?'#5d606b':SMC.swBearC;
  return i=>R.cd[i]==null?null:(R.cd[i]?u:dn);
+}
+/* vùng OB/FVG đang hiện (để nhận cú chạm) và các đánh dấu của coin này */
+function drawOverlay(g,c){
+  ZH=[];MH=[];
+  const R=smcGet(),P=smcEff(),X=i=>(i-c.start)*c.step+c.step/2;
+  if(R&&smcOk()){
+    ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
+      R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({hi:o.hi,lo:o.lo,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
+    if(P.fvg)R.fvg.forEach(f=>{if(f.alive)ZH.push({hi:f.top,lo:f.bot,x0:X(f.l),x1:X(f.r),y0:c.Y(f.top),y1:c.Y(f.bot)})});
+  }
+  MARKS.filter(m=>m.sym===sym).forEach(m=>{
+    const y0=Math.min(c.Y(m.hi),c.Y(m.lo)),h=Math.abs(c.Y(m.hi)-c.Y(m.lo));MH.push({m,y0,y1:y0+h});
+    g.fillStyle='rgba(255,212,0,.22)';g.fillRect(0,y0,c.W,h);
+    g.strokeStyle='#ffd400';g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(0,y0,c.W,h);g.setLineDash([]);
+  });
 }
 function smcDraw(g,c){
  if(!smcOk())return;const R=smcGet();if(!R)return;
