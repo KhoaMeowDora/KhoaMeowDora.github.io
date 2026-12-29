@@ -64,7 +64,7 @@ let FT={f:'def',s:'n'};
 try{Object.assign(FT,JSON.parse(localStorage.getItem('appFont')||'{}'))}catch(e){}
 function fontCss(){
   const t=STYLES.find(x=>x[0]===FT.s)||STYLES[0],fam=t[4]||(FONTS.find(x=>x[0]===FT.f)||FONTS[0])[2];
-  return TERMUX+'html body,html body *{font-family:'+fam+'!important'+(t[2]?';font-weight:'+t[2]+'!important':'')+(t[3]?';font-style:italic!important':'')+'}'+BLACK+"html body .to{text-align:center!important}html body .to .gh{width:100%;text-align:center!important;font-size:19px!important;margin-top:12px}html body .to .gwrap{display:flex!important;flex-wrap:wrap;justify-content:center!important;align-items:center;gap:14px!important;width:100%}html body .to .gc{display:flex;align-items:center;justify-content:center;gap:8px;font-size:28px}html body .to .gc .c{width:96px!important;min-width:96px;height:80px!important;aspect-ratio:auto!important}html body .to .gc .c b{font-size:38px!important}";
+  return TERMUX+'html body,html body *{font-family:'+fam+'!important'+(t[2]?';font-weight:'+t[2]+'!important':'')+(t[3]?';font-style:italic!important':'')+'}'+BLACK+"html body .gwrap{gap:12px;padding:6px 6px 12px}html body .gwrap .gc{gap:6px}html body .gwrap .gc .c{width:52px;height:40px;border:0!important;border-radius:14px!important;box-shadow:3px 3px 6px #929292,-3px -3px 6px #cccccc!important}html body .gwrap .gc .c.sel{box-shadow:inset 2px 2px 5px #929292,inset -2px -2px 5px #cccccc!important}html body .to{text-align:center!important}html body .to .gh{width:100%;text-align:center!important;font-size:19px!important;margin-top:12px}html body .to .gwrap{display:flex!important;flex-wrap:wrap;justify-content:center!important;align-items:center;gap:14px!important;width:100%}html body .to .gc{display:flex;align-items:center;justify-content:center;gap:8px;font-size:28px}html body .to .gc .c{width:96px!important;min-width:96px;height:80px!important;aspect-ratio:auto!important}html body .to .gc .c b{font-size:38px!important}";
 }
 function paint(doc){
   if(!doc||!doc.head)return;
@@ -75,11 +75,13 @@ function paint(doc){
 }
 function paintAll(){paint(document);for(const k in frames)paint(frames[k].contentDocument);}
 function fontUI(doc){
-  const box=doc.createElement('div');
+  const box=doc.createElement('div');box.className='tt-c';
+  const all=doc.createElement('details'),sum=doc.createElement('summary');
+  sum.textContent='Font';sum.style.cursor='pointer';all.appendChild(sum);box.appendChild(all);
   const set=(el,k,v)=>el.style.setProperty(k,v,'important');
   const group=(title,list,key)=>{
-    const g=doc.createElement('div');g.className='tt-c';
-    const h=doc.createElement('b');h.textContent=title;g.appendChild(h);
+    const g=doc.createElement('div');g.style.marginTop='12px';
+    const h=doc.createElement('b');h.textContent=title;if(key!=='f')g.appendChild(h);
     list.forEach(x=>{
       const lb=doc.createElement('label');lb.style.cssText='display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;cursor:pointer';
       const r=doc.createElement('input');r.type='radio';r.name=key;r.checked=FT[key]===x[0];set(r,'appearance','auto');r.style.cssText+='width:20px;height:20px;accent-color:#222;flex:none';
@@ -89,7 +91,7 @@ function fontUI(doc){
       else{if(x[4])set(s,'font-family',x[4]);set(s,'font-weight',x[2]||400);set(s,'font-style',x[3]?'italic':'normal');}
       lb.append(r,s);g.appendChild(lb);
     });
-    box.appendChild(g);
+    all.appendChild(g);
   };
   group('Font',FONTS,'f');group('Kiểu Chữ',STYLES,'s');
   doc.body.appendChild(box);
