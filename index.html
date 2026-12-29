@@ -53,6 +53,14 @@ const FONTS=[['def','Mặc Định','system-ui,sans-serif'],['termux','Termux','
 const STYLES=[['n','Thường'],['b','Đậm',700],['r','Bo Tròn Nhẹ',600,0,'Nunito,ui-rounded,sans-serif'],['rb','Bo Tròn Đậm',800,0,'"M PLUS Rounded 1c",ui-rounded,sans-serif'],['i','Nghiêng',0,1],['ib','Nghiêng Đậm',700,1]];
 const FONT_URL='https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700&family=Comfortaa:wght@400;700&family=Itim&family=M+PLUS+Rounded+1c:wght@800&family=Mali:ital,wght@0,400;0,700;1,400;1,700&family=Nunito:ital,wght@0,600;1,600&family=Pangolin&family=Patrick+Hand&family=Quicksand:wght@400;700&display=swap';
 const TERMUX=[['',400,'normal'],['-Bold',700,'normal'],['-Oblique',400,'italic'],['-BoldOblique',700,'italic']].map(v=>"@font-face{font-family:Termux;src:url(https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSansMono"+v[0]+".ttf);font-weight:"+v[1]+";font-style:"+v[2]+";font-display:swap}").join('');
+/* Chữ đen hết, không nhấp nháy, "Trúng" viết hoa */
+const X='html body :not(#_):not(#__)';
+const BLACK=X+','+X+'::before,'+X+'::after{color:#000!important;-webkit-text-fill-color:#000!important;text-shadow:none!important}'
+ +X+':not(button),'+X+'::before,'+X+'::after{animation:none!important}'
+ +'html body .lt span.lk::after{content:"Trúng"!important}'
+ +'html body .lt span.lk,html body .hl{border-color:#000!important}'
+ +'html body svg line,html body svg polyline{stroke:#000!important}'
+ +X+' .bd{color:#fff!important;-webkit-text-fill-color:#fff!important}';
 let FT={f:'def',s:'n'};
 try{Object.assign(FT,JSON.parse(localStorage.getItem('appFont')||'{}'))}catch(e){}
 function paint(doc){
@@ -61,7 +69,7 @@ function paint(doc){
   let st=doc.getElementById('af-css');
   if(!st){st=doc.createElement('style');st.id='af-css';doc.head.appendChild(st);}
   const t=STYLES.find(x=>x[0]===FT.s)||STYLES[0],fam=t[4]||(FONTS.find(x=>x[0]===FT.f)||FONTS[0])[2];
-  st.textContent=TERMUX+'html body,html body *{font-family:'+fam+'!important'+(t[2]?';font-weight:'+t[2]+'!important':'')+(t[3]?';font-style:italic!important':'')+'}';
+  st.textContent=TERMUX+'html body,html body *{font-family:'+fam+'!important'+(t[2]?';font-weight:'+t[2]+'!important':'')+(t[3]?';font-style:italic!important':'')+'}'+BLACK;
 }
 function paintAll(){paint(document);for(const k in frames)paint(frames[k].contentDocument);}
 function fontUI(doc){
@@ -87,17 +95,18 @@ function fontUI(doc){
 
 /* ===== Thêm dấu tiếng Việt (chỉ đổi chữ hiển thị) ===== */
 const VI=[['Dang tai du lieu tu sever','Đang tải dữ liệu từ server'],['Chi la thong ke qua khu, khong dam bao ket qua ky sau','Chỉ là thống kê quá khứ, không đảm bảo kết quả kỳ sau'],['SIEU TOC','SIÊU TỐC'],['Cau Loto Truyen Thong','Cầu Loto Truyền Thống'],['Cau Loto Bach Thu','Cầu Loto Bạch Thủ'],['Cau Giai Dac Biet','Cầu Giải Đặc Biệt'],['Cau 3 Cang Loto','Cầu 3 Càng Loto'],['Cau 2 Nhay','Cầu 2 Nháy'],['Cau Tai Xiu','Cầu Tài Xỉu'],['CAU AN HAI NHAY','CẦU ĂN HAI NHÁY'],['CAU LOTO BACH THU','CẦU LOTO BẠCH THỦ'],['CAU GIAI DAC BIET','CẦU GIẢI ĐẶC BIỆT'],['CAU LOTO','CẦU LOTO'],['SOI CAU','SOI CẦU'],['TIM CAU','TÌM CẦU'],['Thu Hai','Thứ Hai'],['Thu Ba','Thứ Ba'],['Thu Tu','Thứ Tư'],['Thu Nam','Thứ Năm'],['Thu Sau','Thứ Sáu'],['Thu Bay','Thứ Bảy'],
-['Bam vao tung dong de xem lich su cua cau do','Bấm vào từng dòng để xem lịch sử của cầu đó'],['Lich su tao cau: vi tri','Lịch sử tạo cầu: vị trí'],['Vi tri tao cau','Vị trí tạo cầu'],['Khong co so 3 cang nao','Không có số 3 càng nào'],['Khong co cau nao','Không có cầu nào'],['Khong co cap xien nao','Không có cặp xiên nào'],['Khong co so nao','Không có số nào'],['Khong co mang / khong lay duoc API','Không có mạng / không lấy được API'],['Khong sao chep duoc','Không sao chép được'],['khong sao chep','không sao chép'],['khong co du lieu','không có dữ liệu'],['Khong Dat Cuoc','Không Đặt Cược'],['Thu giam so ngay cau chay','Thử giảm số ngày cầu chạy'],['Thu giam so ky cau chay','Thử giảm số kỳ cầu chạy'],['Thu giam so','Thử giảm số'],['cau chay','cầu chạy'],['Chua co cau','Chưa có cầu'],['Cau dai nhat','Cầu dài nhất'],['cau dai nhat','cầu dài nhất'],['Tu ket qua ngay','Từ kết quả ngày'],['Tu ket qua ky','Từ kết quả kỳ'],['Tu ket qua','Từ kết quả'],['tu dong cap nhat moi 10 phut','tự động cập nhật mỗi 10 phút'],['Thong ke theo N ngay','Thống kê theo N ngày'],['ngay tro len','ngày trở lên']];
-const WORD={bien:'biên',chuoi:'chuỗi',ngay:'ngày',so:'số','Ky':'Kỳ'};
+['Bam vao tung dong de xem lich su cua cau do','Bấm vào từng dòng để xem lịch sử của cầu đó'],['Lich su tao cau: vi tri','Lịch sử tạo cầu: vị trí'],['Vi tri tao cau','Vị trí tạo cầu'],['Khong co so 3 cang nao','Không có số 3 càng nào'],['Khong co cau nao','Không có cầu nào'],['Khong co cap xien nao','Không có cặp xiên nào'],['Khong co so nao','Không có số nào'],['Khong co mang / khong lay duoc API','Không có mạng / không lấy được API'],['Khong sao chep duoc','Không sao chép được'],['khong sao chep','không sao chép'],['khong co du lieu','không có dữ liệu'],['Khong Dat Cuoc','Không Đặt Cược'],['Thu giam so ngay cau chay','Thử giảm số ngày cầu chạy'],['Thu giam so ky cau chay','Thử giảm số kỳ cầu chạy'],['Thu giam so','Thử giảm số'],['cau chay','cầu chạy'],['Chua co cau','Chưa có cầu'],['Cau dai nhat','Cầu dài nhất'],['cau dai nhat','cầu dài nhất'],['Tu ket qua ngay','Từ kết quả ngày'],['Tu ket qua ky','Từ kết quả kỳ'],['Tu ket qua','Từ kết quả'],['tu dong cap nhat moi 10 phut','tự động cập nhật mỗi 10 phút'],['Thong ke theo N ngay','Thống kê theo N ngày'],['ngay tro len','ngày trở lên'],['CHI TIET SO','CHI TIẾT SỐ'],['chay tu','chạy từ'],['Vi tri ','Vị trí '],[' chay ',' chạy '],['so ghep','số ghép'],['Chu Nhat','Chủ Nhật'],['Dac biet','Đặc biệt'],['Dac Biet','Đặc Biệt'],['Giai nhat','Giải nhất'],['Giai nhi','Giải nhì'],['Giai bay','Giải bảy'],['Giai ba','Giải ba'],['Giai tu','Giải tư'],['Giai nam','Giải năm'],['Giai sau','Giải sáu'],['Giai tam','Giải tám']];
+const WORD={bien:'Ngày',chuoi:'chuỗi',ngay:'ngày',so:'số','Ky':'Kỳ'};
 function accent(t){
   for(const [a,b] of VI)if(t.includes(a))t=t.split(a).join(b);
   const w=t.trim();
   if(Object.prototype.hasOwnProperty.call(WORD,w))return t.replace(w,WORD[w]);
+  t=t.replace(/(Giải \S+) so (?=\d)/g,'$1 số ').replace(/^(\s*)So (?=\d|$)/,'$1Số ');
   return t.replace(/(\d )ngay(?![\p{L}])/gu,'$1ngày').replace(/(\d )so(?![\p{L}])/gu,'$1số').replace(/^(\s*)Ky (?=[\d#])/,'$1Kỳ ').replace(/^(\s*)chuoi /,'$1chuỗi ').replace(/^(\s*)ngay (?=\d)/,'$1ngày ');
 }
 function addMarks(doc){
   const fix=n=>{
-    if(n.nodeType===3){const p=n.parentNode;if(p&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return;const v=accent(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
+    if(n.nodeType===3){const p=n.parentNode;if(p&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return;const v=p&&p.nodeName==='LABEL'&&n.nodeValue.trim()==='k'?'Kỳ':accent(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
     else if(n.nodeType===1&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName))n.childNodes.forEach(fix);
   };
   fix(doc.body);
