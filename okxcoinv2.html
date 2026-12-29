@@ -122,7 +122,7 @@ body.fs *{font-style:italic!important}
     <div class="card"><div class="cbox"><canvas id="cv"></canvas><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
     
   </section>
-  <section id="news" hidden><h1>Tin Tức</h1><div class="card">Bài viết thứ nhất</div><div class="card">Bài viết thứ hai</div></section>
+  <section id="news" hidden><h1>Tin Tức</h1><div id="newsList"></div></section>
   <section id="events" hidden><h1>Sự Kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
   <section id="me" hidden><h1>Cá Nhân</h1><div class="grp"><div class="sl">Font</div><div id="fontList"></div></div>
     <div class="grp"><div class="sl">Kiểu Chữ</div><div id="styleList"></div><div class="note">Hai Kiểu Bo Tròn Dùng Nét Chữ Tròn Riêng, Thay Cho Font Đã Chọn.</div></div>
@@ -585,7 +585,7 @@ box.addEventListener('focusin',showTools);
 $('bT').onclick=()=>{const p=$('zpop');p.hidden=!p.hidden;$('bT').setAttribute('aria-pressed',!p.hidden);showTools()};
 fontUI();applyFont();picks();candles(true);setInterval(()=>candles(false),15000);
 load();setInterval(load,10000);
-loadMcap();setInterval(loadMcap,600000);
+loadMcap();setInterval(loadMcap,600000);window.addEventListener('load',()=>{renderNews();setTimeout(alertCheck,5000);setInterval(alertCheck,300000)});
 okLive(COINS,(c,k)=>{
   TK[c]=k;draw();
   if(c!==sym)return;
@@ -739,6 +739,55 @@ function smcCompute(){
  return R;
 }
 let SK='',SM=null,SKT=0,SKC=0;
+/* ===== Thông báo BOS/CHoCH (bước 1: thông báo trình duyệt, chỉ khi app đang mở) =====
+   Chỉ xét nến đã đóng (confirm = '1'). Lần bật đầu tiên chỉ ghi mốc, không báo tín hiệu cũ. */
+const ALERT={on:false,tfs:['1h','4h'],last:{}};
+try{Object.assign(ALERT,JSON.parse(localStorage.getItem('okxAlert')||'{}'))}catch(e){}
+function saveAlert(){try{localStorage.setItem('okxAlert',JSON.stringify(ALERT))}catch(e){}}
+async function alertFetch(c,tf){
+  const rows=(await jget(OKX_API+'candles?instId='+okId(c)+'&bar='+OKX_BAR[tf]+'&limit=300')).data;
+  return rows.filter(r=>r[8]==='1').reverse().map(okRow);
+}
+/* smcCompute đọc ALL và iv là biến toàn cục, nên tạm đổi rồi khôi phục ngay (không có await ở giữa) */
+function alertEvents(arr,tf){
+  if(!SMC.on||arr.length<12)return[];
+  const sA=ALL,sI=iv;
+  try{ALL=arr;iv=tf;const R=smcCompute();if(!R)return[];
+    return R.st.filter(s=>s.tag==='BOS'||s.tag==='CHoCH').map(s=>({tag:s.tag,bull:s.bull,inl:s.inl,t:ALL[s.b].t}))}
+  finally{ALL=sA;iv=sI}
+}
+/* Tín hiệu BOS/CHoCH tự động: lưu vào mục Tin Tức, và báo thông báo nếu trình duyệt đã cấp quyền */
+const NEWS=(()=>{try{return JSON.parse(localStorage.getItem('okxNews')||'[]')}catch(e){return[]}})();
+function newsSave(){try{localStorage.setItem('okxNews',JSON.stringify(NEWS.slice(0,300)))}catch(e){}}
+function renderNews(){
+  const box=$('newsList');
+  if(!NEWS.length){box.innerHTML='<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
+  box.innerHTML=NEWS.map(n=>'<div class="card">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm')+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
+}
+async function alertCheck(){
+  const canNotify='Notification' in window&&Notification.permission==='granted';
+  for(const c of COINS)for(const tf of ALERT.tfs){
+    try{
+      const arr=await alertFetch(c,tf);
+      if(!arr.length)continue;
+      const ev=alertEvents(arr,tf),key=c+'|'+tf,lastT=arr[arr.length-1].t;
+      if(ALERT.last[key]==null){ALERT.last[key]=lastT;continue}
+      const seen=ALERT.last[key],recentFrom=arr[Math.max(0,arr.length-3)].t;
+      /* chỉ tín hiệu mới: sau mốc đã ghi và nằm trong 2 nến đã đóng gần nhất; nến 300 chỉ dùng để tính cấu trúc */
+      ev.filter(e=>e.t>seen&&e.t>=recentFrom).sort((a,b)=>a.t-b.t).forEach(e=>{
+        NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,t:e.t});
+        if(canNotify)new Notification(c+' '+tf+': '+e.tag,{body:(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
+      });
+      ALERT.last[key]=lastT;
+    }catch(e){console.error('alert',c,tf,e)}
+  }
+  saveAlert();newsSave();renderNews();
+}
+/* Trình duyệt chỉ cho xin quyền thông báo sau một lần chạm của người dùng */
+document.addEventListener('pointerdown',function askNoti(){
+  document.removeEventListener('pointerdown',askNoti);
+  if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+});
 function smcGet(){
  const n=ALL.length;if(!n)return null;const L=ALL[n-1],k=KLK+'|'+n+'|'+ALL[0].t+'|'+L.t+'|'+SV;
  if(k!==SK||(L.c!==SKC&&Date.now()-SKT>1500)){SK=k;SKC=L.c;SKT=Date.now();try{SM=smcCompute()}catch(e){SM=null;console.error(e)}}
