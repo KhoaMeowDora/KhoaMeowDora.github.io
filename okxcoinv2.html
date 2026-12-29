@@ -137,7 +137,7 @@ body.fs *{font-style:italic!important}
     <div class="card"><div class="cbox"><canvas id="cv"></canvas><button id="mkBtn" class="mkb" hidden></button><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
     
   </section>
-  <section id="news" hidden><h1>Tin Tức</h1><div id="newsList"></div></section>
+  <section id="news" hidden><h1>Tin Tức</h1><label class="card" style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><input type="checkbox" id="top50"><span>Quét Thêm Top 50 Vốn Hóa</span><small id="scanSt" style="margin-left:auto;color:var(--icon)"></small></label><div id="newsList"></div></section>
   <section id="events" hidden><h1>Sự Kiện</h1><div id="kz"></div></section>
   <section id="me" hidden><h1>Cá Nhân</h1><div class="grp"><div class="sl">Font</div><div id="fontList"></div></div>
     <div class="grp"><div class="sl">Kiểu Chữ</div><div id="styleList"></div><div class="note">Hai Kiểu Bo Tròn Dùng Nét Chữ Tròn Riêng, Thay Cho Font Đã Chọn.</div></div>
@@ -311,17 +311,17 @@ function obLblY(used,lx,y,lw,lh,ps){
 }
 /* số lẻ cố định theo bước giá của từng coin, để 48,502.0 không bị co thành 48,502 */
 const DEC={BTC:1,ETH:2,SOL:2,BNB:1,XRP:4,DOGE:5}; /* tạm, được thay bằng bước giá OKX trả về */
-function gia(x,c){const d=DEC[c];return(+x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function gia(x,c){const d=DEC[c]??(+x>=100?2:6);return(+x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
 async function loadTick(){
   try{
     const r=await jget('https://www.okx.com/api/v5/public/instruments?instType=SWAP');
-    r.data.forEach(x=>{const c=x.instId.split('-')[0];if(x.instId===okId(c)&&c in DEC)DEC[c]=soLe(+x.tickSz<1e-6?(+x.tickSz).toFixed(10).replace(/0+$/,''):x.tickSz)});
+    r.data.forEach(x=>{const c=x.instId.split('-')[0];if(x.instId===okId(c))DEC[c]=soLe(+x.tickSz<1e-6?(+x.tickSz).toFixed(10).replace(/0+$/,''):x.tickSz)});
     draw();head();chart();
   }catch(e){setTimeout(loadTick,60000)}
 }
 /* không hiện số 0 thừa, chỉ chừa chỗ trống đúng bằng nó để chữ số không xê dịch */
 const an=(full,gon)=>gon+(full.length>gon.length?'<span style="visibility:hidden">'+full.slice(gon.length)+'</span>':'');
-const gon=(x,c)=>(+x).toLocaleString('en-US',{maximumFractionDigits:DEC[c]});
+const gon=(x,c)=>(+x).toLocaleString('en-US',{maximumFractionDigits:DEC[c]??(+x>=100?2:6)});
 function draw(){
   COINS.forEach(c=>{
     const k=TK[c];if(!k)return;
@@ -368,7 +368,7 @@ let sym='BTC',tf='15m',KL=[],seq=0;
 const $=id=>document.getElementById(id),cv=$('cv');
 const num=x=>(+x).toLocaleString('en-US',{maximumFractionDigits:+x>=100?2:6});
 function picks(){
-  $('picks').innerHTML=COINS.map(c=>'<button data-v="'+c+'" aria-pressed="'+(c===sym)+'">'+logo(c)+c+'</button>').join('');
+  $('picks').innerHTML=[...new Set([...COINS,sym])].map(c=>'<button data-v="'+c+'" aria-pressed="'+(c===sym)+'">'+logo(c)+c+'</button>').join('');
   $('bars').innerHTML=Object.keys(OKX_BAR).map(b=>'<button data-v="'+b+'" aria-pressed="'+(b===tf)+'">'+b+'</button>').join('');
   head();
 }
@@ -385,7 +385,7 @@ function live(){
   const p=Math.min(1,(now-AN.t0)/GLIDE);
   AN.cur=AN.from.map((v,i)=>v+(AN.to[i]-v)*p);
   if(p<1&&!AF)AF=requestAnimationFrame(()=>{AF=0;head();chart()});
-  const d=DEC[sym],[c,h,l]=AN.cur.map(v=>+v.toFixed(d));
+  const d=DEC[sym]??8,[c,h,l]=AN.cur.map(v=>+v.toFixed(d));
   return{...k,c,h:Math.max(h,k.o,c),l:Math.min(l,k.o,c)};
 }
 function head(){
@@ -869,9 +869,20 @@ function openNews(n){
   tf=n.tf;choose(n.c);
   document.querySelector('[data-tab="chart"]').click();
 }
+/* coin cần quét: 6 coin chính, thêm 50 coin vốn hóa cao nhất có hợp đồng USDT trên OKX (bỏ stablecoin) */
+const ON_DINH=['USDT','USDC','DAI','FDUSD','USDE','TUSD','USDS','PYUSD','USD1'];
+let TOP50=true,SCAN=false;try{TOP50=localStorage.getItem('okxTop50')!=='0'}catch(e){}
+function scanList(){
+  const top=TOP50?Object.keys(MC).filter(c=>TK[c]&&MC[c]&&!ON_DINH.includes(c)).sort((a,b)=>MC[b]-MC[a]).slice(0,50):[];
+  return[...new Set([...COINS,...top])];
+}
+$('top50').checked=TOP50;
+$('top50').onchange=e=>{TOP50=e.target.checked;try{localStorage.setItem('okxTop50',TOP50?'1':'0')}catch(x){}alertCheck()};
 async function alertCheck(){
+  if(SCAN)return;SCAN=true;
+  const bat=TOP50,ds=scanList();let dem=0;
   const canNotify='Notification' in window&&Notification.permission==='granted';
-  for(const c of COINS)for(const tf of ALERT.tfs){
+  for(const c of ds){if(TOP50!==bat)break;$('scanSt').textContent='Đang quét '+(++dem)+'/'+ds.length;for(const tf of ALERT.tfs){
     try{
       const arr=await alertFetch(c,tf);
       if(!arr.length)continue;
@@ -881,12 +892,13 @@ async function alertCheck(){
       const fresh=seen==null?sorted.slice(-1):sorted.filter(e=>e.t>seen);
       fresh.forEach(e=>{
         NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,t:e.t,at:e.at,lv:e.lv});
-        if(canNotify)new Notification(c+' '+tf+': '+e.tag,{body:(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
+        if(canNotify&&(seen!=null||COINS.includes(c)))new Notification(c+' '+tf+': '+e.tag,{body:(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
       });
       ALERT.last[key]=lastT;
     }catch(e){console.error('alert',c,tf,e)}
-  }
-  saveAlert();newsSave();renderNews();
+  }NEWS.sort((a,b)=>b.t-a.t);saveAlert();newsSave();renderNews();}
+  $('scanSt').textContent='Đã quét '+dem+' coin';SCAN=false;
+  if(TOP50!==bat)alertCheck();
 }
 /* Trình duyệt chỉ cho xin quyền thông báo sau một lần chạm của người dùng */
 document.addEventListener('pointerdown',function askNoti(){
