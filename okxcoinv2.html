@@ -474,7 +474,7 @@ function chart(){
     }
   });
   g.restore();
-  if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});drawNewsHL(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
+  if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
   /* dòng O H L C và nhãn giá hiện tại */
   const L=KL[KL.length-1],k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
   const txt='O '+num(k.o)+'  H '+num(k.h)+'  L '+num(k.l)+'  C '+num(k.c);
@@ -768,25 +768,12 @@ function renderNews(){
   if(!NEWS.length){box.innerHTML='<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
   box.innerHTML=NEWS.map((n,i)=>'<div class="card" data-i="'+i+'">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm')+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
 }
-/* Nhấp một tin: mở biểu đồ đúng coin và khung giờ, đánh dấu tín hiệu trong 5 giây */
-let HL=null,HLT=null;
+/* Nhấp một tin: mở biểu đồ đúng coin và khung giờ, cuộn tới nến tín hiệu */
+let HL=null;
 function openNews(n){
-  HL={t:n.t,at:n.at,lv:n.lv,tag:n.tag,bull:n.bull,t0:null,focus:true};clearTimeout(HLT);
+  HL={t:n.t,focus:true};
   tf=n.tf;choose(n.c);
   document.querySelector('[data-tab="chart"]').click();
-}
-function drawNewsHL(g,c){
-  if(!HL)return;
-  if(HL.t0==null){HL.t0=Date.now();clearTimeout(HLT);HLT=setTimeout(()=>{HL=null;chart()},5000)}
-  const b=ALL.findIndex(k=>k.t===HL.t);if(b<0)return;
-  const X=i=>(i-c.start)*c.step+c.step/2,col=HL.bull?'#089981':'#F23645',k=ALL[b],x=X(b),top=c.Y(k.h),bot=c.Y(k.l);
-  g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.5;
-  if(HL.at!=null&&HL.lv!=null){const a=ALL.findIndex(q=>q.t===HL.at);
-    if(a>=0){const y=c.Y(HL.lv);g.setLineDash([5,4]);g.beginPath();g.moveTo(X(a),y);g.lineTo(x,y);g.stroke();g.setLineDash([])}}
-  g.strokeRect(x-c.step*.9,top-4,c.step*1.8,bot-top+8);
-  g.font='bold 11px Roboto,sans-serif';g.textAlign='center';g.textBaseline='bottom';
-  g.fillText(HL.tag,x,top-6);
-  g.restore();
 }
 async function alertCheck(){
   const canNotify='Notification' in window&&Notification.permission==='granted';
