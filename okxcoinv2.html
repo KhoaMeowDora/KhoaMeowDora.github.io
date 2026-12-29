@@ -110,6 +110,7 @@ body.fs *{font-style:italic!important}
 #smcModal .sf select{width:auto;min-width:0;flex:0 1 162px}#smcModal .sf button{white-space:nowrap}#smcModal .mrow input[type=text]{width:100%!important}
 .al,#zpop{transition:opacity .25s}.cbox:not(.show) .al,.cbox:not(.show) #zpop{opacity:0;visibility:hidden;pointer-events:none}.al,#zpop{transition:opacity .25s,visibility .25s}
 #zpop{position:absolute;right:0;bottom:30px;display:flex;gap:4px}#zpop[hidden]{display:none}#zpop button{min-width:34px;height:30px;margin:0;padding:0 8px;border:0;border-radius:8px;background:var(--sheet);color:var(--text);font:700 13px Roboto,system-ui,sans-serif;box-shadow:0 2px 8px #0003}
+#newsList .card{cursor:pointer}
 </style>
 </head>
 <body>
@@ -421,6 +422,8 @@ function chart(){
   g.fillStyle=CS.bg;g.fillRect(0,0,W,H);cv.style.borderRadius='10px';
   if(!KL.length)return;
   const n=Math.round(N),R=CS.lm.right;              /* R: số nến trống bên phải */
+  /* mở từ một tin: cuộn để nến tín hiệu nằm giữa khung nhìn */
+  if(HL&&HL.focus){const b=KL.findIndex(k=>k.t===HL.t);if(b>=0){OFF=KL.length+R-n-b+Math.round(n/2);HL.focus=false}}
   OFF=clamp(OFF,0,Math.max(0,KL.length+R-n));
   const s=KL.length+R-n-Math.round(OFF),from=Math.max(0,s),V=KL.slice(from,Math.max(0,s+n));
   if(!V.length)return;
@@ -471,7 +474,7 @@ function chart(){
     }
   });
   g.restore();
-  if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
+  if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});drawNewsHL(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
   /* dòng O H L C và nhãn giá hiện tại */
   const L=KL[KL.length-1],k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
   const txt='O '+num(k.o)+'  H '+num(k.h)+'  L '+num(k.l)+'  C '+num(k.c);
@@ -585,7 +588,8 @@ box.addEventListener('focusin',showTools);
 $('bT').onclick=()=>{const p=$('zpop');p.hidden=!p.hidden;$('bT').setAttribute('aria-pressed',!p.hidden);showTools()};
 fontUI();applyFont();picks();candles(true);setInterval(()=>candles(false),15000);
 load();setInterval(load,10000);
-loadMcap();setInterval(loadMcap,600000);window.addEventListener('load',()=>{renderNews();setTimeout(alertCheck,5000);setInterval(alertCheck,300000)});
+loadMcap();setInterval(loadMcap,600000);$('newsList').onclick=e=>{const c=e.target.closest('.card[data-i]');if(c)openNews(NEWS[+c.dataset.i])};
+window.addEventListener('load',()=>{renderNews();setTimeout(alertCheck,5000);setInterval(alertCheck,300000)});
 okLive(COINS,(c,k)=>{
   TK[c]=k;draw();
   if(c!==sym)return;
@@ -741,7 +745,7 @@ function smcCompute(){
 let SK='',SM=null,SKT=0,SKC=0;
 /* ===== Thông báo BOS/CHoCH (bước 1: thông báo trình duyệt, chỉ khi app đang mở) =====
    Chỉ xét nến đã đóng (confirm = '1'). Lần bật đầu tiên chỉ ghi mốc, không báo tín hiệu cũ. */
-const ALERT={ver:2,tfs:['1h','4h'],last:{},scan:null};
+const ALERT={ver:2,tfs:['1h','4h'],last:{}};
 try{const d=JSON.parse(localStorage.getItem('okxAlert')||'{}');if(d.ver===2)Object.assign(ALERT,d)}catch(e){}
 function saveAlert(){try{localStorage.setItem('okxAlert',JSON.stringify(ALERT))}catch(e){}}
 async function alertFetch(c,tf){
@@ -753,36 +757,55 @@ function alertEvents(arr,tf){
   if(!SMC.on||arr.length<12)return[];
   const sA=ALL,sI=iv;
   try{ALL=arr;iv=tf;const R=smcCompute();if(!R)return[];
-    return R.st.filter(s=>s.tag==='BOS'||s.tag==='CHoCH').map(s=>({tag:s.tag,bull:s.bull,inl:s.inl,t:ALL[s.b].t}))}
+    return R.st.filter(s=>s.tag==='BOS'||s.tag==='CHoCH').map(s=>({tag:s.tag,bull:s.bull,inl:s.inl,t:ALL[s.b].t,at:ALL[s.a]?ALL[s.a].t:null,lv:s.lv}))}
   finally{ALL=sA;iv=sI}
 }
 /* Tín hiệu BOS/CHoCH tự động: lưu vào mục Tin Tức, và báo thông báo nếu trình duyệt đã cấp quyền */
 const NEWS=(()=>{try{return JSON.parse(localStorage.getItem('okxNews')||'[]')}catch(e){return[]}})();
 function newsSave(){try{localStorage.setItem('okxNews',JSON.stringify(NEWS.slice(0,300)))}catch(e){}}
 function renderNews(){
-  const box=$('newsList'),tot=COINS.length*ALERT.tfs.length;
-  const st=ALERT.scan?'<div class="card">Quét Lần Cuối: '+new Date(ALERT.scan.at).toLocaleTimeString('vi-VN')+' · Thành Công '+ALERT.scan.ok+'/'+tot+(ALERT.scan.err?' · Lỗi '+ALERT.scan.err:'')+'</div>':'<div class="card">Chưa Quét Lần Nào.</div>';
-  if(!NEWS.length){box.innerHTML=st+'<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
-  box.innerHTML=st+NEWS.map(n=>'<div class="card">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm')+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
+  const box=$('newsList');
+  if(!NEWS.length){box.innerHTML='<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
+  box.innerHTML=NEWS.map((n,i)=>'<div class="card" data-i="'+i+'">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm')+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
+}
+/* Nhấp một tin: mở biểu đồ đúng coin và khung giờ, đánh dấu tín hiệu trong 5 giây */
+let HL=null,HLT=null;
+function openNews(n){
+  HL={t:n.t,at:n.at,lv:n.lv,tag:n.tag,bull:n.bull,t0:null,focus:true};clearTimeout(HLT);
+  tf=n.tf;choose(n.c);
+  document.querySelector('[data-tab="chart"]').click();
+}
+function drawNewsHL(g,c){
+  if(!HL)return;
+  if(HL.t0==null){HL.t0=Date.now();clearTimeout(HLT);HLT=setTimeout(()=>{HL=null;chart()},5000)}
+  const b=ALL.findIndex(k=>k.t===HL.t);if(b<0)return;
+  const X=i=>(i-c.start)*c.step+c.step/2,col=HL.bull?'#089981':'#F23645',k=ALL[b],x=X(b),top=c.Y(k.h),bot=c.Y(k.l);
+  g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.5;
+  if(HL.at!=null&&HL.lv!=null){const a=ALL.findIndex(q=>q.t===HL.at);
+    if(a>=0){const y=c.Y(HL.lv);g.setLineDash([5,4]);g.beginPath();g.moveTo(X(a),y);g.lineTo(x,y);g.stroke();g.setLineDash([])}}
+  g.strokeRect(x-c.step*.9,top-4,c.step*1.8,bot-top+8);
+  g.font='bold 11px Roboto,sans-serif';g.textAlign='center';g.textBaseline='bottom';
+  g.fillText(HL.tag,x,top-6);
+  g.restore();
 }
 async function alertCheck(){
-  const canNotify='Notification' in window&&Notification.permission==='granted';let ok=0,err=0;
+  const canNotify='Notification' in window&&Notification.permission==='granted';
   for(const c of COINS)for(const tf of ALERT.tfs){
     try{
       const arr=await alertFetch(c,tf);
-      if(!arr.length){err++;continue}
+      if(!arr.length)continue;
       const ev=alertEvents(arr,tf),key=c+'|'+tf,lastT=arr[arr.length-1].t;
       const seen=ALERT.last[key],sorted=ev.slice().sort((a,b)=>a.t-b.t);
       /* lần đầu (chưa có mốc): chỉ lấy tín hiệu gần nhất của cặp này; sau đó lấy mọi tín hiệu mới hơn mốc đã ghi. Nến 300 dùng để tính cấu trúc. */
       const fresh=seen==null?sorted.slice(-1):sorted.filter(e=>e.t>seen);
       fresh.forEach(e=>{
-        NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,t:e.t});
+        NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,t:e.t,at:e.at,lv:e.lv});
         if(canNotify)new Notification(c+' '+tf+': '+e.tag,{body:(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
       });
-      ALERT.last[key]=lastT;ok++;
-    }catch(e){err++;console.error('alert',c,tf,e)}
+      ALERT.last[key]=lastT;
+    }catch(e){console.error('alert',c,tf,e)}
   }
-  ALERT.scan={at:Date.now(),ok,err};saveAlert();newsSave();renderNews();
+  saveAlert();newsSave();renderNews();
 }
 /* Trình duyệt chỉ cho xin quyền thông báo sau một lần chạm của người dùng */
 document.addEventListener('pointerdown',function askNoti(){
