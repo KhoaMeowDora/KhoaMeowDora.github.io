@@ -771,10 +771,10 @@ async function alertCheck(){
       const arr=await alertFetch(c,tf);
       if(!arr.length)continue;
       const ev=alertEvents(arr,tf),key=c+'|'+tf,lastT=arr[arr.length-1].t;
-      if(ALERT.last[key]==null){ALERT.last[key]=lastT;continue}
-      const seen=ALERT.last[key],recentFrom=arr[Math.max(0,arr.length-3)].t;
-      /* chỉ tín hiệu mới: sau mốc đã ghi và nằm trong 2 nến đã đóng gần nhất; nến 300 chỉ dùng để tính cấu trúc */
-      ev.filter(e=>e.t>seen&&e.t>=recentFrom).sort((a,b)=>a.t-b.t).forEach(e=>{
+      const seen=ALERT.last[key],sorted=ev.slice().sort((a,b)=>a.t-b.t);
+      /* lần đầu (chưa có mốc): chỉ lấy tín hiệu gần nhất của cặp này; sau đó lấy mọi tín hiệu mới hơn mốc đã ghi. Nến 300 dùng để tính cấu trúc. */
+      const fresh=seen==null?sorted.slice(-1):sorted.filter(e=>e.t>seen);
+      fresh.forEach(e=>{
         NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,t:e.t});
         if(canNotify)new Notification(c+' '+tf+': '+e.tag,{body:(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
       });
