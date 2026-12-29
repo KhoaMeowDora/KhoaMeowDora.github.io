@@ -354,12 +354,28 @@ function picks(){
   $('bars').innerHTML=Object.keys(OKX_BAR).map(b=>'<button data-v="'+b+'" aria-pressed="'+(b===tf)+'">'+b+'</button>').join('');
   head();
 }
+/* giá trượt dần tới giá mới, vẽ theo từng khung hình của màn hình (60/120/165Hz) */
+const GLIDE=150; /* ms cho mỗi lần trượt; tăng lên thì chậm và mượt hơn */
+let AN=null,AF=0;
+const soLe=v=>(String(v).split('.')[1]||'').length;
+function live(){
+  const k=KL[KL.length-1];if(!k)return null;
+  const id=sym+tf,now=performance.now(),to=[k.c,k.h,k.l];
+  if(!AN||AN.id!==id)AN={id,t:k.t,from:to,to,cur:to,t0:now};
+  else if(AN.t!==k.t){const o=[k.o,k.o,k.o];AN={id,t:k.t,from:o,to,cur:o,t0:now}} /* nến mới mọc từ giá mở */
+  else if(to.some((v,i)=>v!==AN.to[i])){AN.from=AN.cur;AN.to=to;AN.t0=now}
+  const p=Math.min(1,(now-AN.t0)/GLIDE);
+  AN.cur=AN.from.map((v,i)=>v+(AN.to[i]-v)*p);
+  if(p<1&&!AF)AF=requestAnimationFrame(()=>{AF=0;head();chart()});
+  const d=Math.max(...AN.to.map(soLe)),[c,h,l]=AN.cur.map(v=>+v.toFixed(Math.min(d,10)));
+  return{...k,c,h:Math.max(h,k.o,c),l:Math.min(l,k.o,c)};
+}
 function head(){
   const k=TK[sym];let h=$('head');
   if(h.dataset.c!==sym){h.dataset.c=sym;h.innerHTML='<b>'+logo(sym)+sym+'</b><span></span><span></span>'}
   if(!k)return;
   const ch=(k.lastPrice/k.openPrice-1)*100;
-  h.children[1].textContent=num(k.lastPrice);
+  const a=live();h.children[1].textContent=num(a?a.c:k.lastPrice);
   h.children[2].textContent=(ch>0?'+':'')+ch.toFixed(2)+'%';h.children[2].className=ch>=0?'up':'dn';
   meta(h,sym);
 }
@@ -429,7 +445,8 @@ function chart(){
   if(!cv.clientWidth)return;
   /* vẽ theo pixel thiết bị thật (như v1) để nến và đường kẻ không bị nhoè */
   const dpr=Math.max(2,devicePixelRatio||1);
-  cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);
+  const pw=Math.round(cv.clientWidth*dpr),ph0=Math.round(cv.clientHeight*dpr);
+  if(cv.width!==pw||cv.height!==ph0){cv.width=pw;cv.height=ph0}else if(cv.getContext('2d').reset)cv.getContext('2d').reset();else cv.width=pw;
   const W=cv.clientWidth/CZ,H=cv.clientHeight/CZ,dx=cv.width/W,dy=cv.height/H;
   const g=cv.getContext('2d');g.setTransform(dx,0,0,dy,0,0);
   g.fillStyle=CS.bg;g.fillRect(0,0,W,H);cv.style.borderRadius='10px';
@@ -440,6 +457,7 @@ function chart(){
   OFF=clamp(OFF,0,Math.max(0,KL.length+R-n));
   const s=KL.length+R-n-Math.round(OFF),from=Math.max(0,s),V=KL.slice(from,Math.max(0,s+n));
   if(!V.length)return;
+  const A=live();if(V[V.length-1]===KL[KL.length-1])V[V.length-1]=A; /* nến cuối vẽ theo giá đang trượt, dữ liệu gốc giữ nguyên */
   g.font=chFont();g.textBaseline='middle';
   AXW=Math.max(46,Math.ceil(Math.max(...V.map(k=>g.measureText(num(k.h)).width)))+10);
   const TOP=22,BOT=30,w=W-AXW,h=H-TOP-BOT,step=w/n;
@@ -489,7 +507,7 @@ function chart(){
   g.restore();
   if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});drawOverlay(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
   /* dòng O H L C và nhãn giá hiện tại */
-  const L=KL[KL.length-1],k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
+  const L=A,k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
   const txt='O '+num(k.o)+'  H '+num(k.h)+'  L '+num(k.l)+'  C '+num(k.c);
   g.fillStyle=color;g.fillText(txt,2,10,W-4);
   if(py>=TOP&&py<=TOP+h){g.strokeStyle=LC;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([])}
@@ -627,9 +645,9 @@ window.addEventListener('load',()=>{renderNews();setTimeout(alertCheck,5000);set
 okLive(COINS,(c,k)=>{
   TK[c]=k;draw();
   if(c!==sym)return;
-  head();
   const l=KL[KL.length-1];
-  if(l){const p=+k.lastPrice;l.c=p;l.h=Math.max(l.h,p);l.l=Math.min(l.l,p);chart()}
+  if(l){const p=+k.lastPrice;l.c=p;l.h=Math.max(l.h,p);l.l=Math.min(l.l,p)}
+  head();if(l)chart();
 });
 </script>
 <script>
