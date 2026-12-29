@@ -17,35 +17,55 @@
 <title>MeowDora - Thống Kê</title>
 <link rel="icon" type="image/png" sizes="192x192" href="logo-web.png?v=3">
 <link rel="apple-touch-icon" sizes="192x192" href="logo-web.png?v=3">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--fg:#e4e4e4;--dim:#7d7d7d;--line:#2e2e2e;--green:#00d24a;--gbright:#4dff7a;--cyan:#3fb8d8;--amber:#e5c07b;--red:#ff5c5c}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{background:#000}
-body{margin:0 auto;max-width:520px;color:var(--fg);font:14px/1.5 "Courier New",monospace;padding:calc(10px + env(safe-area-inset-top,0px)) 8px calc(24px + env(safe-area-inset-bottom,0px))}
-header{text-align:center;padding:8px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
-h1{display:inline-block;position:relative;margin:0;padding-top:10px;font:700 36px/1.05 "Fredoka","Trebuchet MS",Verdana,sans-serif}
-.hat{position:absolute;left:-10px;top:-2px;width:40px;height:24px}
-nav a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 14px;border:1px solid var(--line);color:var(--fg);text-decoration:none}
-nav a+a{border-top:0}
-nav b{font-size:20px;color:var(--c)}
-nav span{text-align:right}
-nav a:hover,nav a:focus-visible,nav a:active{outline:1px solid var(--green);outline-offset:-2px;background:#001a00}
-p{color:var(--dim);text-align:center;font-size:12px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000}
+body{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top,0px);font-family:system-ui,sans-serif}
+main{flex:1;min-height:0}
+iframe{width:100%;height:100%;border:0;display:block;background:#000}
+iframe[hidden]{display:none}
+footer{background:#dcdcdc;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+nav{max-width:440px;margin:auto;display:flex;gap:2px;padding:6px;border-radius:99px;background:#dcdcdc;box-shadow:4px 4px 8px #b4b4b4,-4px -4px 8px #fff}
+button{flex:1 1 0;min-width:0;height:46px;display:flex;align-items:center;justify-content:center;border:0;border-radius:99px;background:none;color:#666;font:700 13px system-ui,sans-serif;cursor:pointer;overflow:hidden;touch-action:manipulation}
+svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+span{display:none;white-space:nowrap}
+button[aria-current]{flex-grow:2.4;color:#222;box-shadow:inset 3px 3px 6px #b8b8b8,inset -3px -3px 6px #fff;animation:no .25s ease-out}
+button[aria-current] span{display:block;margin-left:6px}
+button:focus-visible{outline:2px solid #333;outline-offset:-2px}
+@keyframes no{from{transform:scaleX(.55)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){button{animation:none!important}}
 </style>
 </head>
 <body>
-<header>
- <h1><img src="logo-web.png?v=3" alt="" style="width:30px;height:30px;vertical-align:-3px;margin-right:8px"><span style="color:#e5384a">Meow</span><span style="color:#2fb34a">Dora</span></h1>
-</header>
-<nav>
- <a href="xsmn.html" style="--c:var(--amber)"><b>XSMN</b><span>Thống kê miền Nam</span></a>
- <a href="xsmt.html" style="--c:var(--cyan)"><b>XSMT</b><span>Thống kê miền Trung</span></a>
- <a href="xsmb.html#loto" style="--c:var(--gbright)"><b>XSMB</b><span>Thống kê miền Bắc</span></a>
- <a href="sieutoc.html" style="--c:var(--red)"><b>SIÊU TỐC</b><span>XSMB 45 giây</span></a>
- <a href="BCR.html" style="--c:var(--fg)"><b>BCR</b><span>Thống kê BCR</span></a>
- <a href="okxcoin.html" style="--c:var(--amber)"><b><img src="logo-wed-coin.png" alt="" style="width:28px;height:28px;vertical-align:-6px;margin-right:8px">OKX</b><span>Thống kê coin</span></a>
-</nav>
-<p>Chỉ là thống kê quá khứ, không đảm bảo kết quả kỳ sau.</p>
+<main></main>
+<footer><nav aria-label="Chọn trang">
+<button data-id="xsmn" data-src="xsmn.html" aria-label="XSMN"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><span>XSMN</span></button>
+<button data-id="xsmt" data-src="xsmt.html" aria-label="XSMT"><svg viewBox="0 0 24 24"><path d="M2 20l7-13 4 7 3-4 6 10z"/></svg><span>XSMT</span></button>
+<button data-id="xsmb" data-src="xsmb.html#loto" aria-label="XSMB"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/></svg><span>XSMB</span></button>
+<button data-id="sieutoc" data-src="sieutoc.html" aria-label="Siêu Tốc"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Siêu Tốc</span></button>
+<button data-id="bcr" data-src="BCR.html" aria-label="BCR"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM12 8l3 4-3 4-3-4z"/></svg><span>BCR</span></button>
+</nav></footer>
+<script>
+const main=document.querySelector('main'),tabs=[...document.querySelectorAll('nav button')],frames={};
+function open_(tab){
+  const id=tab.dataset.id;
+  tabs.forEach(t=>t===tab?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
+  if(!frames[id]){
+    const f=frames[id]=document.createElement('iframe');
+    f.title=tab.getAttribute('aria-label');
+    f.allow='clipboard-write';
+    f.addEventListener('load',()=>{
+      // Ẩn thanh menu cũ bên trong từng trang
+      try{const a=f.contentDocument.querySelector('a[href="okxcoin.html"]');if(a)a.parentElement.style.display='none';}catch(e){}
+    });
+    f.src=tab.dataset.src;
+    main.appendChild(f);
+  }
+  for(const k in frames)frames[k].hidden=k!==id;
+  history.replaceState(null,'','#'+id);
+}
+tabs.forEach(t=>t.addEventListener('click',()=>open_(t)));
+open_(tabs.find(t=>'#'+t.dataset.id===location.hash)||tabs[2]);
+</script>
 </body>
 </html>
