@@ -526,7 +526,7 @@ cv.onpointercancel=e=>{PT.delete(e.pointerId);gStart();TP=null};
 function onTap(e){
   const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/CZ,ly=(e.clientY-r.top)/CZ;
   const inZ=z=>lx>=Math.min(z.x0,z.x1)&&lx<=Math.max(z.x0,z.x1)&&ly>=Math.min(z.y0,z.y1)&&ly<=Math.max(z.y0,z.y1);
-  const mk=MH.find(h=>ly>=h.y0&&ly<=h.y1),zone=[...ZH].reverse().find(inZ),btn=$('mkBtn'),cb=cv.parentElement.getBoundingClientRect();
+  const mk=MH.find(h=>lx>=h.x0&&lx<=h.x1&&ly>=h.y0&&ly<=h.y1),zone=[...ZH].reverse().find(inZ),btn=$('mkBtn'),cb=cv.parentElement.getBoundingClientRect();
   if(mk){MKP={del:mk.m};btn.textContent='Hủy Đánh Dấu'}
   else if(zone){MKP={add:zone};btn.textContent='Đánh Dấu'}
   else{MKP=null;btn.hidden=true;return}
@@ -534,7 +534,7 @@ function onTap(e){
 }
 $('mkBtn').onclick=()=>{
   const p=MKP;if(!p)return;
-  if(p.add){const z=p.add,dup=MARKS.some(m=>m.sym===sym&&m.hi===z.hi&&m.lo===z.lo);if(!dup)MARKS.push({sym,hi:z.hi,lo:z.lo})}
+  if(p.add){const z=p.add,nm={sym,kind:z.kind,bias:z.bias,inl:z.inl,t0:z.t0,t1:z.t1,hi:z.hi,lo:z.lo},key=k=>[k.sym,k.kind,k.bias,k.inl,k.t0,k.t1,k.hi,k.lo].join('|');if(!MARKS.some(m=>key(m)===key(nm)))MARKS.push(nm)}
   if(p.del)MARKS=MARKS.filter(m=>m!==p.del);
   marksSave();MKP=null;$('mkBtn').hidden=true;chart();
 };
@@ -837,19 +837,33 @@ function smcCandle(){      /* màu nến theo xu hướng nội bộ (Color Cand
  const m=SMC.style==='Monochrome',u=m?'#b2b5be':SMC.swBullC,dn=m?'#5d606b':SMC.swBearC;
  return i=>R.cd[i]==null?null:(R.cd[i]?u:dn);
 }
-/* vùng OB/FVG đang hiện (để nhận cú chạm) và các đánh dấu của coin này */
+/* Màu đánh dấu lấy theo màu hiện tại của chỉ báo (đổi màu chỉ báo thì đánh dấu đổi theo) */
+function markStyle(m,P){
+  if(!m.kind)return{c:'#ffd400',f:'rgba(255,212,0,.22)'};
+  const c=m.kind==='fvg'?(m.bias===1?P.fvgBullC:P.fvgBearC):m.inl?(m.bias===-1?P.iobBearC:P.iobBullC):(m.bias===-1?P.sobBearC:P.sobBullC);
+  const hx=(h,a)=>{const q=/^#(..)(..)(..)$/.exec(h);return q?'rgba('+parseInt(q[1],16)+','+parseInt(q[2],16)+','+parseInt(q[3],16)+','+a+')':h};
+  return{c,f:hx(c,.5)};
+}
+/* vùng OB/FVG đang hiện (để nhận cú chạm) và các đánh dấu của coin này, vẽ đúng khoảng thời gian của vùng */
 function drawOverlay(g,c){
   ZH=[];MH=[];
-  const R=smcGet(),P=smcEff(),X=i=>(i-c.start)*c.step+c.step/2;
+  const R=smcGet(),P=smcEff(),X=i=>(i-c.start)*c.step+c.step/2,n=ALL.length;
+  const idxAt=t=>{const j=ALL.findIndex(k=>k.t>=t);return j<0?n-1:j};
+  const tAt=i=>ALL[Math.min(Math.max(i,0),n-1)].t;
   if(R&&smcOk()){
     ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
-      R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({hi:o.hi,lo:o.lo,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
-    if(P.fvg)R.fvg.forEach(f=>{if(f.alive)ZH.push({hi:f.top,lo:f.bot,x0:X(f.l),x1:X(f.r),y0:c.Y(f.top),y1:c.Y(f.bot)})});
+      R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({kind:'ob',inl,bias:o.bias,hi:o.hi,lo:o.lo,t0:tAt(o.i),t1:null,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
+    if(P.fvg)R.fvg.forEach(f=>{if(f.alive)ZH.push({kind:'fvg',bias:f.bias,hi:f.top,lo:f.bot,t0:tAt(f.l),t1:tAt(f.r),x0:X(f.l),x1:X(f.r),y0:c.Y(f.top),y1:c.Y(f.bot)})});
   }
   MARKS.filter(m=>m.sym===sym).forEach(m=>{
-    const y0=Math.min(c.Y(m.hi),c.Y(m.lo)),h=Math.abs(c.Y(m.hi)-c.Y(m.lo));MH.push({m,y0,y1:y0+h});
-    g.fillStyle='rgba(255,212,0,.22)';g.fillRect(0,y0,c.W,h);
-    g.strokeStyle='#ffd400';g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(0,y0,c.W,h);g.setLineDash([]);
+    if(m.t0!=null&&m.t0>ALL[n-1].t)return;
+    const ya=c.Y(m.hi),yb=c.Y(m.lo),y0=Math.min(ya,yb),h=Math.abs(ya-yb);
+    const x0=m.t0!=null?X(idxAt(m.t0)):0,x1=m.t1!=null?X(idxAt(m.t1)):c.W;
+    if(x1<=0||x0>=c.W)return;
+    const st=markStyle(m,P);
+    MH.push({m,x0,x1,y0,y1:y0+h});
+    g.fillStyle=st.f;g.fillRect(x0,y0,x1-x0,h);
+    g.strokeStyle=st.c;g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(x0,y0,x1-x0,h);g.setLineDash([]);
   });
 }
 function smcDraw(g,c){
