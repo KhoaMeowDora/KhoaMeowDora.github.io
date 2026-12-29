@@ -222,7 +222,7 @@ const OKX_BAR={'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','4h':'4H','
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const okId=c=>c+'-USDT-SWAP';
 const okRow=a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:+a[7]});
-const okTk=d=>({lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:String(+d.volCcy24h*+d.last)});
+const okTk=d=>({ts:+d.ts,lastPrice:d.last,openPrice:d.open24h,highPrice:d.high24h,lowPrice:d.low24h,quoteVolume:String(+d.volCcy24h*+d.last)});
 
 /* giãn nhịp theo từng endpoint để không vượt giới hạn */
 const OKX_NEXT={};
@@ -305,13 +305,26 @@ function obLblY(used,lx,y,lw,lh,ps){
   for(const d of [0,1,-1,2,-2,3,-3]){const yc=y+d*(lh+2);if(!clash(yc))return yc}
   return y;
 }
+/* số lẻ cố định theo bước giá của từng coin, để 48,502.0 không bị co thành 48,502 */
+const DEC={BTC:1,ETH:2,SOL:2,BNB:1,XRP:4,DOGE:5}; /* tạm, được thay bằng bước giá OKX trả về */
+function gia(x,c){const d=DEC[c];return(+x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+async function loadTick(){
+  try{
+    const r=await jget('https://www.okx.com/api/v5/public/instruments?instType=SWAP');
+    r.data.forEach(x=>{const c=x.instId.split('-')[0];if(x.instId===okId(c)&&c in DEC)DEC[c]=soLe(+x.tickSz<1e-6?(+x.tickSz).toFixed(10).replace(/0+$/,''):x.tickSz)});
+    draw();head();chart();
+  }catch(e){setTimeout(loadTick,60000)}
+}
+/* không hiện số 0 thừa, chỉ chừa chỗ trống đúng bằng nó để chữ số không xê dịch */
+const an=(full,gon)=>gon+(full.length>gon.length?'<span style="visibility:hidden">'+full.slice(gon.length)+'</span>':'');
+const gon=(x,c)=>(+x).toLocaleString('en-US',{maximumFractionDigits:DEC[c]});
 function draw(){
   COINS.forEach(c=>{
     const k=TK[c];if(!k)return;
     let r=document.getElementById('c-'+c);
     if(!r){list.insertAdjacentHTML('beforeend','<div class="card row" id="c-'+c+'"><b>'+logo(c)+c+'</b><span></span><span></span></div>');r=list.lastChild}
     const ch=(k.lastPrice/k.openPrice-1)*100,p=r.children[1],d=r.children[2];
-    p.textContent=(+k.lastPrice).toLocaleString('en-US',{maximumFractionDigits:6});
+    p.innerHTML=an(gia(k.lastPrice,c),gon(k.lastPrice,c));
     d.textContent=(ch>0?'+':'')+ch.toFixed(2)+'%';d.className=ch>=0?'up':'dn';
     meta(r,c);
     st.hidden=true;
@@ -338,7 +351,8 @@ async function loadMcap(){
 function money(x){
   x=+x;if(!x)return '—';
   const [d,u]=x>=1e9?[1e9,' Tỷ']:x>=1e6?[1e6,' Tr']:[1,''];
-  return (x/d).toLocaleString('en-US',{maximumFractionDigits:2})+u+' $';
+  const f=m=>(x/d).toLocaleString('en-US',{minimumFractionDigits:m,maximumFractionDigits:2}),s=f(0),p=f(2).slice(s.length);
+  return s+u+' $'+(p?'<span style="visibility:hidden">'+p+'</span>':'');
 }
 function meta(el,c){
   let m=el.querySelector('.meta');
@@ -367,7 +381,7 @@ function live(){
   const p=Math.min(1,(now-AN.t0)/GLIDE);
   AN.cur=AN.from.map((v,i)=>v+(AN.to[i]-v)*p);
   if(p<1&&!AF)AF=requestAnimationFrame(()=>{AF=0;head();chart()});
-  const d=Math.max(...AN.to.map(soLe)),[c,h,l]=AN.cur.map(v=>+v.toFixed(Math.min(d,10)));
+  const d=DEC[sym],[c,h,l]=AN.cur.map(v=>+v.toFixed(d));
   return{...k,c,h:Math.max(h,k.o,c),l:Math.min(l,k.o,c)};
 }
 function head(){
@@ -375,7 +389,7 @@ function head(){
   if(h.dataset.c!==sym){h.dataset.c=sym;h.innerHTML='<b>'+logo(sym)+sym+'</b><span></span><span></span>'}
   if(!k)return;
   const ch=(k.lastPrice/k.openPrice-1)*100;
-  const a=live();h.children[1].textContent=num(a?a.c:k.lastPrice);
+  const a=live();const gt=a?a.c:k.lastPrice;h.children[1].innerHTML=an(gia(gt,sym),gon(gt,sym));
   h.children[2].textContent=(ch>0?'+':'')+ch.toFixed(2)+'%';h.children[2].className=ch>=0?'up':'dn';
   meta(h,sym);
 }
@@ -459,7 +473,7 @@ function chart(){
   if(!V.length)return;
   const A=live();if(V[V.length-1]===KL[KL.length-1])V[V.length-1]=A; /* nến cuối vẽ theo giá đang trượt, dữ liệu gốc giữ nguyên */
   g.font=chFont();g.textBaseline='middle';
-  AXW=Math.max(46,Math.ceil(Math.max(...V.map(k=>g.measureText(num(k.h)).width)))+10);
+  AXW=Math.max(46,Math.ceil(Math.max(...V.map(k=>g.measureText(gia(k.h,sym)).width)))+10);
   const TOP=22,BOT=30,w=W-AXW,h=H-TOP-BOT,step=w/n;
   PH=h;
   let hi=T(Math.max(...V.map(k=>k.h))),lo=T(Math.min(...V.map(k=>k.l)));
@@ -508,11 +522,11 @@ function chart(){
   if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});drawOverlay(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
   /* dòng O H L C và nhãn giá hiện tại */
   const L=A,k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
-  const txt='O '+num(k.o)+'  H '+num(k.h)+'  L '+num(k.l)+'  C '+num(k.c);
-  g.fillStyle=color;g.fillText(txt,2,10,W-4);
+  const OH=[['O ',k.o],['H ',k.h],['L ',k.l],['C ',k.c]];
+  g.fillStyle=color;let ox=2;OH.forEach(([t,v])=>{g.fillText(t+gon(v,sym),ox,10);ox+=g.measureText(t+gia(v,sym)+'  ').width}); /* mỗi mục đứng cố định một chỗ */
   if(py>=TOP&&py<=TOP+h){g.strokeStyle=LC;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([])}
   const ly=clamp(py,TOP+8,TOP+h-8);
-  g.fillStyle=LC;g.fillRect(w,ly-8,AXW,16);g.fillStyle='#fff';g.fillText(num(L.c),w+4,ly);
+  g.fillStyle=LC;g.fillRect(w,ly-8,AXW,16);g.fillStyle='#fff';g.fillText(gon(L.c,sym),w+4,ly);
 }
 
 /* 2 ngón: phóng to / thu nhỏ. 1 ngón: kéo xem nến cũ (tắt A thì kéo được cả lên xuống) */
@@ -614,7 +628,30 @@ zoom(ZL.includes(CZ)?CZ:1);
 function btns(){$('bA').setAttribute('aria-pressed',AUTO);$('bL').setAttribute('aria-pressed',LOG)}
 $('bA').onclick=()=>{AUTO=!AUTO;MAN=AUTO?null:RNG&&[...RNG];btns();chart()};
 $('bL').onclick=()=>{LOG=!LOG;AUTO=true;MAN=null;btns();chart()};
+/* nến trực tiếp từ OKX (kênh candle nằm ở địa chỉ /business) */
+const KY={'1m':6e4,'5m':3e5,'15m':9e5,'30m':18e5,'1h':36e5,'4h':144e5,'1d':864e5};
+let KWS=null;
+function klLive(){
+  if(KWS){KWS.onclose=KWS.onmessage=null;clearInterval(KWS.ping);KWS.close()}
+  const id=sym+tf,w=KWS=new WebSocket('wss://ws.okx.com:8443/ws/v5/business');
+  w.onopen=()=>{
+    w.send(JSON.stringify({op:'subscribe',args:[{channel:'candle'+OKX_BAR[tf],instId:okId(sym)}]}));
+    w.ping=setInterval(()=>{if(w.readyState===1)w.send('ping')},20000);
+  };
+  w.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(!m.data||!KL.length||id!==sym+tf)return;
+    for(const k of m.data.map(okRow)){
+      const last=KL[KL.length-1];
+      if(k.t>last.t){KL.push(k);if(OFF>0)OFF++}
+      else{const i=KL.findLastIndex(x=>x.t===k.t);if(i>=0)Object.assign(KL[i],k)}
+    }
+    chart();head();
+  };
+  w.onclose=()=>{clearInterval(w.ping);setTimeout(()=>{if(KWS===w){klLive();candles(false)}},3000)};
+}
 async function candles(reset){
+  if(reset)klLive();
   const n=++seq;
   if(reset){KL=[];OFF=0;AUTO=true;MAN=null;btns();chart();$('cst').textContent='Đang tải nến…'}
   try{
@@ -639,14 +676,15 @@ for(const ev of ['pointerdown','pointermove','pointerup'])box.addEventListener(e
 box.addEventListener('focusin',showTools);
 $('bT').onclick=()=>{const p=$('zpop');p.hidden=!p.hidden;$('bT').setAttribute('aria-pressed',!p.hidden);showTools()};
 fontUI();applyFont();picks();candles(true);setInterval(()=>candles(false),15000);
-load();setInterval(load,10000);
+loadTick();load();setInterval(load,10000);
 loadMcap();setInterval(loadMcap,600000);$('newsList').onclick=e=>{const c=e.target.closest('.card[data-i]');if(c)openNews(NEWS[+c.dataset.i])};
 window.addEventListener('load',()=>{renderNews();setTimeout(alertCheck,5000);setInterval(alertCheck,300000)});
 okLive(COINS,(c,k)=>{
   TK[c]=k;draw();
   if(c!==sym)return;
   const l=KL[KL.length-1];
-  if(l){const p=+k.lastPrice;l.c=p;l.h=Math.max(l.h,p);l.l=Math.min(l.l,p)}
+  if(l&&!(k.ts>=l.t+KY[tf])){const p=+k.lastPrice; /* giá đã sang kỳ mới thì không ghi vào nến cũ */
+    l.c=p;l.h=Math.max(l.h,p);l.l=Math.min(l.l,p)}
   head();if(l)chart();
 });
 </script>
