@@ -121,6 +121,10 @@ body.fs *{font-style:italic!important}
 .cptx{background:none;border:0;color:var(--text);font:700 12px Roboto,system-ui,sans-serif;cursor:pointer;padding:6px 4px}
 .al{opacity:0;pointer-events:none;transition:opacity .2s}
 .al.show{opacity:1;pointer-events:auto}
+#kz .card{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#kz small{display:block;color:var(--icon)}#kz .kr{text-align:right;font-variant-numeric:tabular-nums}
+#kz .kr b{font-size:20px}#kz .on{outline:2px solid var(--lime)}
+#kz p{color:var(--icon);font-size:13px}
 </style>
 </head>
 <body>
@@ -134,7 +138,7 @@ body.fs *{font-style:italic!important}
     
   </section>
   <section id="news" hidden><h1>Tin Tức</h1><div id="newsList"></div></section>
-  <section id="events" hidden><h1>Sự Kiện</h1><div class="card">Chưa có sự kiện nào.</div></section>
+  <section id="events" hidden><h1>Sự Kiện</h1><div id="kz"></div></section>
   <section id="me" hidden><h1>Cá Nhân</h1><div class="grp"><div class="sl">Font</div><div id="fontList"></div></div>
     <div class="grp"><div class="sl">Kiểu Chữ</div><div id="styleList"></div><div class="note">Hai Kiểu Bo Tròn Dùng Nét Chữ Tròn Riêng, Thay Cho Font Đã Chọn.</div></div>
     <div class="card">Thông tin tài khoản đặt ở đây.</div></section>
@@ -373,7 +377,7 @@ const GLIDE=150; /* ms cho mỗi lần trượt; tăng lên thì chậm và mư�
 let AN=null,AF=0;
 const soLe=v=>(String(v).split('.')[1]||'').length;
 function live(){
-  const k=KL[KL.length-1];if(!k)return null;
+  const k=KL[KL.length-1];if(!k||KL.id!==sym+tf)return null; /* đang đổi coin: nến còn của coin cũ thì không dùng */
   const id=sym+tf,now=performance.now(),to=[k.c,k.h,k.l];
   if(!AN||AN.id!==id)AN={id,t:k.t,from:to,to,cur:to,t0:now};
   else if(AN.t!==k.t){const o=[k.o,k.o,k.o];AN={id,t:k.t,from:o,to,cur:o,t0:now}} /* nến mới mọc từ giá mở */
@@ -471,7 +475,7 @@ function chart(){
   OFF=clamp(OFF,0,Math.max(0,KL.length+R-n));
   const s=KL.length+R-n-Math.round(OFF),from=Math.max(0,s),V=KL.slice(from,Math.max(0,s+n));
   if(!V.length)return;
-  const A=live();if(V[V.length-1]===KL[KL.length-1])V[V.length-1]=A; /* nến cuối vẽ theo giá đang trượt, dữ liệu gốc giữ nguyên */
+  const A=live();if(A&&V[V.length-1]===KL[KL.length-1])V[V.length-1]=A; /* nến cuối vẽ theo giá đang trượt, dữ liệu gốc giữ nguyên */
   g.font=chFont();g.textBaseline='middle';
   AXW=Math.max(46,Math.ceil(Math.max(...V.map(k=>g.measureText(gia(k.h,sym)).width)))+10);
   const TOP=22,BOT=30,w=W-AXW,h=H-TOP-BOT,step=w/n;
@@ -521,7 +525,7 @@ function chart(){
   g.restore();
   if(window.smcReady){g.save();g.beginPath();g.rect(0,TOP,w,h);g.clip();smcDraw(g,{start:s,step,W:w,Y:y});drawOverlay(g,{start:s,step,W:w,Y:y});g.restore();g.textAlign='left';g.textBaseline='middle';g.font=chFont()}
   /* dòng O H L C và nhãn giá hiện tại */
-  const L=A,k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
+  const L=A||KL[KL.length-1],k=V[V.length-1],LC=CS.priceColor,py=y(L.c);
   const OH=[['O ',k.o],['H ',k.h],['L ',k.l],['C ',k.c]];
   g.fillStyle=color;let ox=2;OH.forEach(([t,v])=>{g.fillText(t+gon(v,sym),ox,10);ox+=g.measureText(t+gia(v,sym)+'  ').width}); /* mỗi mục đứng cố định một chỗ */
   if(py>=TOP&&py<=TOP+h){g.strokeStyle=LC;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(0,py);g.lineTo(w,py);g.stroke();g.setLineDash([])}
@@ -653,11 +657,11 @@ function klLive(){
 async function candles(reset){
   if(reset)klLive();
   const n=++seq;
-  if(reset){KL=[];OFF=0;AUTO=true;MAN=null;btns();chart();$('cst').textContent='Đang tải nến…'}
+  if(reset){KL=[];AN=null;OFF=0;AUTO=true;MAN=null;btns();chart();$('cst').textContent='Đang tải nến…'}
   try{
     const d=await okKlines(sym,tf,500);
     if(n!==seq)return;
-    KL=d;$('cst').textContent='';chart();
+    KL=d;KL.id=sym+tf;$('cst').textContent='';chart();
   }catch(e){if(n===seq)$('cst').textContent='Không tải được nến: '+e.message}
 }
 function choose(c){sym=c;picks();candles(true)}
@@ -1061,6 +1065,29 @@ document.addEventListener('click',e=>{
   document.body.appendChild(pop);CPOP=pop;
   const r=inp.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left,innerWidth-220))+'px';pop.style.top=(r.bottom+6)+'px';
 },true);
+</script>
+<script>
+/* Đếm ngược Killzone: khung giờ ICT tính theo giờ New York nên tự đổi theo mùa */
+(()=>{
+  const Z=[['Phiên Á',20,24],['London',2,5],['New York',7,10],['London Đóng Cửa',10,12]];
+  const box=document.getElementById('kz');
+  const ny=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const vn=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
+  const hai=n=>String(n).padStart(2,'0');
+  function ve(){
+    if(document.getElementById('events').hidden)return;
+    const now=Date.now(),p={};ny.formatToParts(now).forEach(x=>p[x.type]=+x.value);
+    const t=p.hour*3600+p.minute*60+p.second,sec=Math.floor(now/1000)*1000;
+    box.innerHTML=Z.map(([ten,a,b])=>{
+      const on=t>=a*3600&&t<b*3600,con=((on?b:a)*3600-t+86400)%86400;
+      const mo=sec+(on?a*3600-t:con)*1000,dong=mo+(b-a)*3600000;
+      return'<div class="card'+(on?' on':'')+'"><div><b>'+ten+'</b><small>'+vn.format(mo)+' – '+vn.format(dong)+'</small></div><div class="kr"><small>'+(on?'Kết thúc sau':'Bắt đầu sau')+'</small><b>'+hai(con/3600|0)+':'+hai((con/60|0)%60)+':'+hai(con%60)+'</b></div></div>';
+    }).join('')+'<p>Giờ Việt Nam. Cuối tuần và ngày lễ Killzone thường yếu.</p>';
+  }
+  setInterval(ve,1000);
+  document.querySelector('[data-tab="events"]').addEventListener('click',()=>setTimeout(ve));
+  ve();
+})();
 </script>
 </body>
 </html>
