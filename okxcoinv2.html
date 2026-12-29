@@ -954,6 +954,12 @@ function drawOverlay(g,c){
     MH.push({m,x0,x1,y0,y1:y0+h});
     g.fillStyle=st.f;g.fillRect(x0,y0,x1-x0,h);
     g.strokeStyle=st.c;g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(x0,y0,x1-x0,h);g.setLineDash([]);
+    /* giá cao (trên mép trên) và giá thấp (dưới mép dưới) của vùng đã đánh dấu */
+    g.save();g.font=chFont();g.fillStyle=CS.textColor;g.textAlign='right';
+    const rx=Math.min(x1,c.W)-4;
+    g.textBaseline='bottom';g.fillText(gon(m.hi,sym),rx,y0-2);
+    g.textBaseline='top';g.fillText(gon(m.lo,sym),rx,y0+h+2);
+    g.restore();
   });
 }
 function smcDraw(g,c){
