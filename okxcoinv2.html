@@ -287,6 +287,13 @@ document.addEventListener('error',e=>{
   LOGO_ST[c]=(LOGO_ST[c]||0)+1;
   if(LOGO_ST[c]<LOGO_SRC.length)e.target.src=LOGO_SRC[LOGO_ST[c]](c);else e.target.remove();
 },true);
+/* Tránh đè nhãn OB: nếu chỗ này đã có nhãn khác thì dời lên hoặc xuống một bước */
+function obLblY(used,lx,y,lw,lh,ps){
+  const x0=ps==='start'?lx:ps==='end'?lx-lw:lx-lw/2,x1=x0+lw;
+  const clash=yc=>used.some(u=>u.x0<x1&&u.x1>x0&&u.y0<yc+lh/2&&u.y1>yc-lh/2);
+  for(const d of [0,1,-1,2,-2,3,-3]){const yc=y+d*(lh+2);if(!clash(yc))return yc}
+  return y;
+}
 function draw(){
   COINS.forEach(c=>{
     const k=TK[c];if(!k)return;
@@ -758,11 +765,14 @@ function smcDraw(g,c){
   const zlS=P.zLblSize,zlF=P.zLblF==='mono'?FMONO:P.zLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':null,zx=p=>p==='start'?[X(t.idx)+4,'left']:p==='end'?[W-4,'right']:[mid,undefined];const pP=zx(P.zPremPos),pE=zx(P.zEqPos),pD=zx(P.zDiscPos);tx(P.zPremTxt,pP[0],Y(tp),mono?MR:P.zPLblC,zlS,true,pP[1],zlF);tx(P.zEqTxt,pE[0],Y((tp+bt)/2),mono?MR:P.zELblC,zlS,true,pE[1],zlF);tx(P.zDiscTxt,pD[0],Y(bt),mono?MB:P.zDLblC,zlS,false,pD[1],zlF);
  }
  if(P.fvg)R.fvg.forEach(f=>{if(!f.alive)return;const cc=mono?(f.bias===1?MB:MR):(f.bias===1?P.fvgBullC:P.fvgBearC);bx(X(f.l),Y(f.top),X(f.r),Y(f.bot),al(cc,1-P.fvgT/100))});
+ const OBL=[];
  ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
   R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>{
    const cc=mono?(o.bias===-1?MR:MB):inl?(o.bias===-1?P.iobBearC:P.iobBullC):(o.bias===-1?P.sobBearC:P.sobBullC),f=al(cc,1-P.obT/100);
    bx(X(o.i),Y(o.hi),W,Y(o.lo),f,inl?null:f);
-    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';g.fillText(inl?P.iobTxt:P.sobTxt,ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,(Y(o.hi)+Y(o.lo))/2);g.textBaseline='alphabetic'}})});
+    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';const txt=inl?P.iobTxt:P.sobTxt,lx=ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,lw=g.measureText(txt).width,lh=SZ[P.obLblSize]*1.25,ly=obLblY(OBL,lx,(Y(o.hi)+Y(o.lo))/2,lw,lh,ps);
+    const lx0=ps==='start'?lx:ps==='end'?lx-lw:lx-lw/2;OBL.push({x0:lx0,x1:lx0+lw,y0:ly-lh/2,y1:ly+lh/2});
+    g.fillText(txt,lx,ly);g.textBaseline='alphabetic'}})});
  R.lv.forEach(v=>[[v.top,v.ti,'H'],[v.bot,v.bi,'L']].forEach(([p,ix,s])=>{const y=Y(p);ln(X(ix),y,xr,y,v.c,v.dash);tx(v.lb+s,Math.min(xr,W-4),y,v.c,P.hlSize,true,'right')}));
  R.st.forEach(s=>{
   if(X(s.b)<0||X(s.a)>W)return;
