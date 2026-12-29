@@ -116,6 +116,9 @@ body.fs *{font-style:italic!important}
 #chart #bars button{flex:1 1 0;justify-content:center;min-width:0;padding-left:0;padding-right:0}
 .mkb{position:absolute;z-index:5;transform:translate(-50%,-130%);border:0;border-radius:14px;padding:6px 12px;background:var(--lime);color:var(--ink);font:700 12px Roboto,system-ui,sans-serif;white-space:nowrap}
 .mkb[hidden]{display:none}
+.cpop{position:fixed;z-index:200;display:flex;flex-wrap:wrap;max-width:230px;gap:8px;align-items:center;padding:8px 10px;background:var(--sheet);color:var(--text);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.cpsw{width:34px;height:34px;border-radius:8px;border:1px solid #8886;padding:0;cursor:pointer}
+.cptx{background:none;border:0;color:var(--text);font:700 12px Roboto,system-ui,sans-serif;cursor:pointer;padding:6px 4px}
 </style>
 </head>
 <body>
@@ -963,6 +966,25 @@ $('toSmc').onclick=()=>{smClose(true);smcOpen();M2.style.display='flex'};
 $('toCandle').onclick=()=>{$('smcOk').click();openSet()};
 $('smcSet').onclick=null;
 window.smcReady=true;chart();
+</script>
+<script>
+/* Bảng màu: 8 màu có sẵn cộng hai màu nền và Equilibrium; "Tùy Chỉnh" mở bảng màu hệ thống */
+const CP_PRESET=['#ff0000','#00ffff','#0000ff','#00ff00','#ff00ff','#ffff00','#000000','#ffffff','#f6efdc','#878b94'];
+let CPBYPASS=false,CPOP=null;
+function cpClose(){if(CPOP){CPOP.remove();CPOP=null}}
+document.addEventListener('click',e=>{
+  const inp=e.target.closest&&e.target.closest('input[type=color]');
+  if(!inp){if(CPOP&&!e.target.closest('.cpop'))cpClose();return}
+  if(CPBYPASS){CPBYPASS=false;return}
+  e.preventDefault();e.stopPropagation();cpClose();
+  const pop=document.createElement('div');pop.className='cpop';
+  CP_PRESET.forEach(hex=>{const b=document.createElement('button');b.className='cpsw';b.style.background=hex;b.onclick=()=>{
+    inp.value=hex;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));cpClose()};pop.appendChild(b)});
+  const t=document.createElement('button');t.className='cptx';t.textContent='Tùy Chỉnh';
+  t.onclick=()=>{cpClose();CPBYPASS=true;inp.click()};pop.appendChild(t);
+  document.body.appendChild(pop);CPOP=pop;
+  const r=inp.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left,innerWidth-220))+'px';pop.style.top=(r.bottom+6)+'px';
+},true);
 </script>
 </body>
 </html>
