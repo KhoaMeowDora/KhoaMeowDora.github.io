@@ -741,8 +741,8 @@ function smcCompute(){
 let SK='',SM=null,SKT=0,SKC=0;
 /* ===== Thông báo BOS/CHoCH (bước 1: thông báo trình duyệt, chỉ khi app đang mở) =====
    Chỉ xét nến đã đóng (confirm = '1'). Lần bật đầu tiên chỉ ghi mốc, không báo tín hiệu cũ. */
-const ALERT={on:false,tfs:['1h','4h'],last:{}};
-try{Object.assign(ALERT,JSON.parse(localStorage.getItem('okxAlert')||'{}'))}catch(e){}
+const ALERT={ver:2,tfs:['1h','4h'],last:{},scan:null};
+try{const d=JSON.parse(localStorage.getItem('okxAlert')||'{}');if(d.ver===2)Object.assign(ALERT,d)}catch(e){}
 function saveAlert(){try{localStorage.setItem('okxAlert',JSON.stringify(ALERT))}catch(e){}}
 async function alertFetch(c,tf){
   const rows=(await jget(OKX_API+'candles?instId='+okId(c)+'&bar='+OKX_BAR[tf]+'&limit=300')).data;
@@ -760,16 +760,17 @@ function alertEvents(arr,tf){
 const NEWS=(()=>{try{return JSON.parse(localStorage.getItem('okxNews')||'[]')}catch(e){return[]}})();
 function newsSave(){try{localStorage.setItem('okxNews',JSON.stringify(NEWS.slice(0,300)))}catch(e){}}
 function renderNews(){
-  const box=$('newsList');
-  if(!NEWS.length){box.innerHTML='<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
-  box.innerHTML=NEWS.map(n=>'<div class="card">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm')+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
+  const box=$('newsList'),tot=COINS.length*ALERT.tfs.length;
+  const st=ALERT.scan?'<div class="card">Quét Lần Cuối: '+new Date(ALERT.scan.at).toLocaleTimeString('vi-VN')+' · Thành Công '+ALERT.scan.ok+'/'+tot+(ALERT.scan.err?' · Lỗi '+ALERT.scan.err:'')+'</div>':'<div class="card">Chưa Quét Lần Nào.</div>';
+  if(!NEWS.length){box.innerHTML=st+'<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
+  box.innerHTML=st+NEWS.map(n=>'<div class="card">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm')+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
 }
 async function alertCheck(){
-  const canNotify='Notification' in window&&Notification.permission==='granted';
+  const canNotify='Notification' in window&&Notification.permission==='granted';let ok=0,err=0;
   for(const c of COINS)for(const tf of ALERT.tfs){
     try{
       const arr=await alertFetch(c,tf);
-      if(!arr.length)continue;
+      if(!arr.length){err++;continue}
       const ev=alertEvents(arr,tf),key=c+'|'+tf,lastT=arr[arr.length-1].t;
       const seen=ALERT.last[key],sorted=ev.slice().sort((a,b)=>a.t-b.t);
       /* lần đầu (chưa có mốc): chỉ lấy tín hiệu gần nhất của cặp này; sau đó lấy mọi tín hiệu mới hơn mốc đã ghi. Nến 300 dùng để tính cấu trúc. */
@@ -778,10 +779,10 @@ async function alertCheck(){
         NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,t:e.t});
         if(canNotify)new Notification(c+' '+tf+': '+e.tag,{body:(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
       });
-      ALERT.last[key]=lastT;
-    }catch(e){console.error('alert',c,tf,e)}
+      ALERT.last[key]=lastT;ok++;
+    }catch(e){err++;console.error('alert',c,tf,e)}
   }
-  saveAlert();newsSave();renderNews();
+  ALERT.scan={at:Date.now(),ok,err};saveAlert();newsSave();renderNews();
 }
 /* Trình duyệt chỉ cho xin quyền thông báo sau một lần chạm của người dùng */
 document.addEventListener('pointerdown',function askNoti(){
