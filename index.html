@@ -144,7 +144,7 @@ function build(id){
   let p=PAGES[id],ui='';
   p=p.replace(/<style id="ui">[\s\S]*?<\/style>/,m=>{ui=m;return'';});
   const head='<link id="af-link" rel="stylesheet" href="'+FONT_URL+'"><style id="af-css">'+fontCss()+'</style><style id="bong-so">#ttl,.sc-g button{text-transform:uppercase}.gbox.to{box-shadow:6px 6px 12px #929292,-6px -6px 12px #cccccc}.gbox .gwrap .c{box-shadow:4px 4px 8px #929292,-4px -4px 8px #cccccc}</style>'+ui;
-  const gon=id.startsWith('xs')?'<style>#ttl,#dbx-note,#chips,#x2list>.sec{display:none!important}</style>':'';
+  const gon=id.startsWith('xs')?'<style>#ttl,#dbx-note,#chips,#x2list>.sec{display:none!important}</style>':id==='bcr'?'<style>#rWrap div{scrollbar-width:none!important}#rWrap div::-webkit-scrollbar{display:none!important}#rWrap svg>path{opacity:.3}</style>':'';
   const i=p.indexOf('</head>');
   p=i>=0?p.slice(0,i)+head+gon+p.slice(i):p.replace(/^(\s*<!DOCTYPE[^>]*>)?/i,m=>m+head+gon);
   const run='<script>parent.ready("'+id+'",document)<\/script>',j=p.lastIndexOf('</body>');
