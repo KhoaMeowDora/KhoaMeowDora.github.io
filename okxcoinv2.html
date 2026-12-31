@@ -116,6 +116,13 @@ body.fs *{font-style:italic!important}
 #chart #bars button{flex:1 1 0;justify-content:center;min-width:0;padding-left:0;padding-right:0}
 .mkb{position:absolute;z-index:5;transform:translate(-50%,-130%);border:0;border-radius:14px;padding:6px 12px;background:var(--lime);color:var(--ink);font:700 12px Roboto,system-ui,sans-serif;white-space:nowrap}
 .mkb[hidden]{display:none}
+.mkb{display:flex;gap:4px;padding:4px;background:var(--sheet);box-shadow:0 4px 14px #0005}
+.mkb button{border:0;border-radius:11px;padding:7px 10px;background:var(--lime);color:var(--ink);font:inherit;cursor:pointer}
+#mke .sr>span{font-size:16px}#mke select,#mke input[type=text]{box-sizing:border-box;width:150px;height:34px;font-size:14px;border:1px solid #8886;border-radius:8px;background:var(--sheet);color:var(--text);padding:0 8px}
+#mke input[type=color]{width:44px;height:34px;flex:none}#mke input[type=range]{width:150px}
+.mkrow{display:flex;gap:8px;justify-content:flex-end}
+.syms{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}.syms button,.mkft button{min-width:36px;height:36px;border:1px solid #8886;border-radius:8px;background:none;color:var(--text);font-size:15px;cursor:pointer}
+.mkft{display:flex;gap:8px;padding:12px 20px 0}.mkft button{flex:1;font-weight:700}
 .cpop{position:fixed;z-index:200;display:flex;flex-wrap:wrap;max-width:230px;gap:8px;align-items:center;padding:8px 10px;background:var(--sheet);color:var(--text);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .cpsw{width:34px;height:34px;border-radius:8px;border:1px solid #8886;padding:0;cursor:pointer}
 .cptx{background:none;border:0;color:var(--text);font:700 12px Roboto,system-ui,sans-serif;cursor:pointer;padding:6px 4px}
@@ -134,7 +141,7 @@ body.fs *{font-style:italic!important}
     <div id="picks" class="pills"></div>
     <div class="card row" id="head"></div>
     <div id="bars" class="pills"></div>
-    <div class="card"><div class="cbox"><canvas id="cv"></canvas><button id="mkBtn" class="mkb" hidden></button><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
+    <div class="card"><div class="cbox"><canvas id="cv"></canvas><div id="mkBtn" class="mkb" hidden></div><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang tải nến…</div></div>
     
   </section>
   <section id="news" hidden><h1>Tin Tức</h1><label class="card" style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><input type="checkbox" id="top50"><span>Quét Thêm Top 50 Vốn Hóa</span><small id="scanSt" style="margin-left:auto;color:var(--icon)"></small></label><div id="newsList"></div></section>
@@ -161,6 +168,13 @@ body.fs *{font-style:italic!important}
   </div>
 </div>
 
+<div id="mke" class="sm" hidden>
+  <div class="sp" role="dialog" aria-label="Chỉnh sửa đánh dấu">
+    <div class="sh"><span id="mkeT">Đánh Dấu</span><button id="mke-x" class="sx" aria-label="Đóng">✕</button></div>
+    <div class="sb" id="mkeB"></div>
+    <div class="mkft"><button id="mke-del">Hủy Đánh Dấu</button><button id="mke-def">Đặt Làm Mẫu</button><button id="mke-ok">Xong</button></div>
+  </div>
+</div>
 <div id="sm" class="sm" hidden>
   <div class="sp" role="dialog" aria-label="Cài đặt nến">
     <div class="sh"><div class="htabs"><button class="on">Cài Đặt Nến</button><button id="toSmc">Chỉ Báo</button></div><button id="sm-x" class="sx" aria-label="Đóng">✕</button></div>
@@ -580,18 +594,68 @@ function onTap(e){
   }
   const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/CZ,ly=(e.clientY-r.top)/CZ;
   const inZ=z=>lx>=Math.min(z.x0,z.x1)&&lx<=Math.max(z.x0,z.x1)&&ly>=Math.min(z.y0,z.y1)&&ly<=Math.max(z.y0,z.y1);
-  const mk=MH.find(h=>lx>=h.x0&&lx<=h.x1&&ly>=h.y0&&ly<=h.y1),zone=[...ZH].reverse().find(inZ),btn=$('mkBtn'),cb=cv.parentElement.getBoundingClientRect();
-  if(mk){MKP={del:mk.m};btn.textContent='Hủy Đánh Dấu'}
-  else if(zone){MKP={add:zone};btn.textContent='Đánh Dấu'}
-  else{MKP=null;btn.hidden=true;return}
-  btn.style.left=(e.clientX-cb.left)+'px';btn.style.top=(e.clientY-cb.top)+'px';btn.hidden=false;
+  /* nhiều đánh dấu chồng nhau: chọn ô nhỏ nhất */
+  const mk=MH.filter(h=>lx>=h.x0&&lx<=h.x1&&ly>=h.y0&&ly<=h.y1).sort((p,q)=>(p.x1-p.x0)*(p.y1-p.y0)-(q.x1-q.x0)*(q.y1-q.y0))[0],zone=[...ZH].reverse().find(inZ),cd=candleAt(lx,ly),cb=cv.parentElement.getBoundingClientRect(),btn=$('mkBtn');
+  const acts=[];
+  if(mk)acts.push(['Chỉnh Sửa',()=>mkeOpen(mk.m)],['Hủy Đánh Dấu',()=>mkDel(mk.m)]);
+  if(cd&&!(mk&&mk.m.kind==='candle'))acts.push(['Đánh Dấu Nến',()=>mkAdd(cd)]);
+  if(zone&&!MARKS.some(m=>mkKey(m)===mkKey(Object.assign({sym},zone))))acts.push(['Đánh Dấu '+zone.kind.toUpperCase(),()=>mkAdd(zone)]);
+  btn.textContent='';btn.hidden=!acts.length;if(!acts.length)return;
+  for(const [t,f] of acts){const x=document.createElement('button');x.textContent=t;x.onclick=()=>{btn.hidden=true;f()};btn.appendChild(x)}
+  const half=btn.offsetWidth/2;
+  btn.style.left=clamp(e.clientX-cb.left,half,Math.max(half,cb.width-half))+'px';btn.style.top=Math.max(50,e.clientY-cb.top)+'px';
 }
-$('mkBtn').onclick=()=>{
-  const p=MKP;if(!p)return;
-  if(p.add){const z=p.add,nm={sym,kind:z.kind,bias:z.bias,inl:z.inl,t0:z.t0,t1:z.t1,hi:z.hi,lo:z.lo},key=k=>[k.sym,k.kind,k.bias,k.inl,k.t0,k.t1,k.hi,k.lo].join('|');if(!MARKS.some(m=>key(m)===key(nm)))MARKS.push(nm)}
-  if(p.del)MARKS=MARKS.filter(m=>m!==p.del);
-  marksSave();MKP=null;$('mkBtn').hidden=true;chart();
-};
+/* ===== Đánh dấu nến và FVG/OB ===== */
+let GEO=null;
+function candleAt(x,y){
+  if(!GEO||x>GEO.w)return null;
+  const i=GEO.s+Math.floor(x/GEO.step),k=KL[i];
+  if(!k||y<GEO.Y(k.h)-8||y>GEO.Y(k.l)+8)return null;
+  return{kind:'candle',tf,t0:k.t,t1:null,hi:k.h,lo:k.l};
+}
+const mkKey=m=>[m.sym,m.kind,m.tf,m.bias,m.inl,m.t0,m.kind==='candle'?0:m.hi,m.kind==='candle'?0:m.lo].join('|');
+const ST_DEF={border:'dashed',bw:1,bc:'',fc:'',fa:50,price:true,tc:'',top:'',topS:'small',mid:'',midS:'small',bot:'',botS:'small'};
+let MKDEF={};try{MKDEF=JSON.parse(localStorage.getItem('okxMarkDef')||'{}')}catch(e){}
+const mkGroup=m=>m.kind==='candle'?'candle':'zone';
+const mkSt=m=>Object.assign({},ST_DEF,m.kind==='candle'?{price:false,fa:30}:null,m.st);
+function mkAdd(z){
+  const m={sym,kind:z.kind,bias:z.bias,inl:z.inl,tf:z.tf,t0:z.t0,t1:z.t1,hi:z.hi,lo:z.lo};
+  let old=MARKS.find(x=>mkKey(x)===mkKey(m));
+  if(!old){if(MKDEF[mkGroup(m)])m.st=Object.assign({},MKDEF[mkGroup(m)]);MARKS.push(m);old=m;marksSave()}
+  chart();mkeOpen(old);
+}
+function mkDel(m){MARKS=MARKS.filter(x=>x!==m);marksSave();chart()}
+let MKE=null;
+const MK_SIZE=[['tiny','Tiny'],['small','Small'],['normal','Normal'],['big','Big'],['superbig','Super']];
+function mkeOpen(m){
+  MKE=m;const v=mkSt(m),auto=markStyle(m,smcEff()).c;
+  const opt=(k,o)=>'<select data-m="'+k+'">'+o.map(x=>'<option value="'+x[0]+'"'+(String(v[k])===String(x[0])?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>';
+  const col=(k,d,l)=>'<input type="color" data-m="'+k+'" value="'+(v[k]||d)+'" aria-label="'+l+'">';
+  const row=(l,c)=>'<div class="sr"><span>'+l+'</span><div class="mkrow">'+c+'</div></div>';
+  const txt=(k,l)=>row(l,'<input type="text" data-m="'+k+'" maxlength="30" placeholder="Chữ Hoặc Ký Hiệu">')+row('Cỡ Chữ',opt(k+'S',MK_SIZE));
+  $('mkeT').textContent=m.kind==='candle'?'Đánh Dấu Nến':'Đánh Dấu '+String(m.kind||'vùng').toUpperCase();
+  $('mkeB').innerHTML='<div class="sl">Đường Viền</div>'+row('Kiểu Viền',opt('border',[['none','Không Viền'],['solid','Nét Liền'],['dashed','Nét Đứt'],['dotted','Viền Chấm']]))+row('Độ Dày',opt('bw',[[1,'1'],[2,'2'],[3,'3'],[4,'4']]))+row('Màu Viền',col('bc',auto,'Màu viền'))
+   +'<div class="sl">Nền</div>'+row('Màu Nền',col('fc',auto,'Màu nền'))+row('Độ Đậm Nền','<input type="range" data-m="fa" min="0" max="100" value="'+v.fa+'">')
+   +'<div class="sl">Chữ Và Ký Hiệu</div><div class="syms">'+['★','▲','▼','●','◆','✓','✗','⚑','⚠','➜'].map(c=>'<button type="button" data-sym="'+c+'">'+c+'</button>').join('')+'</div>'
+   +txt('top','Phía Trên')+txt('mid','Bên Trong')+txt('bot','Phía Dưới')+row('Màu Chữ',col('tc',CS.textColor,'Màu chữ'))+row('Hiện Giá Cao, Thấp','<input type="checkbox" data-m="price"'+(v.price?' checked':'')+' style="width:20px;height:20px">');
+  $('mkeB').querySelectorAll('input[type=text]').forEach(i=>{i.value=v[i.dataset.m]});
+  MKF=$('mkeB').querySelector('[data-m="mid"]');$('mke-def').textContent='Đặt Làm Mẫu';$('mke').hidden=false;
+}
+let MKF=null;
+function mkeSet(el){
+  if(!MKE||!el.dataset.m)return;
+  const k=el.dataset.m,v=el.type==='checkbox'?el.checked:(k==='bw'||k==='fa')?+el.value:el.value;
+  MKE.st=Object.assign({},MKE.st,{[k]:v});marksSave();chart();
+}
+$('mkeB').addEventListener('input',e=>mkeSet(e.target));
+$('mkeB').addEventListener('change',e=>mkeSet(e.target));
+$('mkeB').addEventListener('focusin',e=>{if(e.target.type==='text')MKF=e.target});
+$('mkeB').addEventListener('click',e=>{const b=e.target.closest('[data-sym]');if(b&&MKF){MKF.value=(MKF.value+b.dataset.sym).slice(0,30);mkeSet(MKF)}});
+const mkeClose=()=>{$('mke').hidden=true;MKE=null;cpClose()};
+$('mke-x').onclick=$('mke-ok').onclick=mkeClose;
+$('mke').addEventListener('click',e=>{if(e.target===$('mke'))mkeClose()});
+$('mke-del').onclick=()=>{mkDel(MKE);mkeClose()};
+$('mke-def').onclick=()=>{MKDEF[mkGroup(MKE)]=mkSt(MKE);try{localStorage.setItem('okxMarkDef',JSON.stringify(MKDEF))}catch(e){}$('mke-def').textContent='Đã Lưu Mẫu'};
 /* bo góc hình chữ nhật (r = 0 là góc vuông) */
 function rr(g,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 const SMo=$('sm');
@@ -929,7 +993,7 @@ function smcCandle(){      /* màu nến theo xu hướng nội bộ (Color Cand
 }
 /* Màu đánh dấu lấy theo màu hiện tại của chỉ báo (đổi màu chỉ báo thì đánh dấu đổi theo) */
 function markStyle(m,P){
-  if(!m.kind)return{c:'#ffd400',f:'rgba(255,212,0,.22)'};
+  if(!m.kind||m.kind==='candle')return{c:'#ffd400',f:'rgba(255,212,0,.22)'};
   const c=m.kind==='fvg'?(m.bias===1?P.fvgBullC:P.fvgBearC):m.inl?(m.bias===-1?P.iobBearC:P.iobBullC):(m.bias===-1?P.sobBearC:P.sobBullC);
   const hx=(h,a)=>{const q=/^#(..)(..)(..)$/.exec(h);return q?'rgba('+parseInt(q[1],16)+','+parseInt(q[2],16)+','+parseInt(q[3],16)+','+a+')':h};
   return{c,f:hx(c,.5)};
@@ -945,20 +1009,41 @@ function drawOverlay(g,c){
       R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({kind:'ob',inl,bias:o.bias,hi:o.hi,lo:o.lo,t0:tAt(o.i),t1:null,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
     if(P.fvg)R.fvg.forEach(f=>{if(f.alive)ZH.push({kind:'fvg',bias:f.bias,hi:f.top,lo:f.bot,t0:tAt(f.l),t1:null,x0:X(f.l),x1:X(f.r),y0:c.Y(f.top),y1:c.Y(f.bot)})});
   }
-  MARKS.filter(m=>m.sym===sym).forEach(m=>{
-    if(m.t0!=null&&m.t0>ALL[n-1].t)return;
-    const ya=c.Y(m.hi),yb=c.Y(m.lo),y0=Math.min(ya,yb),h=Math.abs(ya-yb);
-    const x0=m.t0!=null?X(idxAt(m.t0)):0,x1=(m.t1!=null&&m.kind!=='fvg')?X(idxAt(m.t1)):c.W;
+  GEO={s:c.start,step:c.step,Y:c.Y,w:c.W};
+  const hx=(h,a)=>{const q=/^#(..)(..)(..)$/.exec(h);return q?'rgba('+parseInt(q[1],16)+','+parseInt(q[2],16)+','+parseInt(q[3],16)+','+a+')':h};
+  const PX={tiny:9,small:11,normal:13,big:17,superbig:22};
+  /* nến vẽ sau cùng để nằm trên vùng FVG/OB */
+  MARKS.filter(m=>m.sym===sym).sort((a,b)=>(a.kind==='candle')-(b.kind==='candle')).forEach(m=>{
+    if(!n||(m.t0!=null&&m.t0>ALL[n-1].t))return;
+    const candle=m.kind==='candle';let hi=m.hi,lo=m.lo,x0,x1;
+    if(candle){
+      const end=m.t0+(DUR[m.tf]||0);if(end<=ALL[0].t)return;
+      const i0=idxAt(m.t0),i1=Math.max(i0,idxAt(end-1)),pad=Math.max(0,6-c.step)/2;
+      x0=X(i0)-c.step/2-pad;x1=X(i1)+c.step/2+pad;
+      if(m.tf===iv&&ALL[i0].t===m.t0){hi=ALL[i0].h;lo=ALL[i0].l}
+    }else{x0=m.t0!=null?X(idxAt(m.t0)):0;x1=(m.t1!=null&&m.kind!=='fvg')?X(idxAt(m.t1)):c.W}
     if(x1<=0||x0>=c.W)return;
-    const st=markStyle(m,P);
+    const ya=c.Y(hi),yb=c.Y(lo),y0=Math.min(ya,yb),h=Math.max(2,Math.abs(ya-yb));
+    const v=mkSt(m),auto=markStyle(m,P).c;
     MH.push({m,x0,x1,y0,y1:y0+h});
-    g.fillStyle=st.f;g.fillRect(x0,y0,x1-x0,h);
-    g.strokeStyle=st.c;g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(x0,y0,x1-x0,h);g.setLineDash([]);
-    /* giá cao (trên mép trên) và giá thấp (dưới mép dưới) của vùng đã đánh dấu */
-    g.save();g.font=chFont();g.fillStyle=CS.textColor;g.textAlign='right';
-    const rx=Math.min(x1,c.W)-4;
-    g.textBaseline='bottom';g.fillText(gon(m.hi,sym),rx,y0-2);
-    g.textBaseline='top';g.fillText(gon(m.lo,sym),rx,y0+h+2);
+    g.save();
+    g.fillStyle=hx(v.fc||auto,v.fa/100);g.fillRect(x0,y0,x1-x0,h);
+    if(v.border!=='none'){
+      g.strokeStyle=v.bc||auto;g.lineWidth=v.bw;
+      g.setLineDash(v.border==='dashed'?[4+v.bw,3+v.bw]:v.border==='dotted'?[0,v.bw*2+1]:[]);
+      g.lineCap=v.border==='dotted'?'round':'butt';g.strokeRect(x0,y0,x1-x0,h);g.setLineDash([]);
+    }
+    const cx=(Math.max(x0,0)+Math.min(x1,c.W))/2;
+    const put=(t,size,y,base)=>{if(!t)return;g.font=chFont().replace(/[\d.]+px/,PX[size]+'px');g.fillStyle=v.tc||CS.textColor;g.textAlign='center';g.textBaseline=base;g.fillText(t,cx,y)};
+    let above=y0-3,below=y0+h+3;
+    if(v.price){
+      g.font=chFont();g.fillStyle=CS.textColor;g.textAlign='right';
+      const rx=Math.min(x1,c.W)-4;
+      g.textBaseline='bottom';g.fillText(gon(hi,sym),rx,y0-2);
+      g.textBaseline='top';g.fillText(gon(lo,sym),rx,y0+h+2);
+      above-=+CS.textSize+2;below+=+CS.textSize+2;
+    }
+    put(v.top,v.topS,above,'bottom');put(v.mid,v.midS,y0+h/2,'middle');put(v.bot,v.botS,below,'top');
     g.restore();
   });
 }
