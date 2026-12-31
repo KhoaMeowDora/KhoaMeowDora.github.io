@@ -102,10 +102,15 @@ function fontUI(doc){
 const VI=[["tu dong cap nhat moi 5 giay","tự động cập nhật mỗi 5 giây"],["BANG CAU", "BẢNG CẦU"],["DE XUAT 3 CANG LOTO", "ĐỀ XUẤT 3 CÀNG LOTO"],["DE XUAT LO XIEN 2", "ĐỀ XUẤT LÔ XIÊN 2"],["DE XUAT 2 NHAY", "ĐỀ XUẤT 2 NHÁY"],["DE XUAT LOTO", "ĐỀ XUẤT LOTO"],["3 CANG LOTO", "3 CÀNG LOTO"],["LO 3 CANG", "LÔ 3 CÀNG"],["LO XIEN 2", "LÔ XIÊN 2"],["Lo Xien 2", "Lô Xiên 2"],["dang cap nhat", "đang cập nhật"],["het thoi gian", "hết thời gian"],["Du lieu: cap nhat tu API", "Dữ liệu: cập nhật từ API"],["Se tu thu lai khi co mang", "Sẽ tự thử lại khi có mạng"],["ky tro len", "kỳ trở lên"],["· vi tri", "· vị trí"],['Dang tai du lieu tu sever','Đang tải dữ liệu từ server'],['Chi la thong ke qua khu, khong dam bao ket qua ky sau','Chỉ là thống kê quá khứ, không đảm bảo kết quả kỳ sau'],['SIEU TOC','SIÊU TỐC'],['CẦU LOTO','Cầu Loto Truyền Thống'],['Cau Loto Bach Thu','Cầu Loto Bạch Thủ'],['Cau Giai Dac Biet','Cầu Giải Đặc Biệt'],['Cau 3 Cang Loto','Cầu 3 Càng Loto'],['Cau 2 Nhay','Cầu 2 Nháy'],['Cau Tai Xiu','Cầu Tài Xỉu'],['CAU AN HAI NHAY','CẦU ĂN HAI NHÁY'],['CAU LOTO BACH THU','CẦU LOTO BẠCH THỦ'],['CAU GIAI DAC BIET','CẦU GIẢI ĐẶC BIỆT'],['CAU LOTO','CẦU LOTO'],['SOI CAU','SOI CẦU'],['TIM CAU','TÌM CẦU'],['Thu Hai','Thứ Hai'],['Thu Ba','Thứ Ba'],['Thu Tu','Thứ Tư'],['Thu Nam','Thứ Năm'],['Thu Sau','Thứ Sáu'],['Thu Bay','Thứ Bảy'],
 ['Bam vao tung dong de xem lich su cua cau do','Bấm vào từng dòng để xem lịch sử của cầu đó'],['Lich su tao cau: vi tri','Lịch sử tạo cầu: vị trí'],['Vi tri tao cau','Vị trí tạo cầu'],['Khong co so 3 cang nao','Không có số 3 càng nào'],['Khong co cau nao','Không có cầu nào'],['Khong co cap xien nao','Không có cặp xiên nào'],['Khong co so nao','Không có số nào'],['Khong co mang / khong lay duoc API','Không có mạng / không lấy được API'],['Khong sao chep duoc','Không sao chép được'],['khong sao chep','không sao chép'],['khong co du lieu','không có dữ liệu'],['Khong Dat Cuoc','Không Đặt Cược'],['Thu giam so ngay cau chay','Thử giảm số ngày cầu chạy'],['Thu giam so ky cau chay','Thử giảm số kỳ cầu chạy'],['Thu giam so','Thử giảm số'],['cau chay','cầu chạy'],['Chua co cau','Chưa có cầu'],['Cau dai nhat','Cầu dài nhất'],['cau dai nhat','cầu dài nhất'],['Tu ket qua ngay','Từ kết quả ngày'],['Tu ket qua ky','Từ kết quả kỳ'],['Tu ket qua','Từ kết quả'],['tu dong cap nhat moi 10 phut','tự động cập nhật mỗi 10 phút'],['Thong ke theo N ngay','Thống kê theo N ngày'],['ngay tro len','ngày trở lên'],['CHI TIET SO','CHI TIẾT SỐ'],['chay tu','chạy từ'],['Vi tri ','Vị trí '],[' chay ',' chạy '],['so ghep','số ghép'],['Chu Nhat','Chủ Nhật'],['Dac biet','Đặc biệt'],['Dac Biet','Đặc Biệt'],['Giai nhat','Giải nhất'],['Giai nhi','Giải nhì'],['Giai bay','Giải bảy'],['Giai ba','Giải ba'],['Giai tu','Giải tư'],['Giai nam','Giải năm'],['Giai sau','Giải sáu'],['Giai tam','Giải tám']];
 const WORD={bien:'Ngày',chuoi:'chuỗi',ngay:'ngày',so:'số','Ky':'Kỳ'};
+const VW=[['khong','không'],['chua','chưa'],['dang','đang'],['giai','giải'],['cau','cầu'],['nhat','nhất'],['nhi','nhì'],['nhay','nháy'],['cang','càng'],['xien','xiên'],['bach','bạch'],['dac','đặc'],['biet','biệt'],['mang','mạng'],['lich','lịch'],['tiet','tiết'],['tim','tìm'],['tung','từng'],['vao','vào'],['bam','bấm'],['ket','kết'],['duoc','được'],['moi','mới'],['nay','này'],['chon','chọn'],['cuoc','cược'],['dat','đặt'],['xoa','xóa'],['them','thêm'],['tat','tắt'],['bat','bật'],['hien','hiện'],['trung','trúng'],['truot','trượt'],['thang','thắng'],['tai','tài'],['xiu','xỉu'],['lai','lãi'],['gio','giờ'],['phut','phút'],['giay','giây'],['nhap','nhập'],['bien','biến'],['nguoc','ngược'],['loi','lỗi'],['duoi','đuôi'],['dau','đầu'],['ngay','ngày'],['thoi','thời'],['tien','tiền'],['ten','tên']];
+const VWC=[[/(?<=\d )cap(?![\p{L}])/giu,'cặp'],[/(?<![\p{L}])cap nhat(?![\p{L}])/giu,'cập nhật']];
+const vwCase=(b)=>m=>m===m.toUpperCase()?b.toUpperCase():m[0]===m[0].toUpperCase()?b[0].toUpperCase()+b.slice(1):b;
 function accent(t){
   t=t.replace(/^(\s*)ky(?=\s*[)(]|\s*$)/,'$1kỳ').replace(/^(\s*)ngay(?=\s*[)(]|\s*$)/,'$1ngày');
   t=t.replace(/(^|[·(]\s*)chay(?= \d)/g,'$1chuỗi').replace(/(\d )ky(?![\p{L}])/gu,'$1kỳ');
   for(const [a,b] of VI)if(t.includes(a))t=t.split(a).join(b);
+  for(const [re,b] of VWC)t=t.replace(re,vwCase(b));
+  for(const [a,b] of VW)t=t.replace(new RegExp('(?<![\\p{L}])'+a+'(?![\\p{L}])','giu'),vwCase(b));
   const w=t.trim();
   if(Object.prototype.hasOwnProperty.call(WORD,w))return t.replace(w,WORD[w]);
   t=t.replace(/(Giải \S+) so (?=\d)/g,'$1 số ').replace(/^(\s*)So (?=\d|$)/,'$1Số ');
@@ -191,14 +196,14 @@ open_(first);
 </script>
 <style>
 main{position:relative}
-#devlock{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:rgba(187,187,187,.82);color:#000;touch-action:none;cursor:not-allowed}
+#devlock{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:#bbbbbb;color:#000;touch-action:none;cursor:not-allowed}
 #devlock[hidden]{display:none}
 </style>
 <script>
 (()=>{
   const box=document.createElement('div');
   box.id='devlock';box.hidden=true;box.setAttribute('role','alert');
-  box.innerHTML='<b>Chỉ Nhà Phát Triển</b><div>Trang BCR chỉ dành cho tài khoản MeowThienDe.</div>';
+  box.innerHTML='<b>Chỉ Nhà Phát Triển</b>';
   main.appendChild(box);
   const API='https://tutien.khoameowstar.workers.dev';
   let dev=false,busy=false;
