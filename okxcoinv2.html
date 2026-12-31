@@ -598,7 +598,7 @@ function onTap(e){
   const mk=MH.filter(h=>lx>=h.x0&&lx<=h.x1&&ly>=h.y0&&ly<=h.y1).sort((p,q)=>(p.x1-p.x0)*(p.y1-p.y0)-(q.x1-q.x0)*(q.y1-q.y0))[0],zone=[...ZH].reverse().find(inZ),cd=candleAt(lx,ly),cb=cv.parentElement.getBoundingClientRect(),btn=$('mkBtn');
   const acts=[];
   if(mk)acts.push(['Chỉnh Sửa',()=>mkeOpen(mk.m)],['Hủy Đánh Dấu',()=>mkDel(mk.m)]);
-  if(cd&&!(mk&&mk.m.kind==='candle'))acts.push(['Đánh Dấu Nến',()=>mkAdd(cd)]);
+  if(cd&&!MARKS.some(m=>mkKey(m)===mkKey(Object.assign({sym},cd))))acts.push(['Đánh Dấu Nến',()=>mkAdd(cd)]);
   if(zone&&!MARKS.some(m=>mkKey(m)===mkKey(Object.assign({sym},zone))))acts.push(['Đánh Dấu '+zone.kind.toUpperCase(),()=>mkAdd(zone)]);
   btn.textContent='';btn.hidden=!acts.length;if(!acts.length)return;
   for(const [t,f] of acts){const x=document.createElement('button');x.textContent=t;x.onclick=()=>{btn.hidden=true;f()};btn.appendChild(x)}
@@ -614,7 +614,7 @@ function candleAt(x,y){
   return{kind:'candle',tf,t0:k.t,t1:null,hi:k.h,lo:k.l};
 }
 const mkKey=m=>[m.sym,m.kind,m.tf,m.bias,m.inl,m.t0,m.kind==='candle'?0:m.hi,m.kind==='candle'?0:m.lo].join('|');
-const ST_DEF={border:'dashed',bw:1,bc:'',fc:'',fa:50,price:true,tc:'',top:'',topS:'small',mid:'',midS:'small',bot:'',botS:'small'};
+const ST_DEF={ext:true,border:'dashed',bw:1,bc:'',fc:'',fa:50,price:true,tc:'',top:'',topS:'small',topA:'center',mid:'',midS:'small',midA:'center',bot:'',botS:'small',botA:'center'};
 let MKDEF={};try{MKDEF=JSON.parse(localStorage.getItem('okxMarkDef')||'{}')}catch(e){}
 const mkGroup=m=>m.kind==='candle'?'candle':'zone';
 const mkSt=m=>Object.assign({},ST_DEF,m.kind==='candle'?{price:false,fa:30}:null,m.st);
@@ -632,9 +632,10 @@ function mkeOpen(m){
   const opt=(k,o)=>'<select data-m="'+k+'">'+o.map(x=>'<option value="'+x[0]+'"'+(String(v[k])===String(x[0])?' selected':'')+'>'+x[1]+'</option>').join('')+'</select>';
   const col=(k,d,l)=>'<input type="color" data-m="'+k+'" value="'+(v[k]||d)+'" aria-label="'+l+'">';
   const row=(l,c)=>'<div class="sr"><span>'+l+'</span><div class="mkrow">'+c+'</div></div>';
-  const txt=(k,l)=>row(l,'<input type="text" data-m="'+k+'" maxlength="30" placeholder="Chữ Hoặc Ký Hiệu">')+row('Cỡ Chữ',opt(k+'S',MK_SIZE));
+  const txt=(k,l)=>row(l,'<input type="text" data-m="'+k+'" maxlength="30" placeholder="Chữ Hoặc Ký Hiệu">')+row('Cỡ Chữ',opt(k+'S',MK_SIZE))+row('Vị Trí',opt(k+'A',[['left','Sát Mép Trái'],['center','Ở Giữa'],['right','Sát Mép Phải']]));
   $('mkeT').textContent=m.kind==='candle'?'Đánh Dấu Nến':'Đánh Dấu '+String(m.kind||'vùng').toUpperCase();
   $('mkeB').innerHTML='<div class="sl">Đường Viền</div>'+row('Kiểu Viền',opt('border',[['none','Không Viền'],['solid','Nét Liền'],['dashed','Nét Đứt'],['dotted','Viền Chấm']]))+row('Độ Dày',opt('bw',[[1,'1'],[2,'2'],[3,'3'],[4,'4']]))+row('Màu Viền',col('bc',auto,'Màu viền'))
+   +(m.kind==='candle'?row('Kéo Dài Sang Phải','<input type="checkbox" data-m="ext"'+(v.ext?' checked':'')+' style="width:20px;height:20px">'):'')
    +'<div class="sl">Nền</div>'+row('Màu Nền',col('fc',auto,'Màu nền'))+row('Độ Đậm Nền','<input type="range" data-m="fa" min="0" max="100" value="'+v.fa+'">')
    +'<div class="sl">Chữ Và Ký Hiệu</div><div class="syms">'+['★','▲','▼','●','◆','✓','✗','⚑','⚠','➜'].map(c=>'<button type="button" data-sym="'+c+'">'+c+'</button>').join('')+'</div>'
    +txt('top','Phía Trên')+txt('mid','Bên Trong')+txt('bot','Phía Dưới')+row('Màu Chữ',col('tc',CS.textColor,'Màu chữ'))+row('Hiện Giá Cao, Thấp','<input type="checkbox" data-m="price"'+(v.price?' checked':'')+' style="width:20px;height:20px">');
@@ -1015,11 +1016,11 @@ function drawOverlay(g,c){
   /* nến vẽ sau cùng để nằm trên vùng FVG/OB */
   MARKS.filter(m=>m.sym===sym).sort((a,b)=>(a.kind==='candle')-(b.kind==='candle')).forEach(m=>{
     if(!n||(m.t0!=null&&m.t0>ALL[n-1].t))return;
-    const candle=m.kind==='candle';let hi=m.hi,lo=m.lo,x0,x1;
+    const candle=m.kind==='candle',v0=mkSt(m);let hi=m.hi,lo=m.lo,x0,x1;
     if(candle){
       const end=m.t0+(DUR[m.tf]||0);if(end<=ALL[0].t)return;
       const i0=idxAt(m.t0),i1=Math.max(i0,idxAt(end-1)),pad=Math.max(0,6-c.step)/2;
-      x0=X(i0)-c.step/2-pad;x1=X(i1)+c.step/2+pad;
+      x0=X(i0)-c.step/2-pad;x1=v0.ext?c.W:X(i1)+c.step/2+pad;
       if(m.tf===iv&&ALL[i0].t===m.t0){hi=ALL[i0].h;lo=ALL[i0].l}
     }else{x0=m.t0!=null?X(idxAt(m.t0)):0;x1=(m.t1!=null&&m.kind!=='fvg')?X(idxAt(m.t1)):c.W}
     if(x1<=0||x0>=c.W)return;
@@ -1033,17 +1034,16 @@ function drawOverlay(g,c){
       g.setLineDash(v.border==='dashed'?[4+v.bw,3+v.bw]:v.border==='dotted'?[0,v.bw*2+1]:[]);
       g.lineCap=v.border==='dotted'?'round':'butt';g.strokeRect(x0,y0,x1-x0,h);g.setLineDash([]);
     }
-    const cx=(Math.max(x0,0)+Math.min(x1,c.W))/2;
-    const put=(t,size,y,base)=>{if(!t)return;g.font=chFont().replace(/[\d.]+px/,PX[size]+'px');g.fillStyle=v.tc||CS.textColor;g.textAlign='center';g.textBaseline=base;g.fillText(t,cx,y)};
+    const lx=Math.max(x0,0)+4,rx=Math.min(x1,c.W)-4,cx=(lx+rx)/2;
+    const put=(t,size,a,y,base)=>{if(!t)return;g.font=chFont().replace(/[\d.]+px/,PX[size]+'px');g.fillStyle=v.tc||CS.textColor;g.textAlign=a;g.textBaseline=base;g.fillText(t,a==='left'?lx:a==='right'?rx:cx,y)};
     let above=y0-3,below=y0+h+3;
     if(v.price){
       g.font=chFont();g.fillStyle=CS.textColor;g.textAlign='right';
-      const rx=Math.min(x1,c.W)-4;
       g.textBaseline='bottom';g.fillText(gon(hi,sym),rx,y0-2);
       g.textBaseline='top';g.fillText(gon(lo,sym),rx,y0+h+2);
       above-=+CS.textSize+2;below+=+CS.textSize+2;
     }
-    put(v.top,v.topS,above,'bottom');put(v.mid,v.midS,y0+h/2,'middle');put(v.bot,v.botS,below,'top');
+    put(v.top,v.topS,v.topA,above,'bottom');put(v.mid,v.midS,v.midA,y0+h/2,'middle');put(v.bot,v.botS,v.botA,below,'top');
     g.restore();
   });
 }
