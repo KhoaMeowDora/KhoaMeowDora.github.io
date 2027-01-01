@@ -931,6 +931,12 @@ async function obLichSu(c,bar){
   }}catch(e){console.warn(e)}
   return a;
 }
+/* nến chạm vùng lần đầu có đâm qua luôn mép bên kia không: true/false, null nếu chưa chạm */
+function obXuyen(o,data){
+  const up=o.bias===1;
+  for(let t=o.born+1;t<data.length;t++){const k=data[t];if(up?k.l<=o.hi:k.h>=o.lo)return up?k.l<o.lo:k.h>o.hi}
+  return null;
+}
 async function obBang(){
   const c=sym,bar=tf;$('obsB').textContent='Đang Tải Nến Cũ…';$('obs').hidden=false;
   const data=await obLichSu(c,bar);
@@ -941,6 +947,7 @@ async function obBang(){
    +(rows.length<30?'<p><b>Mới có '+rows.length+' lệnh, dưới 30: chưa đủ để kết luận.</b></p>':'')
    +'<table>'+tr('Tất Cả OB',pc(rows))+tr('Vùng Đối Chứng',pc(rnd))+'</table>'
    +'<table>'+tr('<b>Tiêu Chí</b>','<b>Đạt</b>','<b>Không Đạt</b>')+OB_TC.map(t=>tr(t[1],pc(rows.filter(x=>x.o.q[t[0]])),pc(rows.filter(x=>!x.o.q[t[0]])))).join('')+'</table>'
+   +'<table>'+tr('<b>Xuyên Ngay Lần Chạm Đầu</b>','<b>Tỷ Lệ</b>')+[['Tất Cả OB',0],['OB 5/7 Trở Lên',5],['OB 7/7',7]].map(g=>{const a=rows.filter(x=>obDiem(x.o)>=g[1]).map(x=>obXuyen(x.o,data)).filter(v=>v!==null);return tr(g[0],a.length?Math.round(a.filter(v=>v).length/a.length*100)+'% ('+a.length+')':'–')}).join('')+'</table>'
    +'<table>'+tr('<b>Điểm</b>','<b>Tỷ Lệ</b>')+[['0–2',0,2],['3–4',3,4],['5–7',5,7]].map(g=>tr(g[0],pc(rows.filter(x=>obDiem(x.o)>=g[1]&&obDiem(x.o)<=g[2])))).join('')+'</table>';
 }
 function smcCompute(){
@@ -1470,6 +1477,8 @@ setInterval(run,1000);
 })();
 document.getElementById('obsBtn').onclick=obBang;
 document.getElementById('obs-x').onclick=()=>{document.getElementById('obs').hidden=true};
+/* chạm ra ngoài nút (đổi khung giờ, đổi coin, đổi tab, kéo biểu đồ) thì ẩn menu đánh dấu */
+document.addEventListener('pointerdown',e=>{const m=document.getElementById('mkBtn');if(m&&!m.contains(e.target))m.hidden=true},true);
 </script>
 </body>
 </html>
