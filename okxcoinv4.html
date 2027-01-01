@@ -152,6 +152,7 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
 #pt .st{padding:10px 12px;border-radius:12px;box-shadow:var(--in);margin-bottom:10px}
 #pt .d{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
 #pt .d b{text-align:right}
+.nmuc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.nmuc button{border:0;border-radius:14px;padding:8px 12px;background:var(--sheet);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.nmuc button.on{background:var(--lime);color:var(--ink);font-weight:700}
 #obs{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#0006}#obs[hidden]{display:none}
 .obc{box-sizing:border-box;width:min(92vw,340px);max-height:62vh;overflow:auto;border-radius:18px;padding:12px;background:var(--sheet);color:var(--text);box-shadow:0 10px 30px #0006}
 .obh{display:flex;justify-content:space-between;align-items:center;font-size:15px}.obh button{border:0;background:none;color:inherit;font-size:18px;cursor:pointer}
@@ -1091,11 +1092,17 @@ function alertEvents(arr,tf){
 }
 /* Tín hiệu BOS/CHoCH tự động: lưu vào mục Tin Tức, và báo thông báo nếu trình duyệt đã cấp quyền */
 const NEWS=(()=>{try{return JSON.parse(localStorage.getItem('okxNews')||'[]')}catch(e){return[]}})();
-function newsSave(){try{localStorage.setItem('okxNews',JSON.stringify(NEWS.slice(0,300)))}catch(e){}}
+/* mỗi mục giữ riêng 100 tin, để mục nhiều tin không đẩy mất tin của mục khác */
+const NEWS_MUC=[['ct','BOS/CHoCH'],['dd','Phá Đỉnh/Đáy'],['kl','KL + FVG'],['ob','OB'],['fvg','FVG'],['eq','EQH/EQL']];
+const newsMuc=n=>({BOS:'ct',CHoCH:'ct','Phá Đỉnh':'dd','Phá Đáy':'dd','KL + FVG':'kl','OB Bị Phá':'ob',FVG:'fvg',EQH:'eq',EQL:'eq'}[n.tag]||'ct');
+let MUC='ct';
+function newsSave(){const d={};for(let i=0;i<NEWS.length;i++){const k=newsMuc(NEWS[i]);if((d[k]=(d[k]||0)+1)>100)NEWS.splice(i--,1)}try{localStorage.setItem('okxNews',JSON.stringify(NEWS))}catch(e){}}
+function newsTab(e){const b=e.target.closest('[data-muc]');if(b){MUC=b.dataset.muc;renderNews()}}
 function renderNews(){
   const box=$('newsList');
-  if(!NEWS.length){box.innerHTML='<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
-  box.innerHTML=NEWS.map((n,i)=>'<div class="card" data-i="'+i+'">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.ghi||(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm'))+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
+  const bar='<div class="nmuc">'+NEWS_MUC.map(m=>'<button type="button" data-muc="'+m[0]+'"'+(m[0]===MUC?' class="on"':'')+'>'+m[1]+' ('+NEWS.filter(n=>newsMuc(n)===m[0]).length+')</button>').join('')+'</div>';
+  box.addEventListener('click',newsTab);
+  box.innerHTML=bar+(NEWS.some(n=>newsMuc(n)===MUC)?'':'<div class="card">Chưa Có Tín Hiệu Nào.</div>')+NEWS.map((n,i)=>newsMuc(n)!==MUC?'':'<div class="card" data-i="'+i+'">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.ghi||(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm'))+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
 }
 /* Nhấp một tin: mở biểu đồ đúng coin và khung giờ, cuộn tới nến tín hiệu */
 let HL=null;
@@ -1148,6 +1155,37 @@ function mauKL(a){
   }
   return out;
 }
+/* nến đầu tiên trong ngày (giờ UTC) đóng vượt đỉnh hoặc thủng đáy ngày trước */
+function phaDD(a){
+  const out=[],D=864e5;let ng=null,hi=-Infinity,lo=Infinity,pH=null,pL=null,du=false,len=false,xuong=false;
+  for(const k of a){
+    const d=Math.floor(k.t/D);
+    if(d!==ng){if(ng!==null&&du){pH=hi;pL=lo}else{pH=pL=null}du=ng!==null||k.t%D===0;ng=d;hi=-Infinity;lo=Infinity;len=xuong=false}
+    if(pH!==null&&!len&&k.c>pH){len=true;out.push({tag:'Phá Đỉnh',ghi:'Đóng cửa vượt đỉnh ngày trước',bull:true,t:k.t,lv:pH})}
+    if(pL!==null&&!xuong&&k.c<pL){xuong=true;out.push({tag:'Phá Đáy',ghi:'Đóng cửa thủng đáy ngày trước',bull:false,t:k.t,lv:pL})}
+    hi=Math.max(hi,k.h);lo=Math.min(lo,k.l);
+  }
+  return out;
+}
+/* tuần tính từ thứ Hai 00:00 UTC */
+const tuanSo=t=>Math.floor((t/864e5+3)/7);
+function phaTuan(a,v){
+  const out=[];let len=false,xuong=false;
+  for(const k of a){
+    if(tuanSo(k.t)!==v.w)continue;
+    if(!len&&k.c>v.h){len=true;out.push({tag:'Phá Đỉnh',ghi:'Đóng cửa vượt đỉnh tuần trước',bull:true,t:k.t,lv:v.h})}
+    if(!xuong&&k.c<v.l){xuong=true;out.push({tag:'Phá Đáy',ghi:'Đóng cửa thủng đáy tuần trước',bull:false,t:k.t,lv:v.l})}
+  }
+  return out;
+}
+/* đỉnh đáy tuần trước lấy từ nến tuần OKX, mỗi coin tải một lần mỗi tuần */
+async function mucTuan(c){
+  const w=tuanSo(Date.now()),key=c+'|mucTuan';
+  if(ALERT.last[key]&&ALERT.last[key].w===w)return ALERT.last[key];
+  const d=(await jget(OKX_API+'candles?instId='+okId(c)+'&bar=1Wutc&limit=3')).data;
+  const r=d.find(r=>tuanSo(+r[0])===w-1);if(!r)return null;
+  return ALERT.last[key]={w,h:+r[2],l:+r[3]};
+}
 /* quét 15m, 1h, 4h ngay sau khi nến đóng */
 const MAU_TF={'15m':9e5,'1h':36e5,'4h':144e5},MAU_XONG={};let MAU=false;
 async function mauQuet(){
@@ -1165,6 +1203,21 @@ async function mauQuet(){
           if('Notification' in window&&Notification.permission==='granted')bao(c+' '+k+': KL + FVG',{body:ghi,tag:key+e.t});
         });
         ALERT.last[key]=lastT;
+        if(k==='15m'){
+          const kd=c+'|dd',sd=ALERT.last[kd];
+          phaDD(a).filter(e=>sd==null?e.t===lastT:e.t>sd).forEach(e=>{
+            NEWS.unshift({c,tf:k,tag:e.tag,ghi:e.ghi,bull:e.bull,inl:false,t:e.t,at:null,lv:e.lv});
+            if('Notification' in window&&Notification.permission==='granted')bao(c+': '+e.tag,{body:e.ghi,tag:kd+e.tag+e.t});
+          });
+          ALERT.last[kd]=lastT;
+        }
+        if(k==='1h'){
+          const v=await mucTuan(c),kt=c+'|tuan',st=ALERT.last[kt];
+          if(v){phaTuan(a,v).filter(e=>st==null?e.t===lastT:e.t>st).forEach(e=>{
+            NEWS.unshift({c,tf:k,tag:e.tag,ghi:e.ghi,bull:e.bull,inl:false,t:e.t,at:null,lv:e.lv});
+            if('Notification' in window&&Notification.permission==='granted')bao(c+': '+e.tag,{body:e.ghi,tag:kt+e.tag+e.t});
+          });ALERT.last[kt]=lastT}
+        }
       }catch(e){loi++;console.warn('mau',c,k,e)}
       await new Promise(r=>setTimeout(r,120));
     }
