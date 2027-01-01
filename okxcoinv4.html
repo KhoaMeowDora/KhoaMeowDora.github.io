@@ -152,7 +152,6 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
 #pt .st{padding:10px 12px;border-radius:12px;box-shadow:var(--in);margin-bottom:10px}
 #pt .d{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
 #pt .d b{text-align:right}
-#pt small{display:block;margin-top:8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -857,7 +856,7 @@ function lblFit(g,s,x,y,up,a,fs){
 /* ===== LuxAlgo Smart Money Concepts (chuyển từ Pine v5) ===== */
 const SMC_DEF={on:true,mode:'Historical',style:'Colored',trend:false,showInt:true,intBull:'All',intBullC:'#089981',intBear:'All',intBearC:'#F23645',conf:false,intSize:'tiny',
 showSw:true,swBull:'All',swBullC:'#089981',swBear:'All',swBearC:'#F23645',swSize:'small',showPts:false,ptsLen:50,showHL:false,
-iob:true,iobN:2,sob:false,sobN:2,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,obLbl:true,obLblPos:'center',obLblSize:'tiny',obLblF:'auto',iobTxt:'OB Nội Bộ',sobTxt:'OB Swing',iobLblC:'#ffffff',sobLblC:'#ffffff',
+iob:true,iobN:2,sob:false,sobN:2,obType:'smc',brk:false,obFilter:'Atr',obMit:'High/Low',iobBullC:'#3179f5',iobBearC:'#f77c80',sobBullC:'#1848cc',sobBearC:'#b22833',obT:80,obLbl:true,obLblPos:'center',obLblSize:'tiny',obLblF:'auto',iobTxt:'OB Nội Bộ',sobTxt:'OB Swing',iobLblC:'#ffffff',sobLblC:'#ffffff',
 eq:true,eqLen:3,eqThr:0.1,eqSize:'tiny',fvg:false,fvgAuto:true,fvgTf:'',fvgBullC:'#00ff68',fvgBearC:'#ff0008',fvgT:70,fvgExt:1,
 dOn:false,dSt:'solid',dC:'#2157f3',wOn:false,wSt:'solid',wC:'#2157f3',mOn:false,mSt:'solid',mC:'#2157f3',
 zones:true,zPC:'#F23645',zEC:'#878b94',zDC:'#089981',zPremTxt:'Premium',zEqTxt:'Equilibrium',zDiscTxt:'Discount',zLblSize:'small',zLblF:'auto',zPLblC:'#F23645',zELblC:'#878b94',zDLblC:'#089981',hlSize:'small',hwSize:'tiny',ptsSize:'small',zPremPos:'center',zEqPos:'end',zDiscPos:'center',candlePlot:true,lw:1,
@@ -912,13 +911,41 @@ function smcCompute(){
    if(!eq&&!inl){TRL.top=p.c;TRL.idx=k;TRL.tI=k}
    if(P.showPts&&!eq&&!inl)R.pts.push({i:k,p:p.c,t:(p.l!=null&&p.c>p.l)?'HH':'LH',bull:false});
   }};
+ const addOB=(inl,o)=>{const arr=inl?obs.i:obs.s;if(arr.length>=100)arr.pop();arr.unshift(o)};
  const storeOB=(p,inl,bias,i)=>{
-  const a=bias===-1?pH:pL;let b=-1,bv=0;
+  if(P.obType==='ict')return; /* ICT tìm đỉnh đáy riêng, xem ictOB */
+  const co=P.obType==='co',a=co?(bias===-1?H:L):(bias===-1?pH:pL);let b=-1,bv=0;
   for(let j=p.i;j<i;j++){const v=a[j];if(b<0||(bias===-1?v>bv:v<bv)){b=j;bv=v}}
-  if(b<0)return;const arr=inl?obs.i:obs.s;if(arr.length>=100)arr.pop();arr.unshift({hi:pH[b],lo:pL[b],i:b,bias});};
+  if(b<0)return;
+  if(!co){addOB(inl,{hi:pH[b],lo:pL[b],i:b,bias});return}
+  /* Cổ điển: từ gốc nhịp đẩy lùi lại, lấy cây ngược màu cuối cùng (tăng: cây giảm; giảm: cây tăng) */
+  let k=b;for(let j=b;j>=Math.max(0,b-10);j--)if(bias===1?C[j]<O[j]:C[j]>O[j]){k=j;break}
+  addOB(inl,{hi:H[k],lo:L[k],i:k,bias});};
+ /* ICT (LuxAlgo ICT Concepts): đỉnh đáy nhìn lại 10 nến (swing: 50), vùng là thân nến */
+ const ict=()=>({os:0,top:null,btm:null}),ictS={i:ict(),s:ict()};
+ const ictOB=(i,inl)=>{
+  const S=ictS[inl?'i':'s'],len=inl?10:50;if(i<len)return;
+  let mx=-Infinity,mn=Infinity;for(let j=i-len+1;j<=i;j++){if(H[j]>mx)mx=H[j];if(L[j]<mn)mn=L[j]}
+  const os=H[i-len]>mx?0:L[i-len]<mn?1:S.os;
+  if(os===0&&S.os!==0)S.top={y:H[i-len],x:i-len,done:false};
+  if(os===1&&S.os!==1)S.btm={y:L[i-len],x:i-len,done:false};
+  S.os=os;
+  const lo=j=>Math.min(O[j],C[j]),hi=j=>Math.max(O[j],C[j]);
+  for(const [sw,bias] of [[S.top,1],[S.btm,-1]]){
+   if(!sw||sw.done||!(bias===1?C[i]>sw.y:C[i]<sw.y))continue;
+   sw.done=true;let b=i-1;
+   for(let j=i-2;j>sw.x;j--)if(bias===1?lo(j)<=lo(b):hi(j)>=hi(b))b=j;
+   addOB(inl,{hi:hi(b),lo:lo(b),i:b,bias});
+  }};
+ /* vùng bị phá: xoá, hoặc đổi thành Breaker nếu bật; Breaker mất khi giá đóng quay ngược qua vùng */
  const delOB=(i,inl)=>{
-  const a=inl?'i':'s',sb=P.obMit==='Close'?C[i]:H[i],su=P.obMit==='Close'?C[i]:L[i];
-  obs[a]=obs[a].filter(o=>!((o.bias===-1&&sb>o.hi)||(o.bias===1&&su<o.lo)));};
+  const a=inl?'i':'s',ic=P.obType==='ict',sb=P.obMit==='Close'?C[i]:H[i],su=P.obMit==='Close'?C[i]:L[i];
+  obs[a]=obs[a].filter(o=>{
+   if(o.brk)return!(o.bias===1?C[i]>o.hi:C[i]<o.lo);
+   const hong=o.bias===1?(ic?Math.min(O[i],C[i]):su)<o.lo:(ic?Math.max(O[i],C[i]):sb)>o.hi;
+   if(!hong)return true;
+   if(!P.brk)return false;
+   o.brk=true;return true;});};
  const prev={i:{h:null,l:null},s:{h:null,l:null}};
  const disp=(i,inl)=>{
   const t=inl?'i':'s',PH=inl?iH:sH,PL=inl?iL:sL,S=prev[t];
@@ -953,6 +980,7 @@ function smcCompute(){
   gs(i,P.ptsLen,lg[0],false,false);gs(i,5,lg[1],false,true);if(P.eq)gs(i,P.eqLen,lg[2],true,false);
   if(P.showInt||P.iob||P.trend)disp(i,true);
   if(P.showSw||P.sob||P.showHL)disp(i,false);
+  if(P.obType==='ict'){if(P.iob)ictOB(i,true);if(P.sob)ictOB(i,false)}
   if(P.iob)delOB(i,true);if(P.sob)delOB(i,false);
   if(P.fvg&&i>0){
    const b=bi[i],nt=B[b].f===i;let dl=0;
@@ -1073,7 +1101,7 @@ function drawOverlay(g,c){
   const tAt=i=>ALL[Math.min(Math.max(i,0),n-1)].t;
   if(R&&smcOk()){
     ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
-      R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({kind:'ob',inl,bias:o.bias,hi:o.hi,lo:o.lo,t0:tAt(o.i),t1:null,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
+      R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({kind:'ob',inl,bias:o.brk?-o.bias:o.bias,hi:o.hi,lo:o.lo,t0:tAt(o.i),t1:null,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
     if(P.fvg)R.fvg.forEach(f=>{if(f.alive)ZH.push({kind:'fvg',bias:f.bias,hi:f.top,lo:f.bot,t0:tAt(f.l),t1:null,x0:X(f.l),x1:X(f.r),y0:c.Y(f.top),y1:c.Y(f.bot)})});
   }
   GEO={s:c.start,step:c.step,Y:c.Y,w:c.W};
@@ -1139,9 +1167,11 @@ function smcDraw(g,c){
  const OBL=[];
  ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
   R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>{
-   const cc=mono?(o.bias===-1?MR:MB):inl?(o.bias===-1?P.iobBearC:P.iobBullC):(o.bias===-1?P.sobBearC:P.sobBullC),f=al(cc,1-P.obT/100);
+   const bs=o.brk?-o.bias:o.bias; /* Breaker đổi vai nên lấy màu phía ngược lại */
+   const cc=mono?(bs===-1?MR:MB):inl?(bs===-1?P.iobBearC:P.iobBullC):(bs===-1?P.sobBearC:P.sobBullC),f=al(cc,(1-P.obT/100)*(o.brk?.5:1));
    bx(X(o.i),Y(o.hi),W,Y(o.lo),f,inl?null:f);
-    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';const txt=inl?P.iobTxt:P.sobTxt,lx=ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,lw=g.measureText(txt).width,lh=SZ[P.obLblSize]*1.25,ly=obLblY(OBL,lx,(Y(o.hi)+Y(o.lo))/2,lw,lh,ps);
+   if(o.brk){g.strokeStyle=cc;g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(X(o.i),Y(o.hi),W-X(o.i),Y(o.lo)-Y(o.hi));g.setLineDash([])}
+    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';const txt=(inl?P.iobTxt:P.sobTxt)+(o.brk?' · Breaker':''),lx=ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,lw=g.measureText(txt).width,lh=SZ[P.obLblSize]*1.25,ly=obLblY(OBL,lx,(Y(o.hi)+Y(o.lo))/2,lw,lh,ps);
     const lx0=ps==='start'?lx:ps==='end'?lx-lw:lx-lw/2;OBL.push({x0:lx0,x1:lx0+lw,y0:ly-lh/2,y1:ly+lh/2});
     g.fillText(txt,lx,ly);g.textBaseline='alphabetic'}})});
  R.lv.forEach(v=>[[v.top,v.ti,'H'],[v.bot,v.bi,'L']].forEach(([p,ix,s])=>{const y=Y(p);ln(X(ix),y,xr,y,v.c,v.dash);tx(v.lb+s,Math.min(xr,W-4),y,v.c,P.hlSize,true,'right')}));
@@ -1164,7 +1194,7 @@ const SR=[
 ['h','SMART MONEY CONCEPTS'],['s','mode','Mode',['Historical','Present']],['s','style','Style',['Colored','Monochrome']],['k','trend','Color Candles'],
 ['h','REAL TIME INTERNAL STRUCTURE'],['k','showInt','Show Internal Structure'],['s','intBull','Bullish Structure',FSS,'intBullC'],['s','intBear','Bearish Structure',FSS,'intBearC'],['k','conf','Confluence Filter'],['s','intSize','Internal Label Size',SZS],
 ['h','REAL TIME SWING STRUCTURE'],['k','showSw','Show Swing Structure'],['s','swBull','Bullish Structure',FSS,'swBullC'],['s','swBear','Bearish Structure',FSS,'swBearC'],['s','swSize','Swing Label Size',SZS],['k','showPts','Show Swings Points','ptsLen',10,500],['k','showHL','Show Strong/Weak High/Low'],['s','hlSize','Pivot Label Size',SZS],['s','hwSize','Strong/Weak Label Size',SZS],['s','ptsSize','Swing Points Label Size',SZS],
-['h','ORDER BLOCKS'],['k','iob','Internal Order Blocks','iobN',1,20],['k','sob','Swing Order Blocks','sobN',1,20],['s','obFilter','Order Block Filter',[['Atr','Atr'],['Cumulative Mean Range','Cumulative Mean Range']]],['s','obMit','Order Block Mitigation',['Close','High/Low']],
+['h','ORDER BLOCKS'],['s','obType','Kiểu OB',[['smc','SMC'],['ict','ICT'],['co','Cổ Điển']]],['k','brk','Hiện Breaker (OB Bị Phá)'],['k','iob','Internal Order Blocks','iobN',1,20],['k','sob','Swing Order Blocks','sobN',1,20],['s','obFilter','Order Block Filter',[['Atr','Atr'],['Cumulative Mean Range','Cumulative Mean Range']]],['s','obMit','Order Block Mitigation',['Close','High/Low']],
 ['k','obLbl','Nhãn chữ trên OB'],['t','iobTxt','Chữ nhãn OB nội bộ'],['t','sobTxt','Chữ nhãn OB swing'],['s','obLblPos','Vị trí nhãn OB',[['center','Giữa đường vẽ'],['start','Trước (đầu) đường vẽ'],['end','Cuối đường vẽ']]],['s','obLblSize','Cỡ chữ nhãn OB',SZS],['s','obLblF','Font nhãn OB',[['auto','Theo Font chỉ báo'],['round','Tròn (Fredoka)'],['mono','Đơn cách']]],['o','iobLblC','Màu nhãn OB nội bộ'],['o','sobLblC','Màu nhãn OB swing'],
  ['o','iobBullC','Internal Bullish OB'],['o','iobBearC','Internal Bearish OB'],['o','sobBullC','Bullish OB'],['o','sobBearC','Bearish OB'],['n','obT','OB Transparency (%)',0,100],
 ['h','EQH/EQL'],['k','eq','Equal High/Low'],['n','eqLen','Bars Confirmation',1,50],['n','eqThr','Threshold',0,0.5,0.1],['s','eqSize','Label Size',SZS],
@@ -1283,7 +1313,7 @@ document.addEventListener('click',e=>{
 const box=$('pt');let cur='',at=0,busy=false,data=null,shown=0;
 function smcOf(arr,tf){ /* tính cấu trúc bằng cài đặt mặc định, không đụng biểu đồ đang vẽ */
   const a=ALL,i=iv,m=SMC;
-  try{ALL=arr;iv=tf;SMC=smcMerge(null);SMC.iob=SMC.sob=SMC.fvg=true;return smcCompute()}finally{ALL=a;iv=i;SMC=m}
+  try{ALL=arr;iv=tf;SMC=smcMerge(null);SMC.obType=m.obType;SMC.iob=SMC.sob=SMC.fvg=true;return smcCompute()}finally{ALL=a;iv=i;SMC=m}
 }
 const ratio=(a,i)=>{if(i<20)return null;let t=0;for(let j=i-20;j<i;j++)t+=a[j].v;return t>0?a[i].v/(t/20):null};
 const lastBreak=(R,a)=>{const l=R.st.filter(x=>x.tag==='BOS'||x.tag==='CHoCH').sort((x,y)=>x.b-y.b).pop();return l?Object.assign({},l,{q:ratio(a,l.b),age:a.length-1-l.b,t:a[l.b].t}):null};
@@ -1344,18 +1374,18 @@ function render(c,r){
     +(r.pd?row('PDH / PDL',f(r.pd.h)+' / '+f(r.pd.l)):'');
   if(z){
     const rr=v=>'1:'+(Math.abs(v-r.entry)/r.risk).toFixed(1);
-    h+=row('Vùng Chờ ('+r.kind+' 4h)',f(z.lo)+' – '+f(z.hi))
+    h+=row('Vùng Chờ ('+r.kind+(r.kind==='OB'?' '+{smc:'SMC',ict:'ICT',co:'Cổ Điển'}[SMC.obType]:'')+' 4h)',f(z.lo)+' – '+f(z.hi))
       +row('Giá Vào Dự Kiến',f(r.entry))+row('Cắt Lỗ',f(r.sl))
       +row('Chốt Lời 1',f(r.tp1)+' ('+rr(r.tp1)+')')+row('Chốt Lời 2',f(r.tp2)+' ('+rr(r.tp2)+')')
       +row('Hỏng Khi','Nến 4h Đóng '+(up?'Dưới ':'Trên ')+f(r.sl));
   }
-  box.innerHTML=h+'<small>Tính Tự Động Từ Nến Đã Đóng, Chỉ Để Tham Khảo.</small>';
+  box.innerHTML=h;
 }
 /* giá và trạng thái: mỗi giây, khi giá đổi. Nến để tính cấu trúc: 30 giây một lần, và ngay khi nến 15m vừa đóng. */
 function paint(){
   if(!data||cur!==sym)return;
   const price=+(TK[cur]&&TK[cur].lastPrice)||data[2][data[2].length-1].c;
-  if(price!==shown){shown=price;render(cur,analyze(cur,data,price))}
+  if(price+'|'+SV!==shown){shown=price+'|'+SV;render(cur,analyze(cur,data,price))}
 }
 async function run(){
   if($('chart').hidden)return;
