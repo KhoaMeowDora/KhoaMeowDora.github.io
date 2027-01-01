@@ -112,7 +112,7 @@ body.fs *{font-style:italic!important}
 #chart #bars button{flex:1 1 0;justify-content:center;min-width:0;padding-left:0;padding-right:0}
 .mkb{position:absolute;z-index:5;transform:translate(-50%,-130%);border:0;border-radius:14px;padding:6px 12px;background:var(--lime);color:var(--ink);font:700 12px Roboto,system-ui,sans-serif;white-space:nowrap}
 .mkb[hidden]{display:none}
-.mkb{display:flex;gap:4px;padding:4px;background:var(--sheet);box-shadow:0 4px 14px #0005}
+.mkb{display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:92%;gap:4px;padding:4px;background:var(--sheet);box-shadow:0 4px 14px #0005}
 .mkb button{border:0;border-radius:11px;padding:7px 10px;background:var(--lime);color:var(--ink);font:inherit;cursor:pointer}
 #mke .sr>span{font-size:16px}#mke select,#mke input[type=text]{box-sizing:border-box;width:150px;height:34px;font-size:14px;border:1px solid #8886;border-radius:8px;background:var(--sheet);color:var(--text);padding:0 8px}
 #mke input[type=color]{width:44px;height:34px;flex:none}#mke input[type=range]{width:150px}
@@ -152,8 +152,6 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
 #pt .st{padding:10px 12px;border-radius:12px;box-shadow:var(--in);margin-bottom:10px}
 #pt .d{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
 #pt .d b{text-align:right}
-.obbar{display:flex;justify-content:flex-end;gap:8px;margin:0 0 8px}
-.obbar button{border:0;border-radius:14px;padding:7px 12px;background:var(--lime);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 #obs{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#0006}#obs[hidden]{display:none}
 .obc{box-sizing:border-box;width:min(92vw,340px);max-height:62vh;overflow:auto;border-radius:18px;padding:12px;background:var(--sheet);color:var(--text);box-shadow:0 10px 30px #0006}
 .obh{display:flex;justify-content:space-between;align-items:center;font-size:15px}.obh button{border:0;background:none;color:inherit;font-size:18px;cursor:pointer}
@@ -167,7 +165,6 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
     <div id="picks" class="pills"></div>
     <div class="card row" id="head"></div>
     <div id="bars" class="pills"></div>
-    <div class="obbar"><button id="obsBtn" type="button">Thống Kê OB</button><button id="fvgBtn" type="button">Thống Kê FVG</button></div>
     <div class="card"><div class="cbox"><canvas id="cv"></canvas><div id="mkBtn" class="mkb" hidden></div><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang Tải Nến…</div></div>
     <div class="card"><canvas id="vol" aria-label="Khối lượng"></canvas></div>
     <div class="card" id="pt" aria-live="polite">Đang Phân Tích…</div>
@@ -668,6 +665,7 @@ function onTap(e){
   /* nhiều đánh dấu chồng nhau: chọn ô nhỏ nhất */
   const mk=MH.filter(h=>lx>=h.x0&&lx<=h.x1&&ly>=h.y0&&ly<=h.y1).sort((p,q)=>(p.x1-p.x0)*(p.y1-p.y0)-(q.x1-q.x0)*(q.y1-q.y0))[0],zone=[...ZH].reverse().find(inZ),cd=candleAt(lx,ly),cb=cv.parentElement.getBoundingClientRect(),btn=$('mkBtn');
   const acts=[];
+  for(const kind of ['ob','fvg']){const z=[...ZH].reverse().find(h=>h.kind===kind&&inZ(h));if(z)acts.push(['Chi Tiết '+kind.toUpperCase(),()=>vungChiTiet(z)])}
   if(mk)acts.push(['Chỉnh Sửa',()=>mkeOpen(mk.m)],['Hủy Đánh Dấu',()=>mkDel(mk.m)]);
   if(cd&&!MARKS.some(m=>mkKey(m)===mkKey(Object.assign({sym},cd))))acts.push(['Đánh Dấu Nến',()=>mkAdd(cd)]);
   if(zone&&!MARKS.some(m=>mkKey(m)===mkKey(Object.assign({sym},zone))))acts.push(['Đánh Dấu '+zone.kind.toUpperCase(),()=>mkAdd(zone)]);
@@ -904,14 +902,6 @@ function obQ(o,O,H,L,C,b){
   q.kl=false;for(let j=k+1;j<=b;j++)if(vn&&(+ALL[j].v||0)>=1.5*vb/vn)q.kl=true;
   return q;
 }
-/* Vào tại mép vùng ở lần chạm đầu, cắt lỗ mép bên kia, chốt 2R. 1 thắng, 0 thua, null chưa ngã ngũ. Cùng nến chạm cả hai thì tính thua */
-function obTest(born,bias,hi,lo){
-  const up=bias===1,e=up?hi:lo,sl=up?lo:hi,r=hi-lo,tp=e+2*r*bias;if(!(r>0))return null;
-  let t=born+1;while(t<ALL.length&&!(up?ALL[t].l<=e:ALL[t].h>=e))t++;
-  for(let j=t;j<ALL.length;j++){const k=ALL[j];if(up?k.l<=sl:k.h>=sl)return 0;if(j>t&&(up?k.h>=tp:k.l<=tp))return 1}
-  return null;
-}
-const PHI=0.001; /* phí cả vào lẫn ra 0,1% (giả định) */
 const FVG_TC=[['luc','Nến Giữa ≥ 1,5 ATR'],['rong','Khoảng Trống ≥ 0,5 ATR'],['kl','Khối Lượng ≥ 1,5 Lần'],['pha','Phá Đỉnh/Đáy 20 Nến'],['quet','Quét Thanh Khoản'],['vitri','Đúng Discount/Premium'],['xuhuong','Thuận Xu Hướng 200 Nến']];
 /* mọi FVG 3 nến của khung đang xem; tiêu chí chỉ dùng dữ liệu đến nến thứ ba */
 function fvgTim(){
@@ -930,54 +920,19 @@ function fvgTim(){
   }
   return out;
 }
-function thongKe(data,fvg){
-  const a=ALL,i=iv,m=SMC;
-  try{
-    ALL=data;iv=tf;let all;
-    if(fvg)all=fvgTim();else{SMC=Object.assign({},m,{iob:true,sob:true});const R=smcCompute();all=(R&&R.all)||[]}
-    const lenh=(o,w)=>({o,w,net:(w?2:-1)-PHI*(o.bias===1?o.hi:o.lo)/(o.hi-o.lo)});
-    const rows=all.map(o=>lenh(o,obTest(o.born,o.bias,o.hi,o.lo))).filter(x=>x.w!==null);
-    /* đối chứng: cùng thời điểm, cùng hướng, khoảng cách và bề rộng lấy từ vùng khác */
-    const rnd=[];all.forEach((o,x)=>{for(let d=1;d<=5&&d<all.length;d++){const p=all[(x+d*7)%all.length];if(p===o)continue;
-      const dist=(data[p.born].c-(p.bias===1?p.hi:p.lo))*p.bias,e=data[o.born].c-dist*o.bias,w=p.hi-p.lo;
-      const r={born:o.born,bias:o.bias,hi:o.bias===1?e:e+w,lo:o.bias===1?e-w:e};
-      const v=obTest(r.born,r.bias,r.hi,r.lo);if(v!==null)rnd.push(lenh(r,v))}});
-    return{rows,rnd,n:data.length};
-  }finally{ALL=a;iv=i;SMC=m}
-}
-/* tải thêm nến cũ (tối đa 30 lượt x 100); nhớ 2 phút để đổi qua lại OB/FVG khỏi tải lại */
-let LS=null;
-async function obLichSu(c,bar){
-  if(LS&&LS.key===c+bar&&Date.now()-LS.at<12e4)return LS.a;
-  let a=KL.slice();
-  try{for(let p=0;p<30&&a.length;p++){
-    const d=(await jget(OKX_API+'history-candles?instId='+okId(c)+'&bar='+OKX_BAR[bar]+'&limit=100&after='+a[0].t)).data;
-    if(!d||!d.length)break;
-    a=d.map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})).reverse().concat(a);
-    await new Promise(r=>setTimeout(r,120));
-  }LS={key:c+bar,at:Date.now(),a}}catch(e){console.warn(e)}
-  return a;
-}
-function obXuyen(o,data){
-  const up=o.bias===1;
-  for(let t=o.born+1;t<data.length;t++){const k=data[t];if(up?k.l<=o.hi:k.h>=o.lo)return up?k.l<o.lo:k.h>o.hi}
-  return null;
-}
-let OBLAN=0;
-async function obBang(fvg){
-  const c=sym,bar=tf,lan=++OBLAN,ten=fvg?'FVG':'OB';
-  $('obsT').textContent='Thống Kê '+ten;$('obsB').textContent='Đang Tải Nến Cũ…';$('obs').hidden=false;
-  const data=await obLichSu(c,bar);
-  if(lan!==OBLAN)return;
-  if(c!==sym||bar!==tf){$('obs').hidden=true;return}
-  const {rows,rnd,n}=thongKe(data,fvg),tc=fvg?FVG_TC:OB_TC.filter(t=>t[0]!=='fvg');
-  const pc=a=>a.length?Math.round(a.filter(x=>x.w).length/a.length*100)+'% ('+a.length+')':'–';
-  const lai=a=>a.length?(a.reduce((s,x)=>s+x.net,0)/a.length).toFixed(2)+'R':'–';
-  const xuyen=a=>{const v=a.map(x=>obXuyen(x.o,data)).filter(v=>v!==null);return v.length?Math.round(v.filter(Boolean).length/v.length*100)+'%':'–'};
-  const tb=(...r)=>'<table>'+r.map(x=>'<tr>'+x.map(y=>'<td>'+y+'</td>').join('')+'</tr>').join('')+'</table>';
-  $('obsB').innerHTML='<p>'+c+' · '+bar+' · '+n+' nến · Đích 2R</p>'+(rows.length<30?'<p><b>Dưới 30 lệnh, chưa đủ kết luận.</b></p>':'')
-   +tb(['',ten,'Đối Chứng'],['Tỷ Lệ Thắng',pc(rows),pc(rnd)],['Lãi TB Sau Phí 0,1%',lai(rows),lai(rnd)],['Xuyên Ngay Lần Chạm Đầu',xuyen(rows),xuyen(rnd)])
-   +tb(['Tiêu Chí','Đạt','Không Đạt'],...tc.map(t=>[t[1],pc(rows.filter(x=>x.o.q[t[0]])),pc(rows.filter(x=>!x.o.q[t[0]]))]));
+/* khung nhỏ: tiêu chí nào đạt của vùng vừa chạm */
+function vungChiTiet(z){
+  const fvg=z.kind==='fvg';let q=z.q;
+  if(fvg){
+    const a=ALL,i=iv,hi=Math.max(z.hi,z.lo),lo=Math.min(z.hi,z.lo);
+    try{ALL=KL;iv=tf;const o=fvgTim().reverse().find(o=>o.bias===z.bias&&Math.abs(o.hi-hi)<1e-9*hi&&Math.abs(o.lo-lo)<1e-9*hi);q=o&&o.q}finally{ALL=a;iv=i}
+  }
+  const tc=fvg?FVG_TC:OB_TC;
+  $('obsT').textContent='Chi Tiết '+(fvg?'FVG':'OB')+(z.bias===1?' Tăng':' Giảm');
+  $('obsB').innerHTML='<p>'+sym+' · '+tf+' · '+gon(Math.min(z.hi,z.lo),sym)+' – '+gon(Math.max(z.hi,z.lo),sym)+'</p>'+(q
+    ?'<p><b>Đạt '+tc.filter(t=>q[t[0]]).length+'/7</b></p><table>'+tc.map(t=>'<tr><td>'+t[1]+'</td><td>'+(q[t[0]]?'✅ Đạt':'❌ Không')+'</td></tr>').join('')+'</table>'
+    :'<p>Chưa đủ nến để chấm vùng này.</p>');
+  $('obs').hidden=false;
 }
 function smcCompute(){
  const P=smcEff(),n=ALL.length;if(n<12)return null;
@@ -1203,7 +1158,7 @@ function drawOverlay(g,c){
   const tAt=i=>ALL[Math.min(Math.max(i,0),n-1)].t;
   if(R&&smcOk()){
     ['i','s'].forEach(k=>{const inl=k==='i';if(!(inl?P.iob:P.sob))return;
-      R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({kind:'ob',inl,bias:o.brk?-o.bias:o.bias,hi:o.hi,lo:o.lo,t0:tAt(o.i),t1:null,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
+      R.ob[k].slice(0,inl?P.iobN:P.sobN).forEach(o=>ZH.push({kind:'ob',q:o.q,inl,bias:o.brk?-o.bias:o.bias,hi:o.hi,lo:o.lo,t0:tAt(o.i),t1:null,x0:X(o.i),x1:c.W,y0:c.Y(o.hi),y1:c.Y(o.lo)}))});
     if(P.fvg)R.fvg.forEach(f=>{if(f.alive)ZH.push({kind:'fvg',bias:f.bias,hi:f.top,lo:f.bot,t0:tAt(f.l),t1:null,x0:X(f.l),x1:X(f.r),y0:c.Y(f.top),y1:c.Y(f.bot)})});
   }
   GEO={s:c.start,step:c.step,Y:c.Y,w:c.W};
@@ -1504,8 +1459,6 @@ async function run(){
 }
 setInterval(run,1000);
 })();
-document.getElementById('obsBtn').onclick=()=>obBang(false);
-document.getElementById('fvgBtn').onclick=()=>obBang(true);
 document.getElementById('obs').onclick=e=>{if(e.target.id==='obs')e.target.hidden=true};
 document.getElementById('obs-x').onclick=()=>{document.getElementById('obs').hidden=true};
 /* chạm ra ngoài nút (đổi khung giờ, đổi coin, đổi tab, kéo biểu đồ) thì ẩn menu đánh dấu */
