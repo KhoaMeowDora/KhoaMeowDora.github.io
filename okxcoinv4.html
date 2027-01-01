@@ -1127,7 +1127,7 @@ async function alertCheck(){
       const fresh=seen==null?sorted.slice(-1):sorted.filter(e=>e.t>seen);
       fresh.forEach(e=>{
         NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,ghi:e.ghi,t:e.t,at:e.at,lv:e.lv});
-        if(canNotify&&(seen!=null||COINS.includes(c)))new Notification(c+' '+tf+': '+e.tag,{body:e.ghi||(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
+        if(canNotify&&(seen!=null||COINS.includes(c)))bao(c+' '+tf+': '+e.tag,{body:e.ghi||(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
       });
       ALERT.last[key]=lastT;
     }catch(e){console.error('alert',c,tf,e)}
@@ -1135,6 +1135,45 @@ async function alertCheck(){
   $('scanSt').textContent='Đã Quét '+dem+' coin';SCAN=false;
   if(TOP50!==bat)alertCheck();
 }
+/* Chrome Android không cho gọi new Notification trực tiếp: bắt lỗi để việc quét không bị dừng giữa chừng */
+function bao(t,o){try{new Notification(t,o)}catch(e){console.warn(e)}}
+/* Mẫu khối lượng + FVG: 3 nến cùng màu, khối lượng tăng dần, 2 nến sau >= vcK lần TB20, nến 1 và nến 3 hở nhau */
+function mauKL(a){
+  const out=[];
+  for(let i=22;i<a.length;i++){
+    const x=a[i-2],y=a[i-1],z=a[i],up=x.c>x.o&&y.c>y.o&&z.c>z.o,dn=x.c<x.o&&y.c<y.o&&z.c<z.o;
+    if(!(up||dn)||!(x.v<y.v&&y.v<z.v)||!(up?z.l>x.h:z.h<x.l))continue;
+    const du=j=>{let t=0;for(let m=j-20;m<j;m++)t+=a[m].v;return t>0&&a[j].v>=CS.vcK*t/20};
+    if(du(i-1)&&du(i))out.push({t:z.t,at:x.t,bull:up,lv:up?x.h:x.l});
+  }
+  return out;
+}
+/* quét 15m, 1h, 4h ngay sau khi nến đóng */
+const MAU_TF={'15m':9e5,'1h':36e5,'4h':144e5},MAU_XONG={};let MAU=false;
+async function mauQuet(){
+  if(MAU)return;MAU=true;
+  try{for(const [k,ms] of Object.entries(MAU_TF)){
+    const moc=Math.floor((Date.now()-5000)/ms);if(MAU_XONG[k]===moc)continue;
+    const ds=scanList();if(!ds.length)continue;let loi=0;
+    for(const c of ds){
+      try{
+        const a=await alertFetch(c,k);if(!a.length)continue;
+        const key=c+'|'+k+'|mau',seen=ALERT.last[key],lastT=a[a.length-1].t;
+        mauKL(a).filter(e=>seen==null?e.t===lastT:e.t>seen).forEach(e=>{
+          const ghi='3 nến khối lượng tăng dần + FVG '+(e.bull?'tăng':'giảm');
+          NEWS.unshift({c,tf:k,tag:'KL + FVG',ghi,bull:e.bull,inl:false,t:e.t,at:e.at,lv:e.lv});
+          if('Notification' in window&&Notification.permission==='granted')bao(c+' '+k+': KL + FVG',{body:ghi,tag:key+e.t});
+        });
+        ALERT.last[key]=lastT;
+      }catch(e){loi++;console.warn('mau',c,k,e)}
+      await new Promise(r=>setTimeout(r,120));
+    }
+    if(loi<ds.length/2)MAU_XONG[k]=moc;
+    NEWS.sort((a,b)=>b.t-a.t);saveAlert();newsSave();renderNews();
+  }}finally{MAU=false}
+}
+window.addEventListener('load',()=>{setTimeout(mauQuet,8000);setInterval(mauQuet,20000)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mauQuet()});
 /* Trình duyệt chỉ cho xin quyền thông báo sau một lần chạm của người dùng */
 document.addEventListener('pointerdown',function askNoti(){
   document.removeEventListener('pointerdown',askNoti);
