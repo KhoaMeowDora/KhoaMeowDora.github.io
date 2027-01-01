@@ -1001,6 +1001,7 @@ function smcCompute(){
    if(o.brk)return!(o.bias===1?C[i]>o.hi:C[i]<o.lo);
    const hong=o.bias===1?(ic?Math.min(O[i],C[i]):su)<o.lo:(ic?Math.max(O[i],C[i]):sb)>o.hi;
    if(!hong)return true;
+   if(o.gone===undefined)o.gone=i;
    if(!P.brk)return false;
    o.brk=true;return true;});};
  const prev={i:{h:null,l:null},s:{h:null,l:null}};
@@ -1077,10 +1078,16 @@ async function alertFetch(c,tf){
 /* smcCompute đọc ALL và iv là biến toàn cục, nên tạm đổi rồi khôi phục ngay (không có await ở giữa) */
 function alertEvents(arr,tf){
   if(!SMC.on||arr.length<12)return[];
-  const sA=ALL,sI=iv;
-  try{ALL=arr;iv=tf;const R=smcCompute();if(!R)return[];
-    return R.st.filter(s=>s.tag==='BOS'||s.tag==='CHoCH').map(s=>({tag:s.tag,bull:s.bull,inl:s.inl,t:ALL[s.b].t,at:ALL[s.a]?ALL[s.a].t:null,lv:s.lv}))}
-  finally{ALL=sA;iv=sI}
+  const sA=ALL,sI=iv,m=SMC;
+  try{ALL=arr;iv=tf;SMC=Object.assign({},m,{mode:'Historical',obType:'smc',brk:false,showInt:true,showSw:true,intBull:'All',intBear:'All',swBull:'All',swBear:'All',iob:true,sob:true,eq:true,fvg:true,fvgAuto:true,fvgTf:''});const R=smcCompute();if(!R)return[];
+    const ev=R.st.filter(s=>s.tag==='BOS'||s.tag==='CHoCH').map(s=>({tag:s.tag,bull:s.bull,inl:s.inl,t:ALL[s.b].t,at:ALL[s.a]?ALL[s.a].t:null,lv:s.lv}));
+    const them=(tag,ghi,bull,i,a,lv)=>{if(ALL[i])ev.push({tag,ghi,bull,inl:false,t:ALL[i].t,at:ALL[a]?ALL[a].t:null,lv})};
+    (R.all||[]).forEach(o=>{if(o.gone!==undefined)them('OB Bị Phá',(o.inl?'OB nội bộ ':'OB swing ')+(o.bias===1?'tăng':'giảm')+' bị phá',o.bias!==1,o.gone,o.i,o.bias===1?o.lo:o.hi)});
+    /* EQH/EQL chỉ xác nhận sau eqLen nến */
+    R.eq.forEach(e=>them(e.hi?'EQH':'EQL',e.hi?'Hai đỉnh bằng nhau':'Hai đáy bằng nhau',!e.hi,e.b+SMC.eqLen,e.a,e.lv));
+    R.fvg.forEach(f=>them('FVG',f.bias===1?'FVG tăng mới':'FVG giảm mới',f.bias===1,f.r-SMC.fvgExt,f.l,f.bias===1?f.bot:f.top));
+    return ev}
+  finally{ALL=sA;iv=sI;SMC=m}
 }
 /* Tín hiệu BOS/CHoCH tự động: lưu vào mục Tin Tức, và báo thông báo nếu trình duyệt đã cấp quyền */
 const NEWS=(()=>{try{return JSON.parse(localStorage.getItem('okxNews')||'[]')}catch(e){return[]}})();
@@ -1088,7 +1095,7 @@ function newsSave(){try{localStorage.setItem('okxNews',JSON.stringify(NEWS.slice
 function renderNews(){
   const box=$('newsList');
   if(!NEWS.length){box.innerHTML='<div class="card">Chưa Có Tín Hiệu Nào.</div>';return}
-  box.innerHTML=NEWS.map((n,i)=>'<div class="card" data-i="'+i+'">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm')+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
+  box.innerHTML=NEWS.map((n,i)=>'<div class="card" data-i="'+i+'">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.ghi||(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm'))+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
 }
 /* Nhấp một tin: mở biểu đồ đúng coin và khung giờ, cuộn tới nến tín hiệu */
 let HL=null;
@@ -1119,8 +1126,8 @@ async function alertCheck(){
       /* lần đầu (chưa có mốc): chỉ lấy tín hiệu gần nhất của cặp này; sau đó lấy mọi tín hiệu mới hơn mốc đã ghi. Nến 300 dùng để tính cấu trúc. */
       const fresh=seen==null?sorted.slice(-1):sorted.filter(e=>e.t>seen);
       fresh.forEach(e=>{
-        NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,t:e.t,at:e.at,lv:e.lv});
-        if(canNotify&&(seen!=null||COINS.includes(c)))new Notification(c+' '+tf+': '+e.tag,{body:(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
+        NEWS.unshift({c,tf,tag:e.tag,bull:e.bull,inl:e.inl,ghi:e.ghi,t:e.t,at:e.at,lv:e.lv});
+        if(canNotify&&(seen!=null||COINS.includes(c)))new Notification(c+' '+tf+': '+e.tag,{body:e.ghi||(e.inl?'Cấu trúc nội bộ ':'Cấu trúc swing ')+(e.bull?'tăng':'giảm'),tag:key+e.tag+e.t});
       });
       ALERT.last[key]=lastT;
     }catch(e){console.error('alert',c,tf,e)}
