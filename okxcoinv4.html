@@ -152,7 +152,9 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
 #pt .st{padding:10px 12px;border-radius:12px;box-shadow:var(--in);margin-bottom:10px}
 #pt .d{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
 #pt .d b{text-align:right}
-.nmuc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.nmuc button{border:0;border-radius:14px;padding:8px 12px;background:var(--sheet);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.nmuc button.on{background:var(--lime);color:var(--ink);font-weight:700}
+.card.nmuc{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;margin:0 0 14px}
+.nmuc button{min-height:46px;border:0;border-radius:18px;padding:8px 6px;background:var(--card);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:4px 4px 9px #0002,-4px -4px 9px #fff3}
+.nmuc button.on{box-shadow:inset 3px 3px 7px #0003,inset -3px -3px 7px #fff5}
 #obs{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:#0006}#obs[hidden]{display:none}
 .obc{box-sizing:border-box;width:min(92vw,340px);max-height:62vh;overflow:auto;border-radius:18px;padding:12px;background:var(--sheet);color:var(--text);box-shadow:0 10px 30px #0006}
 .obh{display:flex;justify-content:space-between;align-items:center;font-size:15px}.obh button{border:0;background:none;color:inherit;font-size:18px;cursor:pointer}
@@ -1081,7 +1083,10 @@ function alertEvents(arr,tf){
   if(!SMC.on||arr.length<12)return[];
   const sA=ALL,sI=iv,m=SMC;
   try{ALL=arr;iv=tf;SMC=Object.assign({},m,{mode:'Historical',obType:'smc',brk:false,showInt:true,showSw:true,intBull:'All',intBear:'All',swBull:'All',swBear:'All',iob:true,sob:true,eq:true,fvg:true,fvgAuto:true,fvgTf:''});const R=smcCompute();if(!R)return[];
-    const ev=R.st.filter(s=>s.tag==='BOS'||s.tag==='CHoCH').map(s=>({tag:s.tag,bull:s.bull,inl:s.inl,t:ALL[s.b].t,at:ALL[s.a]?ALL[s.a].t:null,lv:s.lv}));
+    /* BOS/CHoCH chỉ báo khi nến phá có khối lượng >= vcK lần TB 20 nến trước (mọi khung) */
+    const kl=i=>{if(i<20)return 0;let t=0;for(let j=i-20;j<i;j++)t+=ALL[j].v;return t>0?ALL[i].v*20/t:0};
+    const ev=R.st.filter(s=>(s.tag==='BOS'||s.tag==='CHoCH')&&kl(s.b)>=CS.vcK).map(s=>({tag:s.tag,bull:s.bull,inl:s.inl,t:ALL[s.b].t,at:ALL[s.a]?ALL[s.a].t:null,lv:s.lv,
+      ghi:'Cấu trúc '+(s.inl?'nội bộ ':'swing ')+(s.bull?'tăng':'giảm')+' · KL xác nhận '+kl(s.b).toFixed(1)+'x'}));
     const them=(tag,ghi,bull,i,a,lv)=>{if(ALL[i])ev.push({tag,ghi,bull,inl:false,t:ALL[i].t,at:ALL[a]?ALL[a].t:null,lv})};
     (R.all||[]).forEach(o=>{if(o.gone!==undefined)them('OB Bị Phá',(o.inl?'OB nội bộ ':'OB swing ')+(o.bias===1?'tăng':'giảm')+' bị phá',o.bias!==1,o.gone,o.i,o.bias===1?o.lo:o.hi)});
     /* EQH/EQL chỉ xác nhận sau eqLen nến */
@@ -1096,11 +1101,13 @@ const NEWS=(()=>{try{return JSON.parse(localStorage.getItem('okxNews')||'[]')}ca
 const NEWS_MUC=[['ct','BOS/CHoCH'],['dd','Phá Đỉnh/Đáy'],['kl','KL + FVG'],['ob','OB'],['fvg','FVG'],['eq','EQH/EQL']];
 const newsMuc=n=>({BOS:'ct',CHoCH:'ct','Phá Đỉnh':'dd','Phá Đáy':'dd','KL + FVG':'kl','OB Bị Phá':'ob',FVG:'fvg',EQH:'eq',EQL:'eq'}[n.tag]||'ct');
 let MUC='ct';
+/* tin BOS/CHoCH cũ chưa lọc khối lượng thì bỏ */
+for(let i=NEWS.length-1;i>=0;i--)if((NEWS[i].tag==='BOS'||NEWS[i].tag==='CHoCH')&&!NEWS[i].ghi)NEWS.splice(i,1);
 function newsSave(){const d={};for(let i=0;i<NEWS.length;i++){const k=newsMuc(NEWS[i]);if((d[k]=(d[k]||0)+1)>100)NEWS.splice(i--,1)}try{localStorage.setItem('okxNews',JSON.stringify(NEWS))}catch(e){}}
 function newsTab(e){const b=e.target.closest('[data-muc]');if(b){MUC=b.dataset.muc;renderNews()}}
 function renderNews(){
   const box=$('newsList');
-  const bar='<div class="nmuc">'+NEWS_MUC.map(m=>'<button type="button" data-muc="'+m[0]+'"'+(m[0]===MUC?' class="on"':'')+'>'+m[1]+' ('+NEWS.filter(n=>newsMuc(n)===m[0]).length+')</button>').join('')+'</div>';
+  const bar='<div class="card nmuc">'+NEWS_MUC.map(m=>'<button type="button" data-muc="'+m[0]+'"'+(m[0]===MUC?' class="on"':'')+'>'+m[1]+' ('+NEWS.filter(n=>newsMuc(n)===m[0]).length+')</button>').join('')+'</div>';
   box.addEventListener('click',newsTab);
   box.innerHTML=bar+(NEWS.some(n=>newsMuc(n)===MUC)?'':'<div class="card">Chưa Có Tín Hiệu Nào.</div>')+NEWS.map((n,i)=>newsMuc(n)!==MUC?'':'<div class="card" data-i="'+i+'">'+logo(n.c)+' <b>'+n.c+' '+n.tf+': '+n.tag+'</b><div>'+(n.ghi||(n.inl?'Cấu Trúc Nội Bộ ':'Cấu Trúc Swing ')+(n.bull?'Tăng':'Giảm'))+'</div><small>Nến Lúc '+new Date(n.t).toLocaleString('vi-VN')+'</small></div>').join('');
 }
@@ -1204,6 +1211,12 @@ async function mauQuet(){
         });
         ALERT.last[key]=lastT;
         if(k==='15m'){
+          const kb=c+'|bos15',sb=ALERT.last[kb];
+          alertEvents(a,k).filter(e=>(e.tag==='BOS'||e.tag==='CHoCH')&&(sb==null?e.t===lastT:e.t>sb)).forEach(e=>{
+            NEWS.unshift({c,tf:k,tag:e.tag,ghi:e.ghi,bull:e.bull,inl:e.inl,t:e.t,at:e.at,lv:e.lv});
+            if('Notification' in window&&Notification.permission==='granted')bao(c+' '+k+': '+e.tag,{body:e.ghi,tag:kb+e.tag+e.t});
+          });
+          ALERT.last[kb]=lastT;
           const kd=c+'|dd',sd=ALERT.last[kd];
           phaDD(a).filter(e=>sd==null?e.t===lastT:e.t>sd).forEach(e=>{
             NEWS.unshift({c,tf:k,tag:e.tag,ghi:e.ghi,bull:e.bull,inl:false,t:e.t,at:null,lv:e.lv});
