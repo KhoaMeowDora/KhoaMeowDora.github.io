@@ -678,15 +678,15 @@ function candleAt(x,y){
   return{kind:'candle',tf,t0:k.t,t1:null,hi:k.h,lo:k.l};
 }
 const mkKey=m=>[m.sym,m.kind,m.tf,m.bias,m.inl,m.t0,m.kind==='candle'?0:m.hi,m.kind==='candle'?0:m.lo].join('|');
-const ST_DEF={ext:true,border:'dashed',bw:1,bc:'',fc:'',fa:50,price:true,tc:'',top:'',topS:'small',topA:'center',mid:'',midS:'small',midA:'center',bot:'',botS:'small',botA:'center'};
+const ST_DEF={ext:true,border:'none',bw:1,bc:'',fc:'',fa:50,price:true,tc:'',top:'',topS:'small',topA:'center',mid:'',midS:'small',midA:'center',bot:'',botS:'small',botA:'center'};
 let MKDEF={};try{MKDEF=JSON.parse(localStorage.getItem('okxMarkDef')||'{}')}catch(e){}
 const mkGroup=m=>m.kind==='candle'?'candle':'zone';
 const mkSt=m=>Object.assign({},ST_DEF,m.kind==='candle'?{price:false,fa:30}:null,m.st);
 function mkAdd(z){
   const m={sym,kind:z.kind,bias:z.bias,inl:z.inl,tf:z.tf,t0:z.t0,t1:z.t1,hi:z.hi,lo:z.lo};
-  let old=MARKS.find(x=>mkKey(x)===mkKey(m));
-  if(!old){if(MKDEF[mkGroup(m)])m.st=Object.assign({},MKDEF[mkGroup(m)]);MARKS.push(m);old=m;marksSave()}
-  chart();mkeOpen(old);
+  const old=MARKS.find(x=>mkKey(x)===mkKey(m));
+  if(!old){if(MKDEF[mkGroup(m)])m.st=Object.assign({},MKDEF[mkGroup(m)]);MARKS.push(m);marksSave()}
+  chart();
 }
 function mkDel(m){MARKS=MARKS.filter(x=>x!==m);marksSave();chart()}
 let MKE=null;
