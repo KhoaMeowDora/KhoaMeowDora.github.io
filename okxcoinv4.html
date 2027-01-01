@@ -152,6 +152,8 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
 #pt .st{padding:10px 12px;border-radius:12px;box-shadow:var(--in);margin-bottom:10px}
 #pt .d{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
 #pt .d b{text-align:right}
+#obsBtn{display:block;margin:0 0 8px auto;border:0;border-radius:18px;padding:8px 16px;background:var(--lime);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+#obsB table{width:100%;border-collapse:collapse;margin:0 0 16px;font-size:13px}#obsB td{padding:6px 4px;border-bottom:1px solid #8884}#obsB td+td{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -161,6 +163,7 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
     <div id="picks" class="pills"></div>
     <div class="card row" id="head"></div>
     <div id="bars" class="pills"></div>
+    <button id="obsBtn" type="button">Thống Kê OB</button>
     <div class="card"><div class="cbox"><canvas id="cv"></canvas><div id="mkBtn" class="mkb" hidden></div><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang Tải Nến…</div></div>
     <div class="card"><canvas id="vol" aria-label="Khối lượng"></canvas></div>
     <div class="card" id="pt" aria-live="polite">Đang Phân Tích…</div>
@@ -197,6 +200,7 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
     <div class="mkft"><button id="mke-del">Hủy Đánh Dấu</button><button id="mke-def">Đặt Làm Mẫu</button><button id="mke-ok">Xong</button></div>
   </div>
 </div>
+<div id="obs" class="sm" hidden><div class="sp" role="dialog" aria-label="Thống kê OB"><div class="sh"><span>Thống Kê OB</span><button id="obs-x" class="sx" aria-label="Đóng">✕</button></div><div class="sb" id="obsB"></div></div></div>
 <div id="sm" class="sm" hidden>
   <div class="sp" role="dialog" aria-label="Cài đặt nến">
     <div class="sh"><div class="htabs"><button class="on">Cài Đặt Nến</button><button id="toSmc">Chỉ Báo</button></div><button id="sm-x" class="sx" aria-label="Đóng">✕</button></div>
@@ -877,6 +881,68 @@ function smcOk(){
 /* lớp hiển thị theo khung (quy tắc của app): khung thấp chỉ cấu trúc + OB nội bộ; 1h–4h cấu trúc + OB swing; khung ngày thêm Premium/Discount */
 /* [HIỂN THỊ] được sửa tự do khi lỗi hiển thị */
 function smcEff(){return SMC}
+/* Điểm chất lượng OB: chỉ dùng dữ liệu đến nến phá cấu trúc (b), không nhìn trước tương lai */
+const OB_TC=[['fvg','Để Lại FVG'],['luc','Thân Đẩy ≥ 1,5 ATR'],['quet','Quét Thanh Khoản'],['moi','Chưa Bị Chạm Trước Khi Phá'],['vitri','Đúng Discount/Premium'],['xuhuong','Thuận Xu Hướng 200 Nến'],['kl','Khối Lượng Đẩy ≥ 1,5 Lần']];
+const obDiem=o=>OB_TC.filter(t=>o.q[t[0]]).length;
+function obQ(o,O,H,L,C,b){
+  const k=o.i,up=o.bias===1,q={};
+  q.fvg=false;for(let m=k+1;m<=k+3&&m+1<=b;m++)if(up?L[m+1]>H[m-1]:H[m+1]<L[m-1])q.fvg=true;
+  let atr=0,n=0;for(let j=Math.max(1,k-13);j<=k;j++){atr+=Math.max(H[j]-L[j],Math.abs(H[j]-C[j-1]),Math.abs(L[j]-C[j-1]));n++}atr=n?atr/n:0;
+  q.luc=false;for(let j=k+1;j<=b;j++)if(atr&&(C[j]-O[j])*o.bias>=1.5*atr)q.luc=true;
+  const ex=(a,z)=>{let v=up?Infinity:-Infinity;for(let j=Math.max(0,a);j<=z;j++)v=up?Math.min(v,L[j]):Math.max(v,H[j]);return v};
+  q.quet=k>=5&&(up?ex(k-2,k)<ex(k-22,k-3):ex(k-2,k)>ex(k-22,k-3));
+  q.moi=true;for(let j=k+4;j<=b;j++)if(up?L[j]<=o.hi:H[j]>=o.lo)q.moi=false;
+  let mx=-Infinity,mn=Infinity;for(let j=Math.max(0,b-49);j<=b;j++){mx=Math.max(mx,H[j]);mn=Math.min(mn,L[j])}
+  q.vitri=((o.hi+o.lo)/2-(mx+mn)/2)*o.bias<0;
+  let sum=0,c=0;for(let j=Math.max(0,b-199);j<=b;j++){sum+=C[j];c++}
+  q.xuhuong=(C[b]-sum/c)*o.bias>0;
+  let vb=0,vn=0;for(let j=Math.max(0,k-20);j<k;j++){vb+=+ALL[j].v||0;vn++}
+  q.kl=false;for(let j=k+1;j<=b;j++)if(vn&&(+ALL[j].v||0)>=1.5*vb/vn)q.kl=true;
+  return q;
+}
+/* Vào tại mép vùng ở lần chạm đầu, cắt lỗ mép bên kia, chốt 2R. 1 thắng, 0 thua, null chưa ngã ngũ. Cùng nến chạm cả hai thì tính thua */
+function obTest(born,bias,hi,lo){
+  const up=bias===1,e=up?hi:lo,sl=up?lo:hi,r=hi-lo,tp=e+2*r*bias;if(!(r>0))return null;
+  let t=born+1;while(t<ALL.length&&!(up?ALL[t].l<=e:ALL[t].h>=e))t++;
+  for(let j=t;j<ALL.length;j++){const k=ALL[j];if(up?k.l<=sl:k.h>=sl)return 0;if(j>t&&(up?k.h>=tp:k.l<=tp))return 1}
+  return null;
+}
+function obThongKe(data){
+  const a=ALL,i=iv,m=SMC;
+  try{
+    ALL=data;iv=tf;SMC=Object.assign({},m,{iob:true,sob:true});
+    const R=smcCompute(),all=(R&&R.all)||[];
+    const rows=all.map(o=>({o,w:obTest(o.born,o.bias,o.hi,o.lo)})).filter(x=>x.w!==null);
+    /* đối chứng: cùng thời điểm, cùng hướng, nhưng khoảng cách và bề rộng vùng lấy từ OB khác */
+    const rnd=[];all.forEach((o,x)=>{for(let d=1;d<=5&&d<all.length;d++){const p=all[(x+d*7)%all.length];if(p===o)continue;
+      const dist=(ALL[p.born].c-(p.bias===1?p.hi:p.lo))*p.bias,e=ALL[o.born].c-dist*o.bias,w=p.hi-p.lo;
+      const v=obTest(o.born,o.bias,o.bias===1?e:e+w,o.bias===1?e-w:e);if(v!==null)rnd.push({w:v})}});
+    return{rows,rnd,n:data.length};
+  }finally{ALL=a;iv=i;SMC=m}
+}
+/* tải thêm nến cũ (tối đa 30 lượt x 100) để đủ số lệnh; lỗi mạng thì dùng phần đã có */
+async function obLichSu(c,bar){
+  let a=KL.slice();
+  try{for(let p=0;p<30&&a.length;p++){
+    const d=(await jget(OKX_API+'history-candles?instId='+okId(c)+'&bar='+OKX_BAR[bar]+'&limit=100&after='+a[0].t)).data;
+    if(!d||!d.length)break;
+    a=d.map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})).reverse().concat(a);
+    await new Promise(r=>setTimeout(r,120));
+  }}catch(e){console.warn(e)}
+  return a;
+}
+async function obBang(){
+  const c=sym,bar=tf;$('obsB').textContent='Đang Tải Nến Cũ…';$('obs').hidden=false;
+  const data=await obLichSu(c,bar);
+  if(c!==sym||bar!==tf){$('obs').hidden=true;return}
+  const {rows,rnd,n}=obThongKe(data),pc=a=>a.length?Math.round(a.filter(x=>x.w).length/a.length*100)+'% ('+a.length+')':'–';
+  const tr=(l,a,b)=>'<tr><td>'+l+'</td><td>'+a+'</td>'+(b===undefined?'':'<td>'+b+'</td>')+'</tr>';
+  $('obsB').innerHTML='<p>'+sym+' · '+tf+' · '+n+' nến · Tỷ lệ đạt 2R (số lần), hòa vốn khoảng 33% chưa tính phí.</p>'
+   +(rows.length<30?'<p><b>Mới có '+rows.length+' lệnh, dưới 30: chưa đủ để kết luận.</b></p>':'')
+   +'<table>'+tr('Tất Cả OB',pc(rows))+tr('Vùng Đối Chứng',pc(rnd))+'</table>'
+   +'<table>'+tr('<b>Tiêu Chí</b>','<b>Đạt</b>','<b>Không Đạt</b>')+OB_TC.map(t=>tr(t[1],pc(rows.filter(x=>x.o.q[t[0]])),pc(rows.filter(x=>!x.o.q[t[0]])))).join('')+'</table>'
+   +'<table>'+tr('<b>Điểm</b>','<b>Tỷ Lệ</b>')+[['0–2',0,2],['3–4',3,4],['5–7',5,7]].map(g=>tr(g[0],pc(rows.filter(x=>obDiem(x.o)>=g[1]&&obDiem(x.o)<=g[2])))).join('')+'</table>';
+}
 function smcCompute(){
  const P=smcEff(),n=ALL.length;if(n<12)return null;
  const O=[],H=[],L=[],C=[],T=[];ALL.forEach(k=>{O.push(k.o);H.push(k.h);L.push(k.l);C.push(k.c);T.push(k.t)});
@@ -911,7 +977,7 @@ function smcCompute(){
    if(!eq&&!inl){TRL.top=p.c;TRL.idx=k;TRL.tI=k}
    if(P.showPts&&!eq&&!inl)R.pts.push({i:k,p:p.c,t:(p.l!=null&&p.c>p.l)?'HH':'LH',bull:false});
   }};
- const addOB=(inl,o)=>{const arr=inl?obs.i:obs.s;if(arr.length>=100)arr.pop();arr.unshift(o)};
+ let NOW=0;const addOB=(inl,o)=>{o.inl=inl;o.born=NOW;o.q=obQ(o,O,H,L,C,NOW);(R.all||(R.all=[])).push(o);const arr=inl?obs.i:obs.s;if(arr.length>=100)arr.pop();arr.unshift(o)};
  const storeOB=(p,inl,bias,i)=>{
   if(P.obType==='ict')return; /* ICT tìm đỉnh đáy riêng, xem ictOB */
   const co=P.obType==='co',a=co?(bias===-1?H:L):(bias===-1?pH:pL);let b=-1,bv=0;
@@ -972,7 +1038,7 @@ function smcCompute(){
   if(!b||b.k!==k)B.push({k,o:O[i],h:H[i],l:L[i],c:C[i],f:i});else{b.h=Math.max(b.h,H[i]);b.l=Math.min(b.l,L[i]);b.c=C[i]}
   bi[i]=B.length-1}
  for(let i=0;i<n;i++){
-  R.cd[i]=TR.i===1;
+  R.cd[i]=TR.i===1;NOW=i;
   if(P.showHL||P.zones){
    if(TRL.top!=null){TRL.top=Math.max(H[i],TRL.top);if(TRL.top===H[i])TRL.tI=i}
    if(TRL.bot!=null){TRL.bot=Math.min(L[i],TRL.bot);if(TRL.bot===L[i])TRL.bI=i}}
@@ -1171,7 +1237,7 @@ function smcDraw(g,c){
    const cc=mono?(bs===-1?MR:MB):inl?(bs===-1?P.iobBearC:P.iobBullC):(bs===-1?P.sobBearC:P.sobBullC),f=al(cc,(1-P.obT/100)*(o.brk?.5:1));
    bx(X(o.i),Y(o.hi),W,Y(o.lo),f,inl?null:f);
    if(o.brk){g.strokeStyle=cc;g.lineWidth=1;g.setLineDash([4,3]);g.strokeRect(X(o.i),Y(o.hi),W-X(o.i),Y(o.lo)-Y(o.hi));g.setLineDash([])}
-    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';const txt=(inl?P.iobTxt:P.sobTxt)+(o.brk?' · Breaker':''),lx=ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,lw=g.measureText(txt).width,lh=SZ[P.obLblSize]*1.25,ly=obLblY(OBL,lx,(Y(o.hi)+Y(o.lo))/2,lw,lh,ps);
+    if(P.obLbl){const lf=P.obLblF==='mono'?FMONO:P.obLblF==='round'?'Fredoka,"Trebuchet MS",sans-serif':fIn(FNUN);g.font=fpre('In')+SZ[P.obLblSize]+'px '+lf;g.fillStyle=inl?P.iobLblC:P.sobLblC;g.textBaseline='middle';const ps=P.obLblPos;g.textAlign=ps==='start'?'left':ps==='end'?'right':'center';const txt=(inl?P.iobTxt:P.sobTxt)+' '+obDiem(o)+'/7'+(o.brk?' · Breaker':''),lx=ps==='start'?X(o.i)+4:ps==='end'?W-4:(X(o.i)+W)/2,lw=g.measureText(txt).width,lh=SZ[P.obLblSize]*1.25,ly=obLblY(OBL,lx,(Y(o.hi)+Y(o.lo))/2,lw,lh,ps);
     const lx0=ps==='start'?lx:ps==='end'?lx-lw:lx-lw/2;OBL.push({x0:lx0,x1:lx0+lw,y0:ly-lh/2,y1:ly+lh/2});
     g.fillText(txt,lx,ly);g.textBaseline='alphabetic'}})});
  R.lv.forEach(v=>[[v.top,v.ti,'H'],[v.bot,v.bi,'L']].forEach(([p,ix,s])=>{const y=Y(p);ln(X(ix),y,xr,y,v.c,v.dash);tx(v.lb+s,Math.min(xr,W-4),y,v.c,P.hlSize,true,'right')}));
@@ -1402,6 +1468,8 @@ async function run(){
 }
 setInterval(run,1000);
 })();
+document.getElementById('obsBtn').onclick=obBang;
+document.getElementById('obs-x').onclick=()=>{document.getElementById('obs').hidden=true};
 </script>
 </body>
 </html>
