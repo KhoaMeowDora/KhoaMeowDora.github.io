@@ -918,9 +918,9 @@ function smcCompute(){
   for(let j=p.i;j<i;j++){const v=a[j];if(b<0||(bias===-1?v>bv:v<bv)){b=j;bv=v}}
   if(b<0)return;
   if(!co){addOB(inl,{hi:pH[b],lo:pL[b],i:b,bias});return}
-  /* Cổ điển: từ gốc nhịp đẩy lùi lại, lấy cây ngược màu cuối cùng (tăng: cây giảm; giảm: cây tăng) */
-  let k=b;for(let j=b;j>=Math.max(0,b-10);j--)if(bias===1?C[j]<O[j]:C[j]>O[j]){k=j;break}
-  addOB(inl,{hi:H[k],lo:L[k],i:k,bias});};
+  /* Cổ điển: nến ngược màu cuối cùng (tăng: cây giảm; giảm: cây tăng) mà cú đẩy ngay sau nó tạo FVG trong tối đa 3 nến; không có thì không vẽ OB */
+  const fvgSau=j=>{for(let m=j+1;m<=j+3&&m+1<=i;m++)if(bias===1?(L[m+1]>H[m-1]&&C[m]>O[m]):(H[m+1]<L[m-1]&&C[m]<O[m]))return true;return false};
+  for(let k=b;k>=Math.max(0,b-10);k--)if((bias===1?C[k]<O[k]:C[k]>O[k])&&fvgSau(k)){addOB(inl,{hi:H[k],lo:L[k],i:k,bias});return}};
  /* ICT (LuxAlgo ICT Concepts): đỉnh đáy nhìn lại 10 nến (swing: 50), vùng là thân nến */
  const ict=()=>({os:0,top:null,btm:null}),ictS={i:ict(),s:ict()};
  const ictOB=(i,inl)=>{
