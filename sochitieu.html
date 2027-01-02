@@ -79,7 +79,7 @@ background-size:42px 32px,100% 32px;background-repeat:repeat-y,repeat}
 <input id="note" class="full" maxlength="200" placeholder="Ghi chú"><div id="notes" class="chips full"></div>
 <button class="go full" id="go">Ghi khoản chi</button><button type="button" id="cancel" hidden>Hủy sửa</button>
 </form></section>
-<div class="card" id="card"><input id="month" type="hidden"><button type="button" class="pick" id="monthBtn"></button><div class="line"><span>Thu</span><b id="inc"></b></div><div class="line"><span>Chi</span><b id="exp"></b></div><small>Còn lại</small><div class="total" id="total"></div><div id="pays"></div></div>
+<div class="card" id="card"><input id="month" type="hidden"><button type="button" class="pick" id="monthBtn"></button><div class="line"><span>Thu</span><b id="inc"></b></div><div class="line"><span>Chi</span><b id="exp"></b></div><small>Còn lại (cộng dồn đến hết tháng)</small><div class="total" id="total"></div><div id="pays"></div></div>
 <section id="t2" hidden>
 <div id="list"></div></section>
 <section id="t3" hidden><div id="cats"></div>
@@ -187,15 +187,17 @@ function render(){var sum={chi:0,thu:0},by={chi:{},thu:{}};$('list').textContent
   var v=el('b',(t==='thu'?'+':'-')+money(x.amount));if(t==='thu')v.className='plus';
   var b=el('button','Xóa');b.onclick=function(){askDelete(x,function(){
    b.disabled=true;var c=conn;
-   // Xóa khỏi máy ngay, gửi server chạy nền
-   try{writes++;pending++;save(all().filter(function(y){return y.id!==x.id}));if(editId===x.id)stopEdit();load()}
+   // Xóa khỏi máy ngay, xếp hàng để gửi server
+   var entry={qid:Date.now()+'-'+Math.random(),t:'D',id:x.id};
+   try{save(all().filter(function(y){return y.id!==x.id}));addQ(entry);if(editId===x.id)stopEdit();load()}
    catch(err){b.disabled=false;fail(err);return}
-   call('DELETE','?id='+x.id).then(function(){pending--},function(err){pending--;if(c!==conn)return;fail(err);pull()})
+   if(!LOCAL_ONLY)call('DELETE','?id='+x.id).then(function(){doneQ(entry.qid)},function(err){if(c!==conn)return;b.disabled=false;fail(err)});
+   else doneQ(entry.qid);
   })};
   var m=sticker(payOf(x));m.className='stk mini';d.lastChild.prepend(m);var s=el('button','Sửa');s.className='edit';s.onclick=function(){edit(x)};var act=el('span','');act.className='act';act.append(v,s,b);r.append(sticker(x.category),d,act);$('list').appendChild(r)});
  if(!rows.length)$('list').appendChild(el('p','Tháng này chưa có khoản nào.'));
- $('inc').textContent=money(sum.thu);$('exp').textContent=money(sum.chi);$('total').textContent=money(sum.thu-sum.chi);
- $('pays').textContent='';['Tiền mặt','Chuyển khoản'].forEach(function(p){var n=0;rows.forEach(function(x){if(payOf(x)===p)n+=x.type==='thu'?x.amount:-x.amount});
+ $('inc').textContent=money(sum.thu);$('exp').textContent=money(sum.chi);var upto=all().filter(function(x){return x.date.slice(0,7)<=$('month').value});var tot=0;upto.forEach(function(x){tot+=x.type==='thu'?x.amount:-x.amount});$('total').textContent=money(tot);
+ $('pays').textContent='';['Tiền mặt','Chuyển khoản'].forEach(function(p){var n=0;upto.forEach(function(x){if(payOf(x)===p)n+=x.type==='thu'?x.amount:-x.amount});
   var l=el('div','');l.className='line pay';l.append(sticker(p),el('span',p),el('b',money(n)));tap(l,p,function(x){return payOf(x)===p});$('pays').appendChild(l)});
  $('cats').textContent='';['thu','chi'].forEach(function(t){var keys=Object.keys(by[t]).sort(function(a,b){return by[t][b]-by[t][a]});if(!keys.length)return;
   $('cats').appendChild(el('h2',t==='thu'?'Khoản thu':'Khoản chi'));keys.forEach(function(k){var d=el('div','');d.append(sticker(k),el('span',k),el('b',money(by[t][k])));tap(d,k+(t==='thu'?' (thu)':' (chi)'),function(x){return x.category===k&&(x.type==='thu'?'thu':'chi')===t});$('cats').appendChild(d)})})}
@@ -208,15 +210,23 @@ function call(method,query,body,c){if(LOCAL_ONLY)return Promise.resolve(method==
  return fetch(API+'/api/items'+query,{method:method,headers:{'x-user':encodeURIComponent(c.user),'x-key':encodeURIComponent(c.key)},body:body?JSON.stringify(body):undefined})
  .then(function(r){return r.json().then(function(j){if(!r.ok){if(r.status===401&&c===conn)logout(j.error);throw new Error(j.error)}return j})},function(){throw new Error('Không kết nối được server. Kiểm tra mạng và link Worker.')})}
 var pending=0;
-function pull(){if(LOCAL_ONLY||!conn||pending)return Promise.resolve();var seen=writes,c=conn;return call('GET','').then(function(list){if(seen!==writes||c!==conn)return;save(list);load()}).catch(fail)}
+function qKey(){return 'so_hang_'+(conn?conn.user:'')}
+function queue(){try{return JSON.parse(localStorage.getItem(qKey()))||[]}catch(e){return []}}
+function saveQ(q){try{localStorage.setItem(qKey(),JSON.stringify(q))}catch(e){}}
+function addQ(entry){saveQ(queue().concat([entry]))}
+function doneQ(qid){saveQ(queue().filter(function(x){return x.qid!==qid}))}
+// Danh sách trên máy = dữ liệu server + các thay đổi chưa kịp gửi
+function applyQ(list){queue().forEach(function(e){if(e.t==='P'){list=list.filter(function(x){return x.id!==e.item.id});list.push(e.item)}else{list=list.filter(function(x){return x.id!==e.id})}});return list}
+function flushQ(){return queue().reduce(function(p,e){return p.then(function(){var req=e.t==='P'?call('POST','',[e.item]):call('DELETE','?id='+e.id);return req.then(function(){doneQ(e.qid)})})},Promise.resolve()).catch(function(){})}
+function pull(){if(LOCAL_ONLY||!conn)return Promise.resolve();var c=conn;return flushQ().then(function(){return call('GET','')}).then(function(list){if(c!==conn)return;save(applyQ(list));load()}).catch(fail)}
 $('add').onsubmit=function(e){e.preventDefault();var id=editId;
  var item={id:id===null?Date.now():id,amount:Number($('amount').value),date:$('date').value,type:kind,pay:pay,category:$('cat').value,note:$('note').value.trim()};
- var c=conn;
- // Ghi vào máy ngay, không chờ server. Đồng bộ lên server chạy ngầm.
- try{writes++;pending++;var a=all(),i=a.findIndex(function(y){return y.id===item.id});if(i<0)a.push(item);else a[i]=item;save(a);
+ var c=conn,entry={qid:Date.now()+'-'+Math.random(),t:'P',item:item};
+ try{var a=all(),i=a.findIndex(function(y){return y.id===item.id});if(i<0)a.push(item);else a[i]=item;save(a);addQ(entry);
   stopEdit();if(id!==null)tab('t2');$('amount').value='';$('note').value='';$('month').value=item.date.slice(0,7);load()}
  catch(err){fail(err);return}
- call('POST','',[item]).then(function(){pending--},function(err){pending--;if(c!==conn)return;fail(err);pull()});
+ if(!LOCAL_ONLY)call('POST','',[item]).then(function(){doneQ(entry.qid)},function(err){if(c!==conn)return;fail(err)});
+ else doneQ(entry.qid);
 };
 function screen(inside){$('login').hidden=inside;document.querySelector('main').hidden=!inside;document.querySelector('footer').hidden=!inside}
 function logout(why){if(conn){try{localStorage.removeItem(box())}catch(e){}}try{localStorage.removeItem('so_login')}catch(e){}
