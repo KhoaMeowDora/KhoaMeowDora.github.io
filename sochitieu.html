@@ -57,7 +57,7 @@ dialog .on{border:2px solid var(--red);color:var(--red);border-radius:255px 15px
 .row .edit{color:var(--ink);border-color:var(--ink)}
 .tap{cursor:pointer}.tap b::after{content:" ›"}
 .det{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:8px}.det div{flex:1;min-width:0;overflow-wrap:anywhere}
-dialog p{text-align:center;line-height:44px}#pop>button{display:block;width:100%;border:2px solid var(--ink)}
+dialog p{text-align:center;line-height:44px}dialog.confirm{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:18px 20px 20px;width:min(88vw,340px);font:20px "Patrick Hand",cursive;box-shadow:0 4px 0 #0002}dialog.confirm::backdrop{background:#0006}dialog.confirm h2{margin:0 0 14px;font-size:26px;line-height:36px;text-align:center}.cinfo{display:flex;align-items:center;gap:10px;margin:0 0 18px;padding:10px 12px;border-bottom:2px dashed #d9706a;line-height:28px}.cinfo .stk{margin:0;flex:none}.cinfo b{display:block;font-size:22px;color:var(--red)}.cinfo small{font-size:17px;color:var(--mute)}.crow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.crow button{width:auto;height:50px;margin:0;font-size:20px;background:transparent;border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px}.crow .yes{border-color:var(--red);color:var(--red)}#pop>button{display:block;width:100%;border:2px solid var(--ink)}
 #pop input{margin-bottom:8px}#pop>button{margin-top:8px}
 #login{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:480px;margin:0 auto;padding:0 14px 20px 52px;border-radius:6px 14px 0 0;display:block;
 background-color:var(--paper);background-attachment:local;
@@ -87,7 +87,7 @@ background-size:42px 32px,100% 32px;background-repeat:repeat-y,repeat}
 <p><button id="csv">Tải file CSV của tháng</button></p></section>
 </div></main>
 <footer><nav><button data-t="t1" aria-current="page">Ghi sổ</button><button data-t="t2">Sổ</button><button data-t="t3">Thống kê</button></nav></footer><form id="login" hidden><h1>Sổ Thu Chi Ducky</h1><input id="user" placeholder="Tài khoản" autocomplete="username" autocapitalize="none" required><input id="pass" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><p id="loginMsg" role="alert"></p><button id="enter">Đăng nhập</button></form>
-<dialog id="pop"></dialog><script>
+<dialog id="pop"></dialog><dialog id="ask" class="confirm"></dialog><script>
 var $=function(i){return document.getElementById(i)},rows=[];
 function money(n){return n.toLocaleString('vi-VN')+' đ'}
 function today(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
@@ -97,12 +97,25 @@ function all(){var s=conn&&localStorage.getItem(box());return s?JSON.parse(s):[]
 function save(a){try{localStorage.setItem(box(),JSON.stringify(a))}catch(e){throw new Error('Trình duyệt không cho lưu dữ liệu. Hãy mở file bằng Chrome, không dùng chế độ ẩn danh.')}}
 function load(){try{labels();var m=$('month').value;rows=all().filter(function(x){return x.date.slice(0,7)===m}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id});$('msg').textContent='';render()}catch(e){fail(e)}}
 function el(tag,text){var e=document.createElement(tag);e.textContent=text;return e}
+function askDelete(x,go){var d=$('ask');var t=x.note||x.category;
+ var info=el('div','');info.className='cinfo';var txt=el('div','');txt.append(el('b',money(x.amount)),el('small',t+' · '+x.date.split('-').reverse().join('/')));info.append(sticker(x.category),txt);
+ var yes=btn('Xóa',false,function(){d.close();go()});yes.className='yes';
+ var no=btn('Giữ lại',false,function(){d.close()});
+ var row=el('div','');row.className='crow';row.append(no,yes);
+ d.replaceChildren(el('h2','Xóa mục này thật không?'),info,row);
+ d.onclick=function(e){if(e.target===this)this.close()};
+ d.showModal()}
 function render(){var sum={chi:0,thu:0},by={chi:{},thu:{}};$('list').textContent='';
  rows.forEach(function(x){var t=x.type==='thu'?'thu':'chi';sum[t]+=x.amount;by[t][x.category]=(by[t][x.category]||0)+x.amount;
   var r=el('div','');r.className='row';var d=el('div',x.note||x.category);d.appendChild(el('small',x.date.split('-').reverse().join('/')+', '+x.category+', '+payOf(x)));
   var v=el('b',(t==='thu'?'+':'-')+money(x.amount));if(t==='thu')v.className='plus';
-  var b=el('button','Xóa');b.onclick=function(){if(b.textContent==='Xóa'){b.textContent='Xóa thật?';setTimeout(function(){b.textContent='Xóa'},3000);return}
-   b.disabled=true;var c=conn;call('DELETE','?id='+x.id).then(function(){if(c!==conn)return;writes++;save(all().filter(function(y){return y.id!==x.id}));if(editId===x.id)stopEdit();load()}).catch(function(e){b.disabled=false;fail(e)})};
+  var b=el('button','Xóa');b.onclick=function(){askDelete(x,function(){
+   b.disabled=true;var c=conn;
+   // Xóa khỏi máy ngay, gửi server chạy nền
+   try{writes++;pending++;save(all().filter(function(y){return y.id!==x.id}));if(editId===x.id)stopEdit();load()}
+   catch(err){b.disabled=false;fail(err);return}
+   call('DELETE','?id='+x.id).then(function(){pending--},function(err){pending--;if(c!==conn)return;fail(err);pull()})
+  })};
   var m=sticker(payOf(x));m.className='stk mini';d.lastChild.prepend(m);var s=el('button','Sửa');s.className='edit';s.onclick=function(){edit(x)};var act=el('span','');act.className='act';act.append(v,s,b);r.append(sticker(x.category),d,act);$('list').appendChild(r)});
  if(!rows.length)$('list').appendChild(el('p','Tháng này chưa có khoản nào.'));
  $('inc').textContent=money(sum.thu);$('exp').textContent=money(sum.chi);$('total').textContent=money(sum.thu-sum.chi);
