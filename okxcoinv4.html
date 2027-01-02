@@ -170,6 +170,7 @@ button[aria-pressed="true"],nav button[aria-selected="true"],.htabs button.on,bu
     <div id="bars" class="pills"></div>
     <div class="card"><div class="cbox"><canvas id="cv"></canvas><div id="mkBtn" class="mkb" hidden></div><div id="zpop" hidden><button id="czM" aria-label="Thu nhỏ">−</button><button id="czV" title="Đặt lại 100%">100%</button><button id="czP" aria-label="Phóng to">+</button></div><div class="al"><button id="bA" aria-pressed="true" aria-label="Tự co giãn giá">A</button><button id="bL" aria-pressed="false" aria-label="Thang giá logarit">L</button><button id="bT" aria-pressed="false" aria-label="Thu phóng" title="Thu phóng">T</button><button id="bS" aria-label="Cài đặt" title="Cài đặt">⚙</button></div></div><div id="cst">Đang Tải Nến…</div></div>
     <div class="card"><canvas id="vol" aria-label="Khối lượng"></canvas></div>
+    <div class="card" id="gold" hidden></div>
     <div class="card" id="pt" aria-live="polite">Đang Phân Tích…</div>
     
   </section>
@@ -1576,6 +1577,54 @@ document.getElementById('obs').onclick=e=>{if(e.target.id==='obs')e.target.hidde
 document.getElementById('obs-x').onclick=()=>{document.getElementById('obs').hidden=true};
 /* chạm ra ngoài nút (đổi khung giờ, đổi coin, đổi tab, kéo biểu đồ) thì ẩn menu đánh dấu */
 document.addEventListener('pointerdown',e=>{const m=document.getElementById('mkBtn');if(m&&!m.contains(e.target))m.hidden=true},true);
+</script>
+<script>
+/* Cảnh báo vàng: giờ nghỉ theo COMEX/CME (giờ New York), cuối tuần và ngày lễ Mỹ. Hiển thị theo giờ Việt Nam. */
+(()=>{
+const HOL={'2027-01-01':'Tết Dương Lịch','2027-01-18':'Ngày Martin Luther King','2027-02-15':'Ngày Tổng Thống','2027-03-26':'Thứ Sáu Tuần Thánh','2027-05-31':'Ngày Tưởng Niệm','2027-06-18':'Ngày Juneteenth','2027-07-05':'Ngày Độc Lập','2027-09-06':'Ngày Lao Động','2027-11-25':'Lễ Tạ Ơn','2027-12-24':'Giáng Sinh'};
+const NYf=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const VNf=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function ny(t){const p={};NYf.formatToParts(new Date(t)).forEach(x=>p[x.type]=x.value);
+  return{wd:p.weekday,date:p.year+'-'+p.month+'-'+p.day,min:(+p.hour)*60+(+p.minute)}}
+/* trả về lý do nghỉ, hoặc null nếu đang mở */
+function shut(t){
+  const n=ny(t);
+  if(HOL[n.date])return 'hol';
+  if(n.wd==='Sat')return 'wk';
+  if(n.wd==='Sun'&&n.min<18*60)return 'wk';
+  if(n.wd==='Fri'&&n.min>=17*60)return 'wk';
+  if(n.wd!=='Sun'&&n.min>=17*60&&n.min<18*60)return 'day';
+  return null;
+}
+function reopen(t){for(let k=1;k<=11520;k++){const u=t+k*60000;if(!shut(u))return u}return null}
+function closeIn(t){for(let k=1;k<=60;k++)if(shut(t+k*60000))return k;return null}
+const vn=t=>VNf.format(new Date(t));
+function nextHol(t){const today=ny(t).date;
+  return Object.keys(HOL).sort().find(d=>d>=today&&d<=new Date(t+30*864e5).toISOString().slice(0,10)&&d!==today)||null}
+function draw(){
+  const box=$('gold');
+  if(sym!=='XAU'){box.hidden=true;return}
+  box.hidden=false;
+  const now=Date.now(),r=shut(now);
+  let main,color;
+  if(r){
+    const name=r==='hol'?HOL[ny(now).date]+': Nghỉ Cả Ngày':r==='wk'?'Cuối Tuần: Nghỉ':'Nghỉ Giao Dịch Hằng Ngày';
+    main=name;color='#f23645';
+    const ro=reopen(now);if(ro)main+=' · Mở Lại '+vn(ro);
+  }else{
+    const k=closeIn(now);
+    if(k){main='Sắp Nghỉ Sau '+k+' Phút';color='#d6a300'}
+    else{main='Đang Mở';color='#089981'}
+  }
+  const hd=nextHol(now);
+  const hl=hd&&!r?'<div>Lễ Sắp Tới: '+HOL[hd]+' · '+hd.split('-').reverse().join('/')+'</div>':'';
+  box.innerHTML='<b style="color:'+color+'">'+main+'</b>'+hl;
+}
+setInterval(draw,1000);
+document.querySelector('[data-tab="chart"]').addEventListener('click',()=>setTimeout(draw));
+window.__gold={shut,reopen,closeIn,HOL};
+draw();
+})();
 </script>
 </body>
 </html>
