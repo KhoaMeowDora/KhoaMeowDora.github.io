@@ -202,7 +202,7 @@ function render(){var sum={chi:0,thu:0},by={chi:{},thu:{}};$('list').textContent
  $('cats').textContent='';['thu','chi'].forEach(function(t){var keys=Object.keys(by[t]).sort(function(a,b){return by[t][b]-by[t][a]});if(!keys.length)return;
   $('cats').appendChild(el('h2',t==='thu'?'Khoản thu':'Khoản chi'));keys.forEach(function(k){var d=el('div','');d.append(sticker(k),el('span',k),el('b',money(by[t][k])));tap(d,k+(t==='thu'?' (thu)':' (chi)'),function(x){return x.category===k&&(x.type==='thu'?'thu':'chi')===t});$('cats').appendChild(d)})})}
 document.querySelectorAll('nav button').forEach(function(n){n.onclick=function(){document.querySelectorAll('nav button').forEach(function(m){m.removeAttribute('aria-current');$(m.dataset.t).hidden=true});n.setAttribute('aria-current','page');$(n.dataset.t).hidden=false}});
-var LOCAL_ONLY=true; // true: tạm bỏ đăng nhập, chỉ lưu trên máy. Đổi thành false để bật lại đăng nhập và đồng bộ server.
+var LOCAL_ONLY=false; // true: tạm bỏ đăng nhập, chỉ lưu trên máy. Đổi thành false để bật lại đăng nhập và đồng bộ server.
 var API='https://sochitieu.duckykhoa.workers.dev';
 var conn=null,writes=0;
 try{conn=JSON.parse(localStorage.getItem('so_login'))}catch(e){}
@@ -231,13 +231,13 @@ $('add').onsubmit=function(e){e.preventDefault();var id=editId;
 function screen(inside){$('login').hidden=inside;document.querySelector('main').hidden=!inside;document.querySelector('footer').hidden=!inside}
 function logout(why){if(conn){try{localStorage.removeItem(box())}catch(e){}}try{localStorage.removeItem('so_login')}catch(e){}
  conn=null;stopEdit();$('amount').value='';$('note').value='';$('pop').close();$('pop').textContent='';load();tab('t1');screen(false);$('loginMsg').textContent=why||''}
-function offerOld(){var old=[];try{old=JSON.parse(localStorage.getItem('so_chitieu'))||[]}catch(e){}if(!old.length)return;
+function offerOld(){var old=[],keys=[];['so_chitieu','so_chitieu_local'].forEach(function(k){try{var a=JSON.parse(localStorage.getItem(k))||[];if(a.length){old=old.concat(a);keys.push(k)}}catch(e){}});if(!old.length)return;
  var c=conn,note=el('p',old.length+' khoản ghi trước đây trên máy này. Chuyển vào sổ của '+c.user+'?');
- var yes=btn('Chuyển vào sổ của tôi',false,function(){yes.disabled=true;call('POST','?mode=new',old).then(function(){localStorage.removeItem('so_chitieu');if(c!==conn)return;$('pop').close();return pull()}).catch(function(e){yes.disabled=false;note.textContent=e.message})});
+ var yes=btn('Chuyển vào sổ của tôi',false,function(){yes.disabled=true;call('POST','?mode=new',old).then(function(){keys.forEach(function(k){localStorage.removeItem(k)});if(c!==conn)return;$('pop').close();return pull()}).catch(function(e){yes.disabled=false;note.textContent=e.message})});
  $('pop').replaceChildren(el('h2','Dữ liệu cũ'),note,yes,btn('Để sau',false,function(){$('pop').close()}));$('pop').showModal()}
 $('login').onsubmit=function(e){e.preventDefault();var c={user:$('user').value.trim().toLowerCase(),key:$('pass').value};
  $('enter').disabled=true;$('loginMsg').textContent='Đang đăng nhập...';
- call('GET','',null,c).then(function(list){conn=c;save(list);localStorage.setItem('so_login',JSON.stringify(c));$('pass').value='';$('loginMsg').textContent='';screen(true);load();offerOld()})
+ call('GET','',null,c).then(function(list){conn=c;save(applyQ(list));localStorage.setItem('so_login',JSON.stringify(c));$('pass').value='';$('loginMsg').textContent='';screen(true);load();offerOld();flushQ()})
  .catch(function(x){conn=null;$('loginMsg').textContent=x.message}).finally(function(){$('enter').disabled=false})};
 $('out').onclick=function(){logout()};
 var CATS={chi:['Ăn uống','Đi lại','Nhà cửa, hóa đơn','Mua sắm','Sức khỏe','Giải trí','Khác'],thu:['Lương','Thưởng','Bán hàng','Được cho, tặng','Khác']},kind='chi';
@@ -309,6 +309,6 @@ $('pop').onclick=function(e){if(e.target===this)this.close()};
 $('csv').onclick=function(){var q=function(s){s=String(s);if('=+-@'.indexOf(s.charAt(0))>=0)s="'"+s;return '"'+s.split('"').join('""')+'"'};
  var t=String.fromCharCode(65279)+['Ngày,Thu/Chi,Hình thức,Số tiền,Loại,Ghi chú'].concat(rows.map(function(x){return [x.date,x.type==='thu'?'Thu':'Chi',payOf(x),x.amount,q(x.category),q(x.note)].join(',')})).join(String.fromCharCode(10));
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='so-thu-chi-'+$('month').value+'.csv';a.click()};
-showCat($('cat').value);$('date').value=today();$('month').value=today().slice(0,7);load();if(LOCAL_ONLY){conn={user:'local',key:''};screen(true);$('out').hidden=true}else if(conn&&conn.user){screen(true);pull()}else{conn=null;screen(false)}
+showCat($('cat').value);$('date').value=today();$('month').value=today().slice(0,7);load();if(LOCAL_ONLY){conn={user:'local',key:''};screen(true);$('out').hidden=true}else if(conn&&conn.user){screen(true);offerOld();pull()}else{conn=null;screen(false)}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 </script></body></html>
