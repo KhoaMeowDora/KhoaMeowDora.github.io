@@ -118,13 +118,17 @@ try{conn=JSON.parse(localStorage.getItem('so_login'))}catch(e){}
 function call(method,query,body,c){if(LOCAL_ONLY)return Promise.resolve(method==='GET'?[]:{ok:true});c=c||conn;
  return fetch(API+'/api/items'+query,{method:method,headers:{'x-user':encodeURIComponent(c.user),'x-key':encodeURIComponent(c.key)},body:body?JSON.stringify(body):undefined})
  .then(function(r){return r.json().then(function(j){if(!r.ok){if(r.status===401&&c===conn)logout(j.error);throw new Error(j.error)}return j})},function(){throw new Error('Không kết nối được server. Kiểm tra mạng và link Worker.')})}
-function pull(){if(LOCAL_ONLY||!conn)return Promise.resolve();var seen=writes,c=conn;return call('GET','').then(function(list){if(seen!==writes||c!==conn)return;save(list);load()}).catch(fail)}
-$('add').onsubmit=function(e){e.preventDefault();if($('go').disabled)return;var id=editId;
+var pending=0;
+function pull(){if(LOCAL_ONLY||!conn||pending)return Promise.resolve();var seen=writes,c=conn;return call('GET','').then(function(list){if(seen!==writes||c!==conn)return;save(list);load()}).catch(fail)}
+$('add').onsubmit=function(e){e.preventDefault();var id=editId;
  var item={id:id===null?Date.now():id,amount:Number($('amount').value),date:$('date').value,type:kind,pay:pay,category:$('cat').value,note:$('note').value.trim()};
- $('go').disabled=true;var c=conn;
- call('POST','',[item]).then(function(){if(c!==conn)return;writes++;var a=all(),i=a.findIndex(function(y){return y.id===item.id});if(i<0)a.push(item);else a[i]=item;save(a);
-  stopEdit();if(id!==null)tab('t2');$('amount').value='';$('note').value='';$('month').value=item.date.slice(0,7);load()})
- .catch(fail).finally(function(){$('go').disabled=false})};
+ var c=conn;
+ // Ghi vào máy ngay, không chờ server. Đồng bộ lên server chạy ngầm.
+ try{writes++;pending++;var a=all(),i=a.findIndex(function(y){return y.id===item.id});if(i<0)a.push(item);else a[i]=item;save(a);
+  stopEdit();if(id!==null)tab('t2');$('amount').value='';$('note').value='';$('month').value=item.date.slice(0,7);load()}
+ catch(err){fail(err);return}
+ call('POST','',[item]).then(function(){pending--},function(err){pending--;if(c!==conn)return;fail(err);pull()});
+};
 function screen(inside){$('login').hidden=inside;document.querySelector('main').hidden=!inside;document.querySelector('footer').hidden=!inside}
 function logout(why){if(conn){try{localStorage.removeItem(box())}catch(e){}}try{localStorage.removeItem('so_login')}catch(e){}
  conn=null;stopEdit();$('amount').value='';$('note').value='';$('pop').close();$('pop').textContent='';load();tab('t1');screen(false);$('loginMsg').textContent=why||''}
